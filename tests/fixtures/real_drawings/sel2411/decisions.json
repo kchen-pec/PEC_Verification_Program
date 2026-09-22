@@ -1,0 +1,162 @@
+{
+  "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+  "extraction_id": "2ddafc4158e655ccec99880832938631b9eb23b66630eaee88ccffc7dd1410d4",
+  "selected_pages": [
+    1
+  ],
+  "coverage_confirmed": false,
+  "decisions": {
+    "p1-t47": {
+      "action": "reject",
+      "value": 7.36,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t11": {
+      "action": "reject",
+      "value": 5.8,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t13": {
+      "action": "reject",
+      "value": 5.67,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t14": {
+      "action": "reject",
+      "value": 5.47,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t19": {
+      "action": "reject",
+      "value": 0.84,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t21": {
+      "action": "reject",
+      "value": 7.56,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t27": {
+      "action": "reject",
+      "value": 7.56,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t28": {
+      "action": "accept",
+      "value": 7.36,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t33": {
+      "action": "reject",
+      "value": 5.67,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t34": {
+      "action": "reject",
+      "value": 1.12,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t35": {
+      "action": "reject",
+      "value": 5.8,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t50": {
+      "action": "accept",
+      "value": 5.47,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t58": {
+      "action": "reject",
+      "value": 7,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t59": {
+      "action": "reject",
+      "value": null,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t60": {
+      "action": "reject",
+      "value": 7.5,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t65": {
+      "action": "reject",
+      "value": 8.5,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t66": {
+      "action": "reject",
+      "value": 6.5,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t74": {
+      "action": "reject",
+      "value": 6.5,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t75": {
+      "action": "reject",
+      "value": null,
+      "unit": null,
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "sha256": "d33a7f49690e9fd41356ec430d1124db17d67b72f58366f28b8ad66b3c48c0ec",
+  "extraction_id": "818bb48123a9196ad543f2b7a2d59c38163dd4b0b87cf452f281a13a43307240",
+  "selected_pages": [
+    1
+  ],
+  "coverage_confirmed": false,
+  "decisions": {
+    "p1-t74": {
+      "action": "reject",
+      "value": null,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t344": {
+      "action": "reject",
+      "value": null,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": ""
+    },
+    "p1-t6": {
+      "action": "reject"
+    },
+    "p1-t274": {
+      "action": "accept",
+      "value": 1,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t275": {
+      "action": "accept",
+      "value": 1,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t277": {
+      "action": "accept",
+      "value": 1.09,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t278": {
+      "action": "accept",
+      "value": 1.09,
+      "unit": "inch",
+      "category": "linear",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t279": {
+      "action": "accept",
+      "value": 0.88,
+      "unit": "inch",
+      "category": "diameter",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t280": {
+      "action": "accept",
+      "value": 0.221,
+      "unit": "inch",
+      "category": "diameter",
+      "quantity": 1,
+      "feature": "cutout"
+    },
+    "p1-t305": {
+      "action": "reject"
+    },
+    "p1-t309": {
+      "action": "reject"
+    },
+    "p1-t311": {
+      "action": "reject"
+    },
+    "p1-t314": {
+      "action": "reject"
+    },
+    "p1-t315": {
+      "action": "reject"
+    }
+  }
+}

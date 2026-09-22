@@ -1,0 +1,1683 @@
+{
+  "schema_version": 1,
+  "description": "Pompano panel verification input extracted from the supplied 3-page swing-panel drawing. BOM rows are transcribed from the drawing. Component measurements are conservative panel-detail measurements intended for later comparison. No separate part drawings were supplied, so part-side measurement coverage and detail-to-BOM mapping are not confirmed.",
+  "bom_coverage_confirmed": true,
+  "bom": [
+    {
+      "panel_mark": "MK.001",
+      "item_number": "1",
+      "description": "Swing Panel, Left 01",
+      "part_number": "AS DETAILED",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "2",
+      "description": "Ground Pad (1 Hole), SS",
+      "part_number": "73-150-909-001",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "3",
+      "description": "UPPER ROD, SS",
+      "part_number": "0.625 DIA",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "4",
+      "description": "LOWER THREADED ROD, SS",
+      "part_number": "0.625-11 UNC-2A",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "5",
+      "description": "P4000",
+      "part_number": "53.25 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "6",
+      "description": "P6000",
+      "part_number": "15.00 LG.",
+      "quantity": 2,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "7",
+      "description": "P6000",
+      "part_number": "18.00 LG.",
+      "quantity": 2,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.001",
+      "item_number": "8",
+      "description": "P6000",
+      "part_number": "22.50 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 1
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "1",
+      "description": "Swing Panel, Left 02",
+      "part_number": "AS DETAILED",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "2",
+      "description": "Ground Pad (1 Hole), SS",
+      "part_number": "73-150-909-001",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "3",
+      "description": "UPPER ROD, SS",
+      "part_number": "0.625 DIA",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "4",
+      "description": "LOWER THREADED ROD, SS",
+      "part_number": "0.625-11 UNC-2A",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "5",
+      "description": "P4000",
+      "part_number": "53.25 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "6",
+      "description": "P6000",
+      "part_number": "7.00 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "7",
+      "description": "P6000",
+      "part_number": "13.00 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.002",
+      "item_number": "8",
+      "description": "P6000",
+      "part_number": "22.50 LG.",
+      "quantity": 3,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 2
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "1",
+      "description": "Swing Panel, Left 03",
+      "part_number": "AS DETAILED",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "2",
+      "description": "Ground Pad (1 Hole), SS",
+      "part_number": "73-150-909-001",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "3",
+      "description": "UPPER ROD, SS",
+      "part_number": "0.625 DIA",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "4",
+      "description": "LOWER THREADED ROD, SS",
+      "part_number": "0.625-11 UNC-2A",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "5",
+      "description": "P4000",
+      "part_number": "53.25 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "6",
+      "description": "P6000",
+      "part_number": "7.00 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "7",
+      "description": "P6000",
+      "part_number": "10.00 LG.",
+      "quantity": 2,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "8",
+      "description": "P6000",
+      "part_number": "12.00 LG.",
+      "quantity": 1,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    },
+    {
+      "panel_mark": "MK.003",
+      "item_number": "9",
+      "description": "P6000",
+      "part_number": "22.50 LG.",
+      "quantity": 2,
+      "in_scope": true,
+      "verified": true,
+      "source": {
+        "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+        "page": 3
+      }
+    }
+  ],
+  "parts": [
+    {
+      "part_number": "AS DETAILED",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "73-150-909-001",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "0.625 DIA",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "0.625-11 UNC-2A",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "53.25 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "15.00 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "18.00 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "22.50 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "7.00 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "13.00 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "10.00 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    },
+    {
+      "part_number": "12.00 LG.",
+      "coverage_confirmed": false,
+      "measurements": []
+    }
+  ],
+  "components": [
+    {
+      "instance_id": "MK.001/detail-A",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL A",
+      "measurements": [
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "7.36",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "5.47",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.001/detail-B",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL B",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "5.15",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "3.42",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.001/detail-C",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL C",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "1.46",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "1.01",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "offset",
+          "value": "0.20",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "offset",
+          "value": "0.73",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "mounting_holes",
+          "value": "0.14",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.001/detail-D",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL D",
+      "measurements": [
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "large_holes",
+          "value": "0.88",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "small_holes",
+          "value": "0.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "lower_holes",
+          "value": "0.22",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 3
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "center_hole",
+          "value": "0.44",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 1
+        },
+        {
+          "category": "horizontal_spacing",
+          "feature": "large_hole_spacing",
+          "value": "2.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "overall_width",
+          "feature": "detail_width",
+          "value": "3.13",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "vertical_spacing",
+          "feature": "vertical_spacing",
+          "value": "1.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.001/detail-E",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL E",
+      "measurements": [
+        {
+          "category": "horizontal_spacing",
+          "feature": "horizontal_spacing",
+          "value": "1.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "vertical_spacing",
+          "feature": "vertical_spacing",
+          "value": "0.50",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "upper_holes",
+          "value": "0.14",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "lower_hole",
+          "value": "0.38",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.001/detail-F",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL F",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "0.63",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "4.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "internal_height",
+          "feature": "internal_height",
+          "value": "3.25",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "bottom_offset",
+          "value": "0.31",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "lower_projection",
+          "value": "2.13",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "mounting_holes",
+          "value": "0.16",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.001/detail-G",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL G",
+      "measurements": [
+        {
+          "category": "overall_width",
+          "feature": "overall_width",
+          "value": "4.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "horizontal_spacing",
+          "feature": "center_spacing",
+          "value": "2.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "overall_height",
+          "feature": "overall_height",
+          "value": "1.04",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "main_holes",
+          "value": "0.88",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 3
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "small_holes",
+          "value": "0.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          },
+          "quantity": 2
+        },
+        {
+          "category": "linear_offset",
+          "feature": "left_edge_offset",
+          "value": "0.75",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "right_edge_offset",
+          "value": "0.75",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 1
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-A",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL A",
+      "measurements": [
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "7.36",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "5.47",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-B",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL B",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "5.15",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "3.42",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-C",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL C",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "1.46",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "1.01",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "offset",
+          "value": "0.20",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "offset",
+          "value": "0.73",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "mounting_holes",
+          "value": "0.14",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-D",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL D",
+      "measurements": [
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "large_holes",
+          "value": "0.88",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "small_holes",
+          "value": "0.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "lower_holes",
+          "value": "0.22",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 3
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "center_hole",
+          "value": "0.44",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 1
+        },
+        {
+          "category": "horizontal_spacing",
+          "feature": "large_hole_spacing",
+          "value": "2.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "overall_width",
+          "feature": "detail_width",
+          "value": "3.13",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "vertical_spacing",
+          "feature": "vertical_spacing",
+          "value": "1.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-E",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL E",
+      "measurements": [
+        {
+          "category": "horizontal_spacing",
+          "feature": "horizontal_spacing",
+          "value": "1.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "vertical_spacing",
+          "feature": "vertical_spacing",
+          "value": "0.50",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "upper_holes",
+          "value": "0.14",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "lower_hole",
+          "value": "0.38",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-F",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL F",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "0.63",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "4.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "internal_height",
+          "feature": "internal_height",
+          "value": "3.25",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "bottom_offset",
+          "value": "0.31",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "lower_projection",
+          "value": "2.13",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "mounting_holes",
+          "value": "0.16",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.002/detail-G",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL G",
+      "measurements": [
+        {
+          "category": "overall_width",
+          "feature": "overall_width",
+          "value": "4.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "horizontal_spacing",
+          "feature": "center_spacing",
+          "value": "2.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "overall_height",
+          "feature": "overall_height",
+          "value": "1.04",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "main_holes",
+          "value": "0.88",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 3
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "small_holes",
+          "value": "0.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          },
+          "quantity": 2
+        },
+        {
+          "category": "linear_offset",
+          "feature": "left_edge_offset",
+          "value": "0.75",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "right_edge_offset",
+          "value": "0.75",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 2
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-A",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL A",
+      "measurements": [
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "7.36",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "5.47",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-B",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL B",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "5.15",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "3.42",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-C",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL C",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "1.46",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "1.01",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "offset",
+          "value": "0.20",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "offset",
+          "value": "0.73",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "mounting_holes",
+          "value": "0.14",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-D",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL D",
+      "measurements": [
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "large_holes",
+          "value": "0.88",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "small_holes",
+          "value": "0.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "lower_holes",
+          "value": "0.22",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 3
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "center_hole",
+          "value": "0.44",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 1
+        },
+        {
+          "category": "horizontal_spacing",
+          "feature": "large_hole_spacing",
+          "value": "2.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "overall_width",
+          "feature": "detail_width",
+          "value": "3.13",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "vertical_spacing",
+          "feature": "vertical_spacing",
+          "value": "1.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-E",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL E",
+      "measurements": [
+        {
+          "category": "horizontal_spacing",
+          "feature": "horizontal_spacing",
+          "value": "1.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "vertical_spacing",
+          "feature": "vertical_spacing",
+          "value": "0.50",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "upper_holes",
+          "value": "0.14",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 2
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "lower_hole",
+          "value": "0.38",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-F",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL F",
+      "measurements": [
+        {
+          "category": "cutout_width",
+          "feature": "cutout_width",
+          "value": "0.63",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "cutout_height",
+          "feature": "cutout_height",
+          "value": "4.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "internal_height",
+          "feature": "internal_height",
+          "value": "3.25",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "bottom_offset",
+          "value": "0.31",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "lower_projection",
+          "value": "2.13",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "mounting_holes",
+          "value": "0.16",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "instance_id": "MK.003/detail-G",
+      "item_number": null,
+      "mapping_verified": false,
+      "detail": "DETAIL G",
+      "measurements": [
+        {
+          "category": "overall_width",
+          "feature": "overall_width",
+          "value": "4.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "horizontal_spacing",
+          "feature": "center_spacing",
+          "value": "2.00",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "overall_height",
+          "feature": "overall_height",
+          "value": "1.04",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "main_holes",
+          "value": "0.88",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 3
+        },
+        {
+          "category": "mounting_hole_diameter",
+          "feature": "small_holes",
+          "value": "0.09",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          },
+          "quantity": 2
+        },
+        {
+          "category": "linear_offset",
+          "feature": "left_edge_offset",
+          "value": "0.75",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        },
+        {
+          "category": "linear_offset",
+          "feature": "right_edge_offset",
+          "value": "0.75",
+          "unit": "inch",
+          "verified": true,
+          "source": {
+            "pdf": "73-454-699-02 Pompano Swing Panels(2).pdf",
+            "page": 3
+          }
+        }
+      ]
+    }
+  ]
+}

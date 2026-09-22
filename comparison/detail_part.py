@@ -1,0 +1,351 @@
+"""Small multiset comparison for one manually selected detail and part."""
+
+from collections import Counter
+from decimal import Decimal, InvalidOperation
+from copy import deepcopy
+import re
+import math
+
+
+UNIT_ALIASES = {
+    'in': 'inch', 'in.': 'inch', 'inch': 'inch', 'inches': 'inch', '"': 'inch',
+    'mm': 'mm', 'millimeter': 'mm', 'millimeters': 'mm',
+    'millimetre': 'mm', 'millimetres': 'mm', 'cm': 'cm', 'degree': 'degree',
+}
+
+
+def _unit(unit):
+    return UNIT_ALIASES.get(str(unit).strip().lower(), unit) if unit is not None else None
+
+
+def measurement_key(item):
+    if item.get("value") is None or isinstance(item.get('value'), bool):
+        raise ValueError("measurement value is missing")
+    try:
+        value, unit = Decimal(str(item['value'])), _unit(item.get('unit'))
+    except InvalidOperation as exc:
+        raise ValueError('measurement is not numeric') from exc
+    if not value.is_finite() or value < 0:
+        raise ValueError('measurement is not finite')
+    factors = {'inch': '25.4', 'in': '25.4', 'mm': '1', 'cm': '10'}
+    if unit not in {None, 'inch', 'mm', 'cm', 'degree'}:
+        raise ValueError('unsupported measurement unit')
+    if unit is not None and (item['category'] == 'angle') != (unit == 'degree'):
+        raise ValueError('incompatible measurement category and unit')
+    if unit in factors:
+        value, unit = value * Decimal(factors[unit]), 'mm'
+    numeric = float(value)
+    if not math.isfinite(numeric):
+        raise ValueError('measurement exceeds supported numeric range')
+    category = item['category']
+    if item.get('_comparison_feature'):
+        category += ':' + item['_comparison_feature']
+    return (category, numeric, unit)
+
+
+def _quantity(value):
+    try:
+        quantity = Decimal(str(value))
+    except InvalidOperation as exc:
+        raise ValueError('invalid quantity') from exc
+    if (isinstance(value, bool) or not quantity.is_finite() or quantity < 1
+            or quantity != quantity.to_integral_value()):
+        raise ValueError('quantity must be a positive integer')
+    return int(quantity)
+
+
+def thread_key(item):
+    thread = item.get('thread')
+    if not isinstance(thread, str) or not thread.strip():
+        raise ValueError('thread specification is missing')
+    return ("".join(thread.upper().split()), _quantity(item['quantity']))
+
+
+def _thread_counter(items):
+    counter, invalid = Counter(), []
+    for item in items:
+        try:
+            counter[thread_key(item)] += 1
+        except (KeyError, TypeError, ValueError):
+            invalid.append(item)
+    return counter, invalid
+
+
+def _difference(left, right, source_items=(), evidence_items=()):
+    """Compare canonical keys but display the original drawing's values/units."""
+    rows = []
+    for key, count in sorted((left - right).items(), key=lambda pair: str(pair[0])):
+        row = {'key': list(key), 'count': count}
+        for item in source_items:
+            try:
+                if measurement_key(item) == key:
+                    row['display_key'] = [item['category'], item['value'], item.get('unit')]
+                    row['display_value'] = item.get('display_value')
+                    if item.get('_comparison_feature'):
+                        row['feature'] = item['_comparison_feature']
+                    break
+            except (ValueError, TypeError, KeyError):
+                continue
+        evidence = []
+        for item in evidence_items:
+            try:
+                candidate_key = thread_key(item) if 'thread' in item else measurement_key(item)
+                if candidate_key == key:
+                    evidence.append(item)
+            except (ValueError, TypeError, KeyError):
+                continue
+        if evidence:
+            row['candidates'] = evidence[:count]
+        rows.append(row)
+    return rows
+
+
+def _measurement_counter(items):
+    counter = Counter()
+    invalid = []
+    seen = set()
+    for item in items:
+        try:
+            source = item.get('source', {})
+            identifier = (('candidate', source.get('sha256'), item['id']) if item.get('id')
+                          else ('entity', source.get('type'), source.get('layout'), source['handle'])
+                          if source.get('handle') else None)
+            if identifier is not None and identifier in seen:
+                raise ValueError('duplicate measurement evidence')
+            if identifier is not None:
+                seen.add(identifier)
+            counter[measurement_key(item)] += _quantity(item.get('quantity', 1))
+        except (KeyError, TypeError, ValueError):
+            invalid.append(item)
+    return counter, invalid
+
+
+def compare_detail_to_part(panel, part, detail_name, *, comparison_mode='verified', comparison_scope='all'):
+    if comparison_mode not in {'verified', 'displayed_values'}:
+        raise ValueError('Unknown comparison mode')
+    def accepted_annotation(item):
+        return (comparison_mode == 'displayed_values'
+                and item.get('source', {}).get('extraction') == 'displayed_annotation')
+    if part.get("purpose") != "part_measurements" or not part.get("part_number"):
+        raise ValueError("Second input must be JSON created by part-extract")
+    try:
+        detail = panel["details"][detail_name]
+    except KeyError as exc:
+        raise ValueError(f"Panel detail not found: {detail_name}") from exc
+    layout_requirements = []
+    if comparison_scope == 'cutout_diameter':
+        from comparison.compatibility_scope import scope_compatibility
+        detail, part, layout_requirements = scope_compatibility(detail, part)
+    elif comparison_scope != 'all':
+        raise ValueError('Unknown comparison scope')
+    def is_cutout(item):
+        return (bool(re.search(r'\bcutout\b', str(item.get('feature', '')), re.I))
+                or bool(re.search(r'\bCUTOUT\b', str(item.get('display_value', '')), re.I)))
+    cutout_items = [item for item in detail.get('measurements', []) if is_cutout(item)]
+    context_requirements = {}
+    if cutout_items and comparison_scope == 'all':
+        original = detail
+        detail = deepcopy(detail)
+        detail['measurements'] = cutout_items
+        handles = {item.get('source', {}).get('handle') for item in cutout_items}
+        for section in ('thread_callouts', 'hole_callouts', 'unresolved_dimensions',
+                        'invalid_measurements', 'unverified_measurements'):
+            detail[section] = [item for item in original.get(section, [])
+                               if is_cutout(item) or item.get('category') == 'detail_selection' or (item.get('source', {}).get('handle') is not None
+                                  and item['source']['handle'] in handles)]
+            context_requirements[section] = [item for item in original.get(section, [])
+                                             if item not in detail[section]]
+        context_requirements['measurements'] = [item for item in original.get('measurements', [])
+                                               if not is_cutout(item)]
+    panel_measurements, invalid_panel = _measurement_counter(detail.get("measurements", []))
+    part_items = part.get('measurements', [])
+    if cutout_items and comparison_scope == 'all' and any(is_cutout(item) for item in part_items):
+        part_items = [item for item in part_items if is_cutout(item)]
+    part_measurements, invalid_part = _measurement_counter(part_items)
+    panel_threads, invalid_panel_threads = _thread_counter(detail.get("thread_callouts", []))
+    part_threads, invalid_part_threads = _thread_counter(part.get("thread_callouts", []))
+    missing_measurements = panel_measurements - part_measurements
+    missing_threads = panel_threads - part_threads
+    matched_measurements = panel_measurements & part_measurements
+    matched_threads = panel_threads & part_threads
+    measurements_match = not missing_measurements
+    threads_match = not missing_threads
+    is_pdf = part.get('source', {}).get('format') == 'PDF'
+    pending_measurements, pending_threads = Counter(), Counter()
+    numeric_candidates, thread_candidates = [], []
+    pdf_candidates = part.get('unresolved_dimensions', []) if is_pdf else []
+    if pdf_candidates:
+        # Possible matches remain unapproved, in their own report section.
+        numeric_candidates = [c for c in pdf_candidates
+                              if c.get('value') is not None
+                              and not c.get('bare_integer') and not c.get('parse_incomplete')
+                              and _unit(c.get('unit')) in {'inch', 'mm', 'cm', 'degree'}]
+        pending_measurements = missing_measurements & _measurement_counter(numeric_candidates)[0]
+        candidate_threads = Counter()
+        for candidate in pdf_candidates:
+            if candidate.get('category') == 'thread':
+                try:
+                    candidate_threads[thread_key(candidate)] += 1
+                    thread_candidates.append(candidate)
+                except (ValueError, TypeError, KeyError):
+                    continue
+        pending_threads = missing_threads & candidate_threads
+    review_reasons = []
+    if invalid_panel_threads:
+        review_reasons.append('panel detail has invalid thread callouts')
+    if missing_threads and invalid_part_threads:
+        review_reasons.append('part has invalid thread callouts that may satisfy missing requirements')
+    measured_handles = {item.get('source', {}).get('handle') for item in detail.get('measurements', [])
+                        if item.get('source', {}).get('handle') is not None}
+    if any(item.get('source', {}).get('handle') not in measured_handles
+           for item in detail.get('hole_callouts', [])):
+        review_reasons.append('hole callouts require feature comparison')
+    if not detail.get("measurements") and not detail.get("hole_callouts") and not detail.get("thread_callouts"):
+        review_reasons.append("panel detail contains no extracted requirements")
+    if detail.get("unresolved_dimensions"):
+        review_reasons.append("panel detail has unresolved dimensions")
+    if detail.get("invalid_measurements"):
+        review_reasons.append("panel detail has suspicious or invalid measurements")
+    unverified = [item for item in detail.get('unverified_measurements', []) if not accepted_annotation(item)]
+    if unverified:
+        review_reasons.append("panel detail has unverified measurements")
+    if invalid_panel:
+        review_reasons.append("panel detail has measurements without numeric values")
+    if missing_measurements and invalid_part:
+        review_reasons.append("part has incomplete measurements that may satisfy missing requirements")
+    if any(not item.get("verified", False) and not accepted_annotation(item) for item in detail.get("measurements", [])):
+        review_reasons.append("panel detail has unverified measurements")
+    unknown_units = any(item.get('unit') is None for item in detail.get('measurements', []))
+    if unknown_units and (comparison_mode != 'displayed_values' or
+                          any(item.get('unit') is not None for item in part.get('measurements', []))):
+        review_reasons.append('drawing measurement units are unspecified')
+    if any(item.get('status') == 'REVIEW' and not accepted_annotation(item) for item in detail.get('thread_callouts', [])):
+        review_reasons.append('panel thread callouts require review')
+    verified_part, _ = _measurement_counter([item for item in part_items
+                                             if item.get('verified', False) or accepted_annotation(item)])
+    if matched_measurements - verified_part:
+        review_reasons.append('matching part measurements require review')
+    if is_pdf:
+        if any(c.get('requires_source_confirmation') for c in pdf_candidates):
+            review_reasons.append('Edited PDF evidence needs source confirmation before it can match')
+        if not part.get('coverage_confirmed'):
+            review_reasons.append('PDF part page coverage and applicability require review')
+        if any(t.get('status') != 'RESOLVED' for t in part.get('thread_callouts', [])):
+            review_reasons.append('PDF part thread callouts require review')
+        if pdf_candidates and not part.get('measurements') and not part.get('thread_callouts'):
+            review_reasons.append('This is an unreviewed PDF extraction: use Apply PDF Review and compare the saved reviewed part JSON')
+        if pending_measurements or pending_threads:
+            review_reasons.append('Possible PDF matches are listed under Pending Review; they are not approved matches')
+    status = "REVIEW" if review_reasons else ("PASS" if measurements_match and threads_match else "FAIL")
+    # Displayed-value PASS answers whether the extracted requirements are
+    # satisfied. Document/geometry quality is reported separately.
+    requirement_review = [reason for reason in review_reasons
+                          if reason != 'PDF part page coverage and applicability require review']
+    requirements_satisfied = (bool(panel_measurements or panel_threads)
+                              and measurements_match and threads_match
+                              and not invalid_panel and not invalid_panel_threads
+                              and (comparison_mode == 'displayed_values' or not requirement_review))
+    if comparison_mode == 'displayed_values' and requirements_satisfied:
+        status = 'PASS'
+    elif comparison_mode == 'displayed_values' and (missing_measurements or missing_threads):
+        status = 'REVIEW' if matched_measurements or matched_threads else 'MISSING'
+    if comparison_scope == 'cutout_diameter' and layout_requirements and not any(
+            detail.get(section) for section in ('measurements', 'hole_callouts', 'thread_callouts',
+                                               'unresolved_dimensions', 'invalid_measurements')):
+        status = 'NOT_APPLICABLE'
+    pending_rows = {
+        "measurements": _difference(pending_measurements, Counter(), detail.get('measurements', []), numeric_candidates),
+        "threads": _difference(pending_threads, Counter(), evidence_items=thread_candidates),
+    }
+    relevant_pdf_candidates = list({item.get('id', id(item)): item for section in pending_rows.values()
+                                    for row in section for item in row.get('candidates', [])}.values())
+    return {
+        "schema_version": 1,
+        "detail": detail_name,
+        "part_number": part["part_number"],
+        "association_status": 'UNCONFIRMED',
+        "status": status,
+        "requirements_satisfied": requirements_satisfied,
+        "quality_status": 'REVIEW' if review_reasons else 'CLEAR',
+        "comparison_mode": comparison_mode,
+        "requirement_scope": comparison_scope if comparison_scope != 'all' else 'cutout' if cutout_items else 'all',
+        "layout_requirements": layout_requirements,
+        "context_requirements": context_requirements,
+        "display_units": "source_drawing",
+        "normalized_length_unit": "mm",
+        "geometry_verified": comparison_mode == 'verified' and status == 'PASS' and part.get('source', {}).get('format') != 'PDF',
+        "notes": (["Compares displayed requirements; does not verify CAD geometry."]
+                  + (["Units are unspecified on both inputs; only drawing numbers are compared."] if unknown_units else [])
+                  if comparison_mode == 'displayed_values' else []) + [
+                      'Values are shown in their source drawing units; compatible lengths are converted internally for matching.'] + (
+                              ['PASS means all comparable extracted values and quantities are matched; extraction and ownership review notes are reported separately.']
+                          if comparison_mode == 'displayed_values' else []) + (
+                              ['Comparing CUTOUT dimensions only; other detail dimensions are retained as context.']
+                              if cutout_items and comparison_scope == 'all' else []) + (
+                                  ['Comparing cutouts and diameters; spacing requires matching feature labels in the reference.']
+                                  if comparison_scope == 'cutout_diameter' else []),
+        "measurements_match": measurements_match,
+        "threads_match": threads_match,
+        "matched": {
+            "measurements": _difference(matched_measurements, Counter(), detail.get('measurements', [])),
+            "threads": _difference(matched_threads, Counter()),
+        },
+        "missing_from_part": {
+            "measurements": _difference(missing_measurements, pending_measurements, detail.get('measurements', [])),
+            "threads": _difference(missing_threads, pending_threads),
+        },
+        "pending_review": pending_rows,
+        "extra_in_part": {
+            "measurements": _difference(part_measurements, panel_measurements, part.get('measurements', [])),
+            "threads": _difference(part_threads, panel_threads),
+        },
+        "review_reasons": review_reasons,
+        "invalid_measurements": {"panel": invalid_panel, "part": invalid_part},
+        "invalid_threads": {"panel": invalid_panel_threads, "part": invalid_part_threads},
+        "part_quality": {"unresolved": part.get("unresolved_dimensions", []),
+                         "relevant_unresolved": relevant_pdf_candidates},
+        "panel_quality": {
+            "invalid": detail.get("invalid_measurements", []),
+            "unverified": unverified,
+            "unresolved": detail.get("unresolved_dimensions", []),
+        },
+    }
+
+
+def summarize_detail_matches(reports, *, requirements_satisfied=None):
+    """Summarize one detail across all candidate files without pooling evidence."""
+    reports = list(reports)
+    satisfied = (any(report['status'] == 'PASS' for report in reports)
+                 if requirements_satisfied is None else requirements_satisfied)
+    if satisfied:
+        return 'PASS'
+    if any(row.get('count', 0) > 0 for report in reports
+           for rows in report.get('matched', {}).values() for row in rows):
+        return 'REVIEW'
+    if any(report['status'] == 'MISSING' for report in reports):
+        return 'MISSING'
+    if reports and all(report['status'] == 'NOT_APPLICABLE' for report in reports):
+        return 'NOT_APPLICABLE'
+    return 'REVIEW'
+
+
+def compare_all_details(panel, part, *, comparison_mode='verified', comparison_scope='all'):
+    if not panel.get("details"):
+        raise ValueError("Panel input contains no details")
+    results = {
+        name: compare_detail_to_part(panel, part, name, comparison_mode=comparison_mode, comparison_scope=comparison_scope)
+        for name in panel["details"]
+    }
+    matching = [name for name, result in results.items() if result["status"] == "PASS"]
+    return {
+        "schema_version": 1,
+        "part_number": part.get("part_number"),
+        "comparison_mode": comparison_mode,
+        "status": "PASS" if matching else (
+            "REVIEW" if any(result["status"] == "REVIEW" for result in results.values()) else
+            "MISSING" if any(result["status"] == "MISSING" for result in results.values()) else
+            "NOT_APPLICABLE" if all(result["status"] == "NOT_APPLICABLE" for result in results.values()) else "FAIL"
+        ),
+        "matching_details": matching,
+        "results": results,
+    }

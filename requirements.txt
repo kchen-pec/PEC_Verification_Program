@@ -1,0 +1,8 @@
+pymupdf>=1.24
+opencv-python>=4.10
+numpy>=1.26
+paddleocr
+paddlepaddle==3.2.2
+ezdxf>=1.4,<2
+matplotlib>=3.9,<4
+Pillow>=10

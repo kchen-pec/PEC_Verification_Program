@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "measurements": [
+    {
+      "handle": "B8E",
+      "value_from": "diameter",
+      "category": "mounting_hole_diameter",
+      "feature": "mounting_holes",
+      "quantity": 3,
+      "detail": "DETAIL A",
+      "verified": true
+    }
+  ]
+}

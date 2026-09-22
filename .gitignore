@@ -1,0 +1,17 @@
+# Python environments and caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated extraction and review output
+artifacts/
+Pdf Dim/
+
+# Local tooling
+.coverage
+.mypy_cache/
+.ruff_cache/
+.idea/
+.vscode/

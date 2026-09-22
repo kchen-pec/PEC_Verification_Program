@@ -1,0 +1,2435 @@
+{
+  "schema_version": 1,
+  "purpose": "part_measurements",
+  "part_number": "2411_DS_20250228",
+  "extraction_id": "2ddafc4158e655ccec99880832938631b9eb23b66630eaee88ccffc7dd1410d4",
+  "source": {
+    "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+    "format": "PDF",
+    "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708"
+  },
+  "page_count": 1,
+  "selected_pages": [
+    1
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "rotation": 0,
+      "width": 612.0,
+      "height": 792.0,
+      "native_text_count": 11,
+      "ocr_attempted": true,
+      "declared_unit": null,
+      "candidate_ids": [
+        "p1-t2",
+        "p1-t11",
+        "p1-t13",
+        "p1-t14",
+        "p1-t19",
+        "p1-t21",
+        "p1-t27",
+        "p1-t28",
+        "p1-t33",
+        "p1-t34",
+        "p1-t35",
+        "p1-t41",
+        "p1-t44",
+        "p1-t47",
+        "p1-t50",
+        "p1-t58",
+        "p1-t59",
+        "p1-t60",
+        "p1-t65",
+        "p1-t66",
+        "p1-t74",
+        "p1-t75"
+      ],
+      "issues": [],
+      "status": "REVIEW",
+      "text": [
+        {
+          "text": "Schweitzer Engineering Laboratories, Inc.",
+          "bbox": [
+            72.0,
+            755.8218383789062,
+            212.0195770263672,
+            765.3018188476562
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "supporting_methods": [
+            "ocr_0"
+          ],
+          "conflicting_text": [
+            "Schtr Inc."
+          ]
+        },
+        {
+          "text": "SEL-2411 Data Sheet",
+          "bbox": [
+            486.0484619140625,
+            755.8218383789062,
+            552.0264282226562,
+            765.3018188476562
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "supporting_methods": [
+            "ocr_0"
+          ],
+          "conflicting_text": [
+            "L e"
+          ]
+        },
+        {
+          "text": "19",
+          "bbox": [
+            542.6400146484375,
+            25.881465911865234,
+            552.0872802734375,
+            34.881465911865234
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "supporting_methods": [
+            "ocr_0",
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "Dimensions",
+          "bbox": [
+            72.0,
+            51.270790100097656,
+            167.81150817871094,
+            73.23078918457031
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "supporting_methods": [
+            "ocr_0"
+          ],
+          "conflicting_text": [
+            "imeions"
+          ]
+        },
+        {
+          "text": "Figure 24",
+          "bbox": [
+            72.0,
+            235.03602600097656,
+            111.77735900878906,
+            243.43601989746094
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "conflicting_text": [
+            "Figure 24 Programmable Automation Controller Horizontal Panel-Mount",
+            "Pn"
+          ]
+        },
+        {
+          "text": "Programmable Automation Controller Horizontal Panel-Mount",
+          "bbox": [
+            120.33948516845703,
+            235.03602600097656,
+            370.866943359375,
+            243.43601989746094
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "conflicting_text": [
+            "Figure 24 Programmable Automation Controller Horizontal Panel-Mount",
+            "Pn"
+          ]
+        },
+        {
+          "text": "Figure 25",
+          "bbox": [
+            72.0,
+            443.35601806640625,
+            111.56063842773438,
+            451.7560119628906
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "conflicting_text": [
+            "Figure 25 Programmable Automation Controller Vertical Panel-Mount",
+            "Éign"
+          ]
+        },
+        {
+          "text": "Programmable Automation Controller Vertical Panel-Mount",
+          "bbox": [
+            120.10932159423828,
+            443.35601806640625,
+            360.4199523925781,
+            451.7560119628906
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "conflicting_text": [
+            "Figure 25 Programmable Automation Controller Vertical Panel-Mount",
+            "Éign"
+          ]
+        },
+        {
+          "text": "Figure 26",
+          "bbox": [
+            72.0,
+            665.8359985351562,
+            111.50184631347656,
+            674.2360229492188
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "conflicting_text": [
+            "Figure 26 SEL-2411-1 (Surface Mountable)",
+            "Éi 16 1e)"
+          ]
+        },
+        {
+          "text": "SEL-2411-1 (Surface Mountable)",
+          "bbox": [
+            119.97240447998047,
+            665.8359985351562,
+            249.2231903076172,
+            674.2360229492188
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "conflicting_text": [
+            "Figure 26 SEL-2411-1 (Surface Mountable)",
+            "Éi 16 1e)"
+          ]
+        },
+        {
+          "text": "i9052b",
+          "bbox": [
+            515.4517822265625,
+            224.0764617919922,
+            539.16259765625,
+            231.07675170898438
+          ],
+          "method": "native_text",
+          "confidence": null,
+          "direction": [
+            1.0,
+            0.0
+          ],
+          "supporting_methods": [
+            "ocr_0"
+          ],
+          "conflicting_text": [
+            "9052b"
+          ]
+        },
+        {
+          "text": "5.80",
+          "confidence": 0.9999983310699463,
+          "method": "ocr_0",
+          "bbox": [
+            80.39999999999999,
+            125.99999999999999,
+            97.44,
+            134.88
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(147.4)",
+          "confidence": 0.9999722242355347,
+          "method": "ocr_0",
+          "bbox": [
+            75.6,
+            133.92,
+            101.75999999999999,
+            145.2
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "5.67",
+          "confidence": 0.999998927116394,
+          "method": "ocr_0",
+          "bbox": [
+            239.04,
+            134.16,
+            255.35999999999999,
+            142.79999999999998
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "5.47",
+          "confidence": 0.9999991655349731,
+          "method": "ocr_0",
+          "bbox": [
+            397.91999999999996,
+            132.0,
+            414.96,
+            141.11999999999998
+          ],
+          "conflicting_text": [
+            "547",
+            "7",
+            "7"
+          ]
+        },
+        {
+          "text": "TOP",
+          "confidence": 0.9999883770942688,
+          "method": "ocr_0",
+          "bbox": [
+            161.04,
+            134.88,
+            181.67999999999998,
+            145.92
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "FRONT",
+          "confidence": 0.9999929666519165,
+          "method": "ocr_0",
+          "bbox": [
+            313.44,
+            138.95999999999998,
+            345.59999999999997,
+            149.04
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(144.0)",
+          "confidence": 0.9456311464309692,
+          "method": "ocr_0",
+          "bbox": [
+            234.23999999999998,
+            143.04,
+            259.91999999999996,
+            153.35999999999999
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(139.0)",
+          "confidence": 0.9999915361404419,
+          "method": "ocr_0",
+          "bbox": [
+            393.59999999999997,
+            140.88,
+            419.28,
+            151.2
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ],
+          "conflicting_text": [
+            ".0)",
+            "(0.0"
+          ]
+        },
+        {
+          "text": "0.84",
+          "confidence": 0.999998927116394,
+          "method": "ocr_0",
+          "bbox": [
+            101.99999999999999,
+            197.76,
+            118.8,
+            206.64
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "LEGEND",
+          "confidence": 0.9999828338623047,
+          "method": "ocr_0",
+          "bbox": [
+            185.51999999999998,
+            203.27999999999997,
+            216.48,
+            210.95999999999998
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "7.56",
+          "confidence": 0.9999961853027344,
+          "method": "ocr_0",
+          "bbox": [
+            321.35999999999996,
+            201.83999999999997,
+            337.44,
+            210.23999999999998
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(21.4)",
+          "confidence": 0.9979447722434998,
+          "method": "ocr_0",
+          "bbox": [
+            99.83999999999999,
+            206.64,
+            120.96,
+            216.48
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(192.0)",
+          "confidence": 0.9999935030937195,
+          "method": "ocr_0",
+          "bbox": [
+            317.03999999999996,
+            210.23999999999998,
+            342.23999999999995,
+            220.55999999999997
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "in",
+          "confidence": 0.9999806880950928,
+          "method": "ocr_0",
+          "bbox": [
+            197.27999999999997,
+            215.04,
+            205.2,
+            222.95999999999998
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(mm)",
+          "confidence": 0.9424270391464233,
+          "method": "ocr_0",
+          "bbox": [
+            191.51999999999998,
+            222.95999999999998,
+            211.2,
+            233.04
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "Figure 24 Programmable Automation Controller Horizontal Panel-Mount",
+          "confidence": 0.9901689887046814,
+          "method": "ocr_0",
+          "bbox": [
+            71.03999999999999,
+            233.51999999999998,
+            371.52,
+            243.83999999999997
+          ],
+          "conflicting_text": [
+            "Figure 24",
+            "Programmable Automation Controller Horizontal Panel-Mount",
+            "Pn"
+          ]
+        },
+        {
+          "text": "7.56",
+          "confidence": 0.9999973773956299,
+          "method": "ocr_0",
+          "bbox": [
+            81.83999999999999,
+            306.23999999999995,
+            98.39999999999999,
+            315.35999999999996
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "7.36",
+          "confidence": 0.9999974966049194,
+          "method": "ocr_0",
+          "bbox": [
+            412.79999999999995,
+            306.71999999999997,
+            428.64,
+            315.12
+          ],
+          "supporting_methods": [
+            "ocr_90",
+            "ocr_0",
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "FRONT",
+          "confidence": 0.9999938011169434,
+          "method": "ocr_0",
+          "bbox": [
+            142.32,
+            311.52,
+            173.28,
+            320.15999999999997
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "SIDE",
+          "confidence": 0.9999822378158569,
+          "method": "ocr_0",
+          "bbox": [
+            307.67999999999995,
+            310.79999999999995,
+            329.76,
+            320.64
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(192.0)",
+          "confidence": 0.9999938607215881,
+          "method": "ocr_0",
+          "bbox": [
+            77.75999999999999,
+            315.12,
+            102.47999999999999,
+            324.71999999999997
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(187.0)",
+          "confidence": 0.9999935030937195,
+          "method": "ocr_0",
+          "bbox": [
+            408.71999999999997,
+            315.35999999999996,
+            431.99999999999994,
+            324.23999999999995
+          ],
+          "supporting_methods": [
+            "ocr_90",
+            "ocr_0",
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "5.67",
+          "confidence": 0.999998927116394,
+          "method": "ocr_0",
+          "bbox": [
+            150.0,
+            387.11999999999995,
+            166.07999999999998,
+            395.52
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "1.12",
+          "confidence": 0.9999952912330627,
+          "method": "ocr_0",
+          "bbox": [
+            229.67999999999998,
+            387.11999999999995,
+            245.51999999999998,
+            395.52
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "5.80",
+          "confidence": 0.9999984502792358,
+          "method": "ocr_0",
+          "bbox": [
+            317.03999999999996,
+            387.11999999999995,
+            332.88,
+            395.52
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(144.0)",
+          "confidence": 0.9999917149543762,
+          "method": "ocr_0",
+          "bbox": [
+            145.92,
+            395.52,
+            170.16,
+            405.35999999999996
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(28.5)",
+          "confidence": 0.999993622303009,
+          "method": "ocr_0",
+          "bbox": [
+            227.04,
+            395.52,
+            247.92,
+            405.35999999999996
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(147.4)",
+          "confidence": 0.9999924302101135,
+          "method": "ocr_0",
+          "bbox": [
+            312.71999999999997,
+            395.52,
+            337.2,
+            405.35999999999996
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "LEGEND",
+          "confidence": 0.9999845623970032,
+          "method": "ocr_0",
+          "bbox": [
+            303.12,
+            411.59999999999997,
+            333.84,
+            419.99999999999994
+          ],
+          "supporting_methods": [
+            "ocr_90",
+            "ocr_0",
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "in",
+          "confidence": 0.999992311000824,
+          "method": "ocr_0",
+          "bbox": [
+            314.4,
+            423.35999999999996,
+            322.79999999999995,
+            431.76
+          ],
+          "supporting_methods": [
+            "ocr_90",
+            "ocr_0",
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "547",
+          "confidence": 0.9689266681671143,
+          "method": "ocr_90",
+          "bbox": [
+            397.67999999999995,
+            131.28,
+            416.64,
+            141.6
+          ],
+          "conflicting_text": [
+            "5.47",
+            "7",
+            "7"
+          ]
+        },
+        {
+          "text": "Pn",
+          "confidence": 0.6399993300437927,
+          "method": "ocr_90",
+          "bbox": [
+            71.28,
+            233.51999999999998,
+            372.47999999999996,
+            244.32
+          ],
+          "conflicting_text": [
+            "Figure 24",
+            "Programmable Automation Controller Horizontal Panel-Mount",
+            "Figure 24 Programmable Automation Controller Horizontal Panel-Mount"
+          ]
+        },
+        {
+          "text": "imeions",
+          "confidence": 0.9368224740028381,
+          "method": "ocr_90",
+          "bbox": [
+            69.83999999999999,
+            49.44,
+            171.11999999999998,
+            72.96
+          ],
+          "conflicting_text": [
+            "Dimensions"
+          ]
+        },
+        {
+          "text": "7",
+          "confidence": 0.9985646605491638,
+          "method": "ocr_0",
+          "bbox": [
+            408.96,
+            132.23999999999998,
+            414.23999999999995,
+            140.64
+          ],
+          "conflicting_text": [
+            "5.47",
+            "547"
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "PANEL CUTOUT",
+          "confidence": 0.9995911121368408,
+          "method": "ocr_0",
+          "bbox": [
+            454.08,
+            137.76,
+            523.1999999999999,
+            145.92
+          ],
+          "conflicting_text": [
+            "A UTUT"
+          ]
+        },
+        {
+          "text": ".0)",
+          "confidence": 0.9297414422035217,
+          "method": "ocr_0",
+          "bbox": [
+            408.96,
+            140.88,
+            419.03999999999996,
+            150.95999999999998
+          ],
+          "conflicting_text": [
+            "(139.0)",
+            "(0.0"
+          ]
+        },
+        {
+          "text": "7.36",
+          "confidence": 0.9999974966049194,
+          "method": "ocr_0",
+          "bbox": [
+            480.23999999999995,
+            199.92,
+            496.31999999999994,
+            208.07999999999998
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(187.0)",
+          "confidence": 0.9999948740005493,
+          "method": "ocr_0",
+          "bbox": [
+            475.91999999999996,
+            208.32,
+            500.87999999999994,
+            217.92
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "PANEL CUTOUT",
+          "confidence": 0.9986407160758972,
+          "method": "ocr_0",
+          "bbox": [
+            452.15999999999997,
+            311.52,
+            520.56,
+            320.4
+          ],
+          "conflicting_text": [
+            "ANUUT"
+          ]
+        },
+        {
+          "text": "5.47",
+          "confidence": 0.9999988675117493,
+          "method": "ocr_0",
+          "bbox": [
+            478.79999999999995,
+            387.11999999999995,
+            494.64,
+            395.28
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(139.0)",
+          "confidence": 0.9999922513961792,
+          "method": "ocr_0",
+          "bbox": [
+            474.47999999999996,
+            395.52,
+            498.96,
+            405.35999999999996
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "9052b",
+          "confidence": 0.9887561798095703,
+          "method": "ocr_90",
+          "bbox": [
+            514.0799999999999,
+            222.23999999999998,
+            541.1999999999999,
+            231.6
+          ],
+          "conflicting_text": [
+            "i9052b"
+          ]
+        },
+        {
+          "text": "A UTUT",
+          "confidence": 0.6110218167304993,
+          "method": "ocr_90",
+          "bbox": [
+            453.59999999999997,
+            135.6,
+            525.8399999999999,
+            148.07999999999998
+          ],
+          "conflicting_text": [
+            "PANEL CUTOUT"
+          ]
+        },
+        {
+          "text": "ANUUT",
+          "confidence": 0.7868560552597046,
+          "method": "ocr_90",
+          "bbox": [
+            452.4,
+            310.32,
+            522.24,
+            321.12
+          ],
+          "conflicting_text": [
+            "PANEL CUTOUT"
+          ]
+        },
+        {
+          "text": "(0.0",
+          "confidence": 0.4795030951499939,
+          "method": "ocr_90",
+          "bbox": [
+            408.96,
+            140.16,
+            419.99999999999994,
+            151.92
+          ],
+          "conflicting_text": [
+            "(139.0)",
+            ".0)"
+          ]
+        },
+        {
+          "text": "(mm)",
+          "confidence": 0.9999786615371704,
+          "method": "ocr_0",
+          "bbox": [
+            308.64,
+            431.28,
+            328.08,
+            441.11999999999995
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "Figure 25 Programmable Automation Controller Vertical Panel-Mount",
+          "confidence": 0.9942765235900879,
+          "method": "ocr_0",
+          "bbox": [
+            71.28,
+            442.32,
+            360.96,
+            451.67999999999995
+          ],
+          "conflicting_text": [
+            "Figure 25",
+            "Programmable Automation Controller Vertical Panel-Mount",
+            "Éign"
+          ]
+        },
+        {
+          "text": "7.00",
+          "confidence": 0.9999954700469971,
+          "method": "ocr_0",
+          "bbox": [
+            226.79999999999998,
+            463.67999999999995,
+            242.16,
+            471.84
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "Ø0.25 (Ø6.4)",
+          "confidence": 0.933091938495636,
+          "method": "ocr_0",
+          "bbox": [
+            311.28,
+            463.67999999999995,
+            351.59999999999997,
+            472.08
+          ],
+          "conflicting_text": [
+            "0.25 (6.4)"
+          ]
+        },
+        {
+          "text": "7.50",
+          "confidence": 0.999997079372406,
+          "method": "ocr_0",
+          "bbox": [
+            415.44,
+            463.67999999999995,
+            431.28,
+            471.84
+          ],
+          "supporting_methods": [
+            "ocr_90",
+            "ocr_0",
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(177.8)",
+          "confidence": 0.9999898672103882,
+          "method": "ocr_0",
+          "bbox": [
+            222.95999999999998,
+            472.08,
+            245.99999999999997,
+            480.71999999999997
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "4 plcs",
+          "confidence": 0.9365817904472351,
+          "method": "ocr_0",
+          "bbox": [
+            309.84,
+            471.35999999999996,
+            330.23999999999995,
+            480.23999999999995
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(190.5",
+          "confidence": 0.9998610615730286,
+          "method": "ocr_0",
+          "bbox": [
+            411.59999999999997,
+            471.84,
+            431.99999999999994,
+            480.71999999999997
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ],
+          "conflicting_text": [
+            "(190.5)",
+            "(190.5)"
+          ]
+        },
+        {
+          "text": "O",
+          "confidence": 0.9985594153404236,
+          "method": "ocr_0",
+          "bbox": [
+            184.32,
+            508.79999999999995,
+            190.32,
+            514.3199999999999
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "8.50",
+          "confidence": 0.9999961853027344,
+          "method": "ocr_0",
+          "bbox": [
+            153.6,
+            549.8399999999999,
+            168.72,
+            557.76
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "6.50",
+          "confidence": 0.9999970197677612,
+          "method": "ocr_0",
+          "bbox": [
+            300.23999999999995,
+            549.8399999999999,
+            315.35999999999996,
+            557.76
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "FRONT",
+          "confidence": 0.9999911189079285,
+          "method": "ocr_0",
+          "bbox": [
+            219.35999999999999,
+            553.4399999999999,
+            249.35999999999999,
+            562.8
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "SIDE",
+          "confidence": 0.9999865889549255,
+          "method": "ocr_0",
+          "bbox": [
+            401.28,
+            553.4399999999999,
+            422.88,
+            563.28
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ],
+          "conflicting_text": [
+            "IDE",
+            "DE"
+          ]
+        },
+        {
+          "text": "(215.9)",
+          "confidence": 0.9999898076057434,
+          "method": "ocr_0",
+          "bbox": [
+            149.28,
+            557.04,
+            173.04,
+            567.36
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "O",
+          "confidence": 0.9957903027534485,
+          "method": "ocr_0",
+          "bbox": [
+            184.79999999999998,
+            556.3199999999999,
+            189.83999999999997,
+            560.88
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "(165.1)",
+          "confidence": 0.99998939037323,
+          "method": "ocr_0",
+          "bbox": [
+            295.68,
+            557.28,
+            319.2,
+            566.88
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "O",
+          "confidence": 0.998416543006897,
+          "method": "ocr_0",
+          "bbox": [
+            184.55999999999997,
+            603.12,
+            190.32,
+            608.88
+          ]
+        },
+        {
+          "text": "O",
+          "confidence": 0.9991447925567627,
+          "method": "ocr_0",
+          "bbox": [
+            278.88,
+            603.12,
+            284.4,
+            609.12
+          ]
+        },
+        {
+          "text": "6.50",
+          "confidence": 0.9999980926513672,
+          "method": "ocr_0",
+          "bbox": [
+            226.79999999999998,
+            630.7199999999999,
+            242.16,
+            639.12
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "Ø0.19 (Ø4.8) 2plcs",
+          "confidence": 0.9420660734176636,
+          "method": "ocr_0",
+          "bbox": [
+            311.03999999999996,
+            630.4799999999999,
+            369.11999999999995,
+            639.12
+          ],
+          "conflicting_text": [
+            "0.1 /lC"
+          ]
+        },
+        {
+          "text": "LEGEND",
+          "confidence": 0.9999825954437256,
+          "method": "ocr_0",
+          "bbox": [
+            396.71999999999997,
+            635.52,
+            425.76,
+            643.1999999999999
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ],
+          "conflicting_text": [
+            "GEND"
+          ]
+        },
+        {
+          "text": "(165.1)",
+          "confidence": 0.9990935325622559,
+          "method": "ocr_0",
+          "bbox": [
+            222.95999999999998,
+            639.12,
+            245.99999999999997,
+            648.0
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "For DIN rail mounting",
+          "confidence": 0.998752236366272,
+          "method": "ocr_0",
+          "bbox": [
+            310.79999999999995,
+            638.64,
+            375.35999999999996,
+            647.04
+          ],
+          "conflicting_text": [
+            "or N tin"
+          ]
+        },
+        {
+          "text": "in",
+          "confidence": 0.9999902248382568,
+          "method": "ocr_0",
+          "bbox": [
+            407.28,
+            646.56,
+            415.2,
+            654.0
+          ],
+          "supporting_methods": [
+            "ocr_90",
+            "ocr_0"
+          ]
+        },
+        {
+          "text": "(mm)",
+          "confidence": 0.9999796748161316,
+          "method": "ocr_0",
+          "bbox": [
+            401.99999999999994,
+            654.0,
+            420.23999999999995,
+            663.12
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ],
+          "conflicting_text": [
+            "nm)",
+            "m"
+          ]
+        },
+        {
+          "text": "Figure 26 SEL-2411-1 (Surface Mountable)",
+          "confidence": 0.9946185946464539,
+          "method": "ocr_0",
+          "bbox": [
+            71.75999999999999,
+            665.04,
+            249.35999999999999,
+            673.92
+          ],
+          "conflicting_text": [
+            "Figure 26",
+            "SEL-2411-1 (Surface Mountable)",
+            "Éi 16 1e)"
+          ]
+        },
+        {
+          "text": "or N tin",
+          "confidence": 0.8209857940673828,
+          "method": "ocr_90",
+          "bbox": [
+            311.28,
+            638.4,
+            376.55999999999995,
+            647.76
+          ],
+          "conflicting_text": [
+            "For DIN rail mounting"
+          ]
+        },
+        {
+          "text": "0.1 /lC",
+          "confidence": 0.6430891752243042,
+          "method": "ocr_90",
+          "bbox": [
+            311.76,
+            630.9599999999999,
+            370.32,
+            639.12
+          ],
+          "conflicting_text": [
+            "Ø0.19 (Ø4.8) 2plcs"
+          ]
+        },
+        {
+          "text": "Éign",
+          "confidence": 0.5680152177810669,
+          "method": "ocr_90",
+          "bbox": [
+            71.28,
+            442.08,
+            361.67999999999995,
+            452.64
+          ],
+          "conflicting_text": [
+            "Figure 25",
+            "Programmable Automation Controller Vertical Panel-Mount",
+            "Figure 25 Programmable Automation Controller Vertical Panel-Mount"
+          ]
+        },
+        {
+          "text": "0.25 (6.4)",
+          "confidence": 0.8272894620895386,
+          "method": "ocr_90",
+          "bbox": [
+            311.28,
+            462.96,
+            352.56,
+            472.79999999999995
+          ],
+          "conflicting_text": [
+            "Ø0.25 (Ø6.4)"
+          ]
+        },
+        {
+          "text": "Éi 16 1e)",
+          "confidence": 0.691590428352356,
+          "method": "ocr_90",
+          "bbox": [
+            71.28,
+            663.5999999999999,
+            250.55999999999997,
+            674.88
+          ],
+          "conflicting_text": [
+            "Figure 26",
+            "SEL-2411-1 (Surface Mountable)",
+            "Figure 26 SEL-2411-1 (Surface Mountable)"
+          ]
+        },
+        {
+          "text": "Schtr Inc.",
+          "confidence": 0.7814406156539917,
+          "method": "ocr_90",
+          "bbox": [
+            70.8,
+            754.0799999999999,
+            213.35999999999999,
+            765.8399999999999
+          ],
+          "conflicting_text": [
+            "Schweitzer Engineering Laboratories, Inc."
+          ]
+        },
+        {
+          "text": "i9089b",
+          "confidence": 0.9948870539665222,
+          "method": "ocr_0",
+          "bbox": [
+            500.4,
+            430.08,
+            525.36,
+            439.43999999999994
+          ],
+          "conflicting_text": [
+            "96806!"
+          ]
+        },
+        {
+          "text": "(190.5)",
+          "confidence": 0.9999908208847046,
+          "method": "ocr_0",
+          "bbox": [
+            411.35999999999996,
+            471.84,
+            434.4,
+            480.71999999999997
+          ],
+          "conflicting_text": [
+            "(190.5"
+          ],
+          "supporting_methods": [
+            "ocr_90"
+          ]
+        },
+        {
+          "text": "IDE",
+          "confidence": 0.9965018630027771,
+          "method": "ocr_0",
+          "bbox": [
+            408.96,
+            552.24,
+            423.11999999999995,
+            564.0
+          ],
+          "conflicting_text": [
+            "SIDE",
+            "DE"
+          ]
+        },
+        {
+          "text": "GEND",
+          "confidence": 0.9997125267982483,
+          "method": "ocr_0",
+          "bbox": [
+            408.96,
+            634.8,
+            425.99999999999994,
+            643.68
+          ],
+          "conflicting_text": [
+            "LEGEND",
+            "SEND"
+          ]
+        },
+        {
+          "text": "nm)",
+          "confidence": 0.9330832362174988,
+          "method": "ocr_0",
+          "bbox": [
+            408.96,
+            653.76,
+            420.71999999999997,
+            662.88
+          ],
+          "conflicting_text": [
+            "(mm)",
+            "m"
+          ]
+        },
+        {
+          "text": "i9136a",
+          "confidence": 0.9953406453132629,
+          "method": "ocr_0",
+          "bbox": [
+            446.64,
+            654.7199999999999,
+            469.67999999999995,
+            664.3199999999999
+          ],
+          "conflicting_text": [
+            "宣9136a"
+          ]
+        },
+        {
+          "text": "L e",
+          "confidence": 0.7528107166290283,
+          "method": "ocr_90",
+          "bbox": [
+            485.28,
+            755.04,
+            552.9599999999999,
+            764.16
+          ],
+          "conflicting_text": [
+            "SEL-2411 Data Sheet"
+          ]
+        },
+        {
+          "text": "96806!",
+          "confidence": 0.924017608165741,
+          "method": "ocr_90",
+          "bbox": [
+            501.11999999999995,
+            430.79999999999995,
+            525.5999999999999,
+            439.43999999999994
+          ],
+          "conflicting_text": [
+            "i9089b"
+          ]
+        },
+        {
+          "text": "宣9136a",
+          "confidence": 0.8229576945304871,
+          "method": "ocr_90",
+          "bbox": [
+            447.59999999999997,
+            655.4399999999999,
+            470.15999999999997,
+            664.0799999999999
+          ],
+          "conflicting_text": [
+            "i9136a"
+          ]
+        },
+        {
+          "text": "SEND",
+          "confidence": 0.8961853981018066,
+          "method": "ocr_90",
+          "bbox": [
+            408.96,
+            633.3599999999999,
+            428.15999999999997,
+            646.0799999999999
+          ],
+          "conflicting_text": [
+            "GEND"
+          ]
+        },
+        {
+          "text": "DE",
+          "confidence": 0.9968169927597046,
+          "method": "ocr_90",
+          "bbox": [
+            408.96,
+            553.1999999999999,
+            423.59999999999997,
+            564.0
+          ],
+          "conflicting_text": [
+            "SIDE",
+            "IDE"
+          ]
+        },
+        {
+          "text": "m",
+          "confidence": 0.8258594870567322,
+          "method": "ocr_90",
+          "bbox": [
+            408.96,
+            653.76,
+            420.96,
+            663.8399999999999
+          ],
+          "conflicting_text": [
+            "(mm)",
+            "nm)"
+          ]
+        }
+      ]
+    }
+  ],
+  "measurements": [],
+  "thread_callouts": [],
+  "unresolved_dimensions": [
+    {
+      "category": "linear",
+      "value": 19.0,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "19",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": true,
+      "id": "p1-t2",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "Isolated integer may be a balloon, count, or page number"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; Isolated integer may be a balloon, count, or page number",
+      "transcription_confidence": null,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          542.6400146484375,
+          25.881465911865234,
+          552.0872802734375,
+          34.881465911865234
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "native_text"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 5.8,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "5.80",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t11",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999983310699463,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          80.39999999999999,
+          125.99999999999999,
+          97.44,
+          134.88
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 5.67,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "5.67",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t13",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.999998927116394,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          239.04,
+          134.16,
+          255.35999999999999,
+          142.79999999999998
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 5.47,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "5.47",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t14",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "Overlapping text readings disagree",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; Overlapping text readings disagree; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999991655349731,
+      "conflicting_text": [
+        "547",
+        "7",
+        "7"
+      ],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          397.91999999999996,
+          132.0,
+          414.96,
+          141.11999999999998
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 0.84,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "0.84",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t19",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.999998927116394,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          101.99999999999999,
+          197.76,
+          118.8,
+          206.64
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.56,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7.56",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t21",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999961853027344,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          321.35999999999996,
+          201.83999999999997,
+          337.44,
+          210.23999999999998
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.56,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7.56",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t27",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999973773956299,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          81.83999999999999,
+          306.23999999999995,
+          98.39999999999999,
+          315.35999999999996
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.36,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7.36",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t28",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999974966049194,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          412.79999999999995,
+          306.71999999999997,
+          428.64,
+          315.12
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 5.67,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "5.67",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t33",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.999998927116394,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          150.0,
+          387.11999999999995,
+          166.07999999999998,
+          395.52
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 1.12,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "1.12",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t34",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999952912330627,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          229.67999999999998,
+          387.11999999999995,
+          245.51999999999998,
+          395.52
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 5.8,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "5.80",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t35",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999984502792358,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          317.03999999999996,
+          387.11999999999995,
+          332.88,
+          395.52
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 547.0,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "547",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": true,
+      "id": "p1-t41",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "Isolated integer may be a balloon, count, or page number",
+        "Overlapping text readings disagree",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; Isolated integer may be a balloon, count, or page number; Overlapping text readings disagree; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9689266681671143,
+      "conflicting_text": [
+        "5.47",
+        "7",
+        "7"
+      ],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          397.67999999999995,
+          131.28,
+          416.64,
+          141.6
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_90"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.0,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": true,
+      "id": "p1-t44",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "Isolated integer may be a balloon, count, or page number",
+        "Overlapping text readings disagree",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; Isolated integer may be a balloon, count, or page number; Overlapping text readings disagree; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9985646605491638,
+      "conflicting_text": [
+        "5.47",
+        "547"
+      ],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          408.96,
+          132.23999999999998,
+          414.23999999999995,
+          140.64
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.36,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7.36",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t47",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999974966049194,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          480.23999999999995,
+          199.92,
+          496.31999999999994,
+          208.07999999999998
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 5.47,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "5.47",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t50",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999988675117493,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          478.79999999999995,
+          387.11999999999995,
+          494.64,
+          395.28
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.0,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7.00",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t58",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999954700469971,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          226.79999999999998,
+          463.67999999999995,
+          242.16,
+          471.84
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": null,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "Ø0.25 (Ø6.4)",
+      "parse_incomplete": true,
+      "id": "p1-t59",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Complex or unreadable annotation; enter a reviewed value",
+        "Unit is not established",
+        "Overlapping text readings disagree",
+        "OCR transcription needs visual confirmation",
+        "Low OCR confidence"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Complex or unreadable annotation; enter a reviewed value; Unit is not established; Overlapping text readings disagree; OCR transcription needs visual confirmation; Low OCR confidence",
+      "transcription_confidence": 0.933091938495636,
+      "conflicting_text": [
+        "0.25 (6.4)"
+      ],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          311.28,
+          463.67999999999995,
+          351.59999999999997,
+          472.08
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 7.5,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "7.50",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t60",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.999997079372406,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          415.44,
+          463.67999999999995,
+          431.28,
+          471.84
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 8.5,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "8.50",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t65",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999961853027344,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          153.6,
+          549.8399999999999,
+          168.72,
+          557.76
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 6.5,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "6.50",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t66",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999970197677612,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          300.23999999999995,
+          549.8399999999999,
+          315.35999999999996,
+          557.76
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": 6.5,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "6.50",
+      "tolerance": null,
+      "alternate": null,
+      "reference": false,
+      "explicit_unit": false,
+      "bare_integer": false,
+      "id": "p1-t74",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Unit is not established",
+        "OCR transcription needs visual confirmation"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Unit is not established; OCR transcription needs visual confirmation",
+      "transcription_confidence": 0.9999980926513672,
+      "conflicting_text": [],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          226.79999999999998,
+          630.7199999999999,
+          242.16,
+          639.12
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    },
+    {
+      "category": "linear",
+      "value": null,
+      "unit": null,
+      "quantity": 1,
+      "display_value": "Ø0.19 (Ø4.8) 2plcs",
+      "parse_incomplete": true,
+      "id": "p1-t75",
+      "feature": null,
+      "verified": false,
+      "status": "REVIEW",
+      "review_reasons": [
+        "Feature identity and part applicability need confirmation",
+        "Complex or unreadable annotation; enter a reviewed value",
+        "Unit is not established",
+        "Overlapping text readings disagree",
+        "OCR transcription needs visual confirmation",
+        "Low OCR confidence"
+      ],
+      "reason": "Feature identity and part applicability need confirmation; Complex or unreadable annotation; enter a reviewed value; Unit is not established; Overlapping text readings disagree; OCR transcription needs visual confirmation; Low OCR confidence",
+      "transcription_confidence": 0.9420660734176636,
+      "conflicting_text": [
+        "0.1 /lC"
+      ],
+      "source": {
+        "type": "PDF",
+        "pdf_file": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf",
+        "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+        "page": 1,
+        "bbox": [
+          311.03999999999996,
+          630.4799999999999,
+          369.11999999999995,
+          639.12
+        ],
+        "coordinate_system": "unrotated_pdf_points",
+        "extraction": "ocr_0"
+      }
+    }
+  ],
+  "coverage_confirmed": false,
+  "status": "REVIEW",
+  "notes": [
+    "Values are printed annotations, never measurements inferred from image scale.",
+    "Pages may contain multiple products; confirm applicability before approving candidates."
+  ]
+}

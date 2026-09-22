@@ -1,0 +1,71 @@
+{
+  "files": {
+    "comparison-report.json": {
+      "sha256": "4680450aa1e85c24743ae7750c8d643e619d41253412804ee17243b7ed12a93f",
+      "original": "C:\\Users\\kchen\\Downloads\\review-decisions(8).json"
+    },
+    "swing-panel.dxf": {
+      "sha256": "2bdf8898ef9153034c4cb36a86119c06c7e7a71538ea3feba1915e4eb0ed66a2",
+      "original": "C:\\Users\\kchen\\Downloads\\73-454-699-02-03 Swing Panels.dxf"
+    },
+    "trumeter/decisions.json": {
+      "sha256": "78a61b96ac280eae6feb573e0170ffc709c5ab4f974571af8f3a0f0b581a835e",
+      "original": "C:\\Users\\kchen\\Downloads\\review-decisions (4).json"
+    },
+    "trumeter/extraction.json": {
+      "sha256": "927ab391052d7767e62ce40f1027d4d93b231a168f81400a9fed41eda4e287c2",
+      "original": "C:\\Users\\kchen\\Desktop\\PEC\\Pdf Dim\\pdf-review-x1srz5cl\\extraction.json"
+    },
+    "trumeter/drawing.pdf": {
+      "sha256": "49494dd5393cfc2c595ec8e0a2e7a82f46fa87c2dcc16b7a54c47fc1e23fd530",
+      "original": "C:\\Users\\kchen\\Desktop\\Trumeter Type 4916 Counters Data Sheets.pdf"
+    },
+    "sel2411/decisions.json": {
+      "sha256": "97533fd5f13f7375b62e51d473c9cce35b089aca7577f32a9f1d45fa8b624bc6",
+      "original": "C:\\Users\\kchen\\Downloads\\review-decisions (3).json"
+    },
+    "sel2411/extraction.json": {
+      "sha256": "35ab435e56ad8a5c37bea219c0caa339bffbda418b58f4b6b36680d374e58222",
+      "original": "C:\\Users\\kchen\\Desktop\\PEC\\Pdf Dim\\pdf-review-hi22avr_\\extraction.json"
+    },
+    "sel2411/drawing.pdf": {
+      "sha256": "ab2de56efd31a9e54c5cb37cd53c8b83fcc4ff553d1ba7a4369705484c979708",
+      "original": "C:\\Users\\kchen\\Downloads\\2411_DS_20250228.pdf"
+    },
+    "control-switch/decisions.json": {
+      "sha256": "0f6af3911eb9bc9923f246e9dac5d85eb61306e6d389a9e55b3197576805aece",
+      "original": "C:\\Users\\kchen\\Downloads\\review-decisions (5).json"
+    },
+    "control-switch/extraction.json": {
+      "sha256": "54594ef0d0e6994bd8185f1a049aac32e90e28fa9109150759e3c772a343e360",
+      "original": "C:\\Users\\kchen\\Desktop\\PEC\\Pdf Dim\\pdf-review-l_hmivv2\\extraction.json"
+    },
+    "control-switch/drawing.pdf": {
+      "sha256": "d33a7f49690e9fd41356ec430d1124db17d67b72f58366f28b8ad66b3c48c0ec",
+      "original": "C:\\Users\\kchen\\Downloads\\73-254-099-001 Control Switch Series 24 (Open-Close) 1 Deck, 011B-2X9.pdf"
+    }
+  },
+  "parts": [
+    {
+      "id": "trumeter",
+      "part_number": "Trumeter Type 4916 Counters Data Sheets",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "id": "sel2411",
+      "part_number": "2411_DS_20250228",
+      "selected_pages": [
+        1
+      ]
+    },
+    {
+      "id": "control-switch",
+      "part_number": "73-254-099-001 Control Switch Series 24 (Open-Close) 1 Deck, 011B-2X9",
+      "selected_pages": [
+        1
+      ]
+    }
+  ]
+}
