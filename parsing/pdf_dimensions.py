@@ -42,16 +42,22 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         text = text[1:-1].strip()
         # Parentheses alone do not establish a unit or conversion factor.
         default_unit = alternate_unit
-    suffix_diameter = bool(re.search(r'\s+(?:DIA\.?|DIAMETER)$', text, re.I))
-    if suffix_diameter:
-        text = 'Ø ' + re.sub(r'\s+(?:DIA\.?|DIAMETER)$', '', text, flags=re.I)
     quantity = 1
     q = re.match(r'^(\d+)\s*[Xx]\s*(?=[Ø⌀∅ΦRM#\d.])', text)
     if q:
         quantity, text = int(q[1]), text[q.end():]
     suffix = re.search(r'\s+(\d+)\s*(?:PLCS?|PLACES|HOLES)\.?$', text, re.I)
     if suffix:
-        quantity, text = int(suffix[1]), text[:suffix.start()]
+        quantity, text = int(suffix[1]), text[:suffix.start()].rstrip(' ,;')
+    # Quantity notes commonly follow the diameter marker, for example
+    # ".125 DIA., 2 HOLES". Remove the quantity before classifying the suffix.
+    suffix_diameter = bool(re.search(r'\s+(?:DIA\.?|DIAMETER)$', text, re.I))
+    if suffix_diameter:
+        text = 'Ø ' + re.sub(r'\s+(?:DIA\.?|DIAMETER)$', '', text, flags=re.I)
+    # These suffixes describe an explicit linear size, not unrelated prose.
+    descriptor = re.search(r'\s+(?:LETTERING|THK(?:\s+SHT\.?)?)$', text, re.I)
+    if descriptor:
+        text = text[:descriptor.start()].rstrip(' ,;')
     reference = bool(re.search(r'\bREF\.?$', text, re.I)) or (parenthesized and not alternate_unit)
     text = re.sub(r'\s*(?:REF|TYP)\.?$', '', text, flags=re.I).strip()
     # Threads are never interpreted as a linear value or a tolerance.

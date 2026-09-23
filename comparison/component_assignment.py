@@ -2,7 +2,8 @@
 
 from copy import deepcopy
 
-from comparison.detail_part import compare_detail_to_part, summarize_detail_matches
+from comparison.detail_part import (compare_detail_to_part, measurement_key,
+                                    summarize_detail_matches, thread_key, _quantity)
 
 
 SECTIONS = ('measurements', 'thread_callouts', 'hole_callouts',
@@ -28,6 +29,76 @@ def requirements(detail):
                 raise ValueError(f'Duplicate requirement ID: {key}')
             found[key] = (section, item)
     return found
+
+
+def suggest_assignments(panel, results, *, comparison_scope='all'):
+    """Suggest ownership from exact matches, leaving unsupported items unassigned.
+
+    A source occurrence can satisfy only one requirement occurrence.  When more
+    than one part is an exact match, prefer a part already selected for the
+    detail, then the part covering the most requirements, and finally input
+    order.  The choices remain editable in the assignment dialog.
+    """
+    valid = [result for result in results if not result.get('error')]
+    parts = {result['path']: result['part'] for result in valid}
+    suggestions = {}
+    for detail_name, detail in panel.get('details', {}).items():
+        items = requirements(detail)
+        mapping = {key: None for key in items}
+        if comparison_scope == 'cutout_diameter':
+            from comparison.compatibility_scope import panel_layout
+            layout = panel_layout(detail, parts)
+            for item in layout.get('requirements', []):
+                if item['requirement_id'] in mapping:
+                    mapping[item['requirement_id']] = 'assembly'
+
+        capacities = {}
+        coverage = {}
+        order = {result['path']: index for index, result in enumerate(valid)}
+        for result in valid:
+            report = result.get('comparison', {}).get('results', {}).get(detail_name, {})
+            path = result['path']
+            coverage[path] = sum(row.get('count', 0)
+                                 for rows in report.get('matched', {}).values() for row in rows)
+            for section in ('measurements', 'threads'):
+                for row in report.get('matched', {}).get(section, []):
+                    capacities[(path, section, tuple(row['key']))] = row.get('count', 0)
+
+        pending = []
+        for requirement_id, (section, item) in items.items():
+            if mapping[requirement_id] is not None:
+                continue
+            try:
+                if section == 'measurements':
+                    report_section, key = 'measurements', measurement_key(item)
+                    amount = _quantity(item.get('quantity', 1))
+                elif section == 'thread_callouts':
+                    report_section, key, amount = 'threads', thread_key(item), 1
+                else:
+                    continue
+            except (KeyError, TypeError, ValueError):
+                continue
+            candidates = [path for path in parts
+                          if capacities.get((path, report_section, key), 0) >= amount]
+            if candidates:
+                pending.append((len(candidates), requirement_id, report_section, key, amount, candidates))
+
+        # Unique matches are committed before ambiguous ones. This also lets an
+        # ambiguous measurement follow a part already established by a unique
+        # measurement in the same detail.
+        pending.sort(key=lambda row: (row[0], row[1]))
+        assigned_counts = {path: 0 for path in parts}
+        for _, requirement_id, section, key, amount, original_candidates in pending:
+            candidates = [path for path in original_candidates
+                          if capacities.get((path, section, key), 0) >= amount]
+            if not candidates:
+                continue
+            chosen = min(candidates, key=lambda path: (-assigned_counts[path], -coverage[path], order[path]))
+            mapping[requirement_id] = chosen
+            assigned_counts[chosen] += 1
+            capacities[(chosen, section, key)] -= amount
+        suggestions[detail_name] = mapping
+    return suggestions
 
 
 def compare_assigned_detail(panel, detail_name, parts, assignments, *, comparison_mode='displayed_values', comparison_scope='all'):

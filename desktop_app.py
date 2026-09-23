@@ -27,7 +27,7 @@ from comparison.assignment_review import restore_assignments
 from input.pdf_dimensions import file_digest
 from comparison.compatibility_scope import panel_layout
 from comparison.manual_review import correct_measurement
-from comparison.component_assignment import compare_assigned_detail, requirements
+from comparison.component_assignment import compare_assigned_detail, requirements, suggest_assignments
 from grouping.details import extract_detail_measurements
 from input.dxf import extract_dxf
 from input.part import extract_part, load_part_json, ExtractionRequiredError
@@ -74,7 +74,6 @@ class PanelPartApp(tk.Tk):
         self.assign_button = ttk.Button(controls, text='Assign Detail Components',
                                         command=self.assign_components, state='disabled')
         self.assign_button.grid(row=0, column=3, padx=(8, 0))
-        ttk.Button(controls, text='Import Assignments', command=self.import_assignments).grid(row=1, column=3, padx=(8, 0))
         ttk.Button(controls, text='Manual Correction', command=self.manual_correction).grid(row=2, column=3, padx=(8, 0))
         ttk.Label(controls, text='Comparison').grid(row=2, column=0, sticky='w', pady=(8, 0))
         self.mode_choice = ttk.Combobox(controls, state='readonly', width=32,
@@ -83,8 +82,7 @@ class PanelPartApp(tk.Tk):
         self.mode_choice.grid(row=2, column=1, sticky='w', pady=(8, 0))
         self.pdf_button = ttk.Button(controls, text='Extract PDF Dimensions', command=self.extract_pdf_report)
         self.pdf_button.grid(row=2, column=2, padx=(8, 0), pady=(8, 0))
-        ttk.Button(controls, text='Apply PDF Review', command=self.apply_pdf_decisions).grid(row=3, column=2, padx=(8, 0), pady=(8, 0))
-        ttk.Label(controls, text='PDF: extract pages, review highlighted values, then apply downloaded decisions.').grid(row=3, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        ttk.Label(controls, text='PDF: extract pages, review highlighted values, then add the downloaded decisions as a part drawing.').grid(row=3, column=0, columnspan=3, sticky='w', pady=(8, 0))
 
         body = ttk.Panedwindow(self, orient=tk.HORIZONTAL)
         body.grid(row=1, column=0, sticky="nsew", padx=12, pady=(0, 8))
@@ -219,25 +217,30 @@ class PanelPartApp(tk.Tk):
         self._update_compare_state()
 
     def extract_pdf_report(self):
-        path = filedialog.askopenfilename(title='Extract all PDF pages', filetypes=(("PDF", "*.pdf"),))
-        if not path:
+        paths = filedialog.askopenfilenames(title='Extract all PDF pages', filetypes=(("PDF", "*.pdf"),))
+        if not paths:
             return
         directory = filedialog.askdirectory(title='Choose parent folder for the new evidence report')
         if not directory:
             return
         messages = queue.Queue()
         self.pdf_button.configure(state='disabled')
-        self.status_label.configure(text='Extracting PDF dimensions…')
+        self.status_label.configure(text=f'Extracting {len(paths)} PDF(s)…')
         def worker():
-            try:
-                from output.pdf_review import write_pdf_review
-                part = extract_part(path, Path(path).stem, cache_dir=Path('artifacts/pdf-cache'),
-                                    progress=lambda p, total: messages.put(('progress', f'PDF page {p}/{total}')))
-                target = Path(tempfile.mkdtemp(prefix='pdf-review-', dir=directory))
-                report = write_pdf_review(part, target)
-                messages.put(('done', report))
-            except Exception as exc:
-                messages.put(('error', str(exc)))
+            from output.pdf_review import write_pdf_review
+            reports, errors = [], []
+            for index, value in enumerate(paths, 1):
+                path = Path(value)
+                try:
+                    part = extract_part(path, path.stem, cache_dir=Path('artifacts/pdf-cache'),
+                                        progress=lambda p, total, name=path.name:
+                                        messages.put(('progress', f'{name}: PDF page {p}/{total}')))
+                    target = Path(tempfile.mkdtemp(prefix='pdf-review-', dir=directory))
+                    reports.append(write_pdf_review(part, target))
+                except Exception as exc:
+                    errors.append(f'{path.name}: {exc}')
+                messages.put(('progress', f'Finished PDF {index}/{len(paths)}'))
+            messages.put(('done', (reports, errors)))
         def poll():
             try:
                 kind, value = messages.get_nowait()
@@ -254,32 +257,14 @@ class PanelPartApp(tk.Tk):
                 self.status_label.configure(text='PDF extraction failed')
             else:
                 import webbrowser
-                webbrowser.open(value.resolve().as_uri())
-                self.status_label.configure(text=f'PDF evidence report: {value}')
+                reports, errors = value
+                for report in reports:
+                    webbrowser.open(report.resolve().as_uri())
+                if errors:
+                    messagebox.showerror('Some PDFs could not be extracted', '\n'.join(errors))
+                self.status_label.configure(text=f'Opened {len(reports)} PDF review report(s); {len(errors)} failed')
         threading.Thread(target=worker, daemon=True).start()
         self.after(100, poll)
-
-    def apply_pdf_decisions(self):
-        extraction = filedialog.askopenfilename(title='Choose extraction.json from the PDF evidence report', filetypes=(("JSON", "*.json"),))
-        if not extraction:
-            return
-        decisions = filedialog.askopenfilename(title='Choose downloaded review-decisions.json', filetypes=(("JSON", "*.json"),))
-        if not decisions:
-            return
-        try:
-            from output.pdf_review import apply_pdf_review
-            part = apply_pdf_review(json.loads(Path(extraction).read_text(encoding='utf-8')),
-                                    json.loads(Path(decisions).read_text(encoding='utf-8')))
-            target = filedialog.asksaveasfilename(title='Save reviewed part dimensions', defaultextension='.json', filetypes=(("JSON", "*.json"),))
-            if target:
-                Path(target).write_text(json.dumps(part, indent=2, ensure_ascii=False), encoding='utf-8')
-                if Path(target) not in self.part_paths:
-                    self.part_paths.append(Path(target))
-                self.parts_label.configure(text=f'{len(self.part_paths)} selected')
-                self._update_compare_state()
-                self.status_label.configure(text=f"{part['status']}: reviewed part added")
-        except Exception as exc:
-            messagebox.showerror('PDF review failed', str(exc))
 
     def _update_compare_state(self):
         self.compare_button.configure(state="normal" if self.panel_path and self.part_paths else "disabled")
@@ -373,6 +358,7 @@ class PanelPartApp(tk.Tk):
         self.component_assignments = {}
         self.component_reports = {}
         restored = False
+        auto_assigned = False
         if previous:
             try:
                 mappings = restore_assignments(
@@ -382,28 +368,22 @@ class PanelPartApp(tk.Tk):
                 restored = True
             except ValueError:
                 pass  # Changed drawings or unloaded parts require a fresh assignment.
+        if not previous:
+            suggestions = suggest_assignments(
+                self.panel_data, self.results,
+                comparison_scope=self.__dict__.get('comparison_scope', 'cutout_diameter'))
+            useful = {name: mapping for name, mapping in suggestions.items()
+                      if any(owner is not None for owner in mapping.values())}
+            if useful:
+                self._apply_component_assignments(useful)
+                restored = True
+                auto_assigned = True
         self.assign_button.configure(state='normal' if any(not r.get('error') for r in self.results) else 'disabled')
         self._populate_results()
+        if auto_assigned:
+            self.status_label.configure(text='Comparison finished; exact matches were assigned automatically. Review assignments if needed.')
         if previous and not restored:
             self.status_label.configure(text='Comparison finished; previous assignments no longer match these inputs. Reassign components.')
-
-    def import_assignments(self):
-        if not self.results or 'panel_data' not in self.__dict__:
-            messagebox.showinfo('Import assignments', 'Run a comparison before importing assignments.')
-            return
-        path = filedialog.askopenfilename(title='Load assignments from a saved comparison report',
-                                          filetypes=(("JSON", "*.json"),))
-        if not path:
-            return
-        try:
-            report = json.loads(Path(path).read_text(encoding='utf-8-sig'))
-            mappings = restore_assignments(report, self.panel_path, self.panel_data,
-                                           [r['path'] for r in self.results if not r.get('error')])
-            self._apply_component_assignments(mappings)
-            self._populate_results()
-            self.status_label.configure(text='Assignments imported' if mappings else 'This report contains no component/layout assignments')
-        except (ValueError, OSError, TypeError, AttributeError) as exc:
-            messagebox.showerror('Cannot import assignments', str(exc))
 
     def assign_components(self):
         """Review which physical part owns each DXF requirement in a DETAIL."""
@@ -416,7 +396,7 @@ class PanelPartApp(tk.Tk):
         window.transient(self)
         window.columnconfigure(0, weight=1)
         window.rowconfigure(1, weight=1)
-        ttk.Label(window, text='Assign mounting dimensions to their part. Choose Panel layout / spacing for panel-designed spacing and offsets; these are reviewed separately and do not count as missing from the part.',
+        ttk.Label(window, text='Exact matches are assigned automatically. Correct any wrong owner here. Choose Panel layout / spacing for panel-designed spacing and offsets; these are reviewed separately and do not count as missing from the part.',
                   wraplength=740).grid(row=0, column=0, sticky='w', padx=12, pady=10)
         canvas = tk.Canvas(window)
         scrollbar = ttk.Scrollbar(window, orient='vertical', command=canvas.yview)
@@ -624,7 +604,7 @@ class PanelPartApp(tk.Tk):
         remaining_pdf = len(detail.get('part_quality', {}).get('unresolved', []))
         quality['document'] = [
             {'category': 'PDF coverage', 'display_value': f'{remaining_pdf} other PDF candidates',
-             'reason': 'Resolve/reject them in PDF review; confirm page coverage; Apply PDF Review'}
+             'reason': 'Resolve/reject them in PDF review, confirm page coverage, then add the downloaded decisions as a part drawing'}
             for reason in detail.get('review_reasons', [])
             if reason == 'PDF part page coverage and applicability require review'
         ]
@@ -722,10 +702,18 @@ class PanelPartApp(tk.Tk):
         assignments = deepcopy(self.component_assignments)
         if target == 'Panel':
             panel['details'][name] = corrected
-            handle = document[section][index].get('source', {}).get('handle')
-            old_key = f'{section}:{handle}'
-            if section != 'measurements' and handle and old_key in assignments.get(name, {}):
-                assignments[name][f'measurements:{handle}'] = assignments[name].pop(old_key)
+            if section != 'measurements':
+                original = document[section][index]
+                handle = original.get('source', {}).get('handle')
+                old_key = (f'{section}:{handle}' if handle else
+                           f'{section}:unlocated:{index}')
+                if old_key in assignments.get(name, {}):
+                    if handle:
+                        new_key = f'measurements:{handle}'
+                    else:
+                        moved_index = len(corrected['measurements']) - 1
+                        new_key = f'measurements:unlocated:{moved_index}'
+                    assignments[name][new_key] = assignments[name].pop(old_key)
         else:
             next(record for record in records if record['path'] == part_path)['part'] = corrected
         for record in records:

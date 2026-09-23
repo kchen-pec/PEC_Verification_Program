@@ -233,7 +233,7 @@ def compare_detail_to_part(panel, part, detail_name, *, comparison_mode='verifie
         if any(t.get('status') != 'RESOLVED' for t in part.get('thread_callouts', [])):
             review_reasons.append('PDF part thread callouts require review')
         if pdf_candidates and not part.get('measurements') and not part.get('thread_callouts'):
-            review_reasons.append('This is an unreviewed PDF extraction: use Apply PDF Review and compare the saved reviewed part JSON')
+            review_reasons.append('This is an unreviewed PDF extraction: review it, then add the downloaded decisions with Add Part Drawings')
         if pending_measurements or pending_threads:
             review_reasons.append('Possible PDF matches are listed under Pending Review; they are not approved matches')
     status = "REVIEW" if review_reasons else ("PASS" if measurements_match and threads_match else "FAIL")

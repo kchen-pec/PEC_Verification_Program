@@ -49,12 +49,20 @@ and partially matching parts visible. A detail with no matching parts remains
 visible with its MISSING status. Hidden comparisons remain in saved reports and
 are still available when assigning components.
 
-Use **Assign Detail Components** to separate part dimensions from panel
-design dimensions. Assign a mounting-hole or cutout requirement to its source
-part, and choose **Panel layout / spacing** for spacing and offsets you define
-in the panel design. Unassigned cutouts stay in the part comparison; unassigned
-diameters also stay unless the detail has explicitly labeled cutouts.
-spacing without corresponding reference labels remains in Panel Layout.
+Exact numeric and thread matches are automatically assigned to their source
+part after comparison. Unique matches are assigned first. If multiple files can
+satisfy a requirement, the app prefers a part already established by another
+match, then the part covering the most requirements. Source occurrences are
+never reused to satisfy duplicate requirements. Possible PDF matches awaiting
+review, incomplete evidence, and unsupported callouts remain unassigned.
+
+Use **Assign Detail Components** to review or correct the automatic choices and
+to separate part dimensions from panel design dimensions. Assign a mounting-hole
+or cutout requirement to its source part, and choose **Panel layout / spacing**
+for spacing and offsets you define in the panel design. Unassigned cutouts stay
+in the part comparison; unassigned diameters also stay unless the detail has
+explicitly labeled cutouts. Spacing without corresponding reference labels
+remains in Panel Layout.
 
 For example, assign a detail's 0.88-inch mounting-hole requirement to the
 correct pilot-light reference and keep panel-designed offsets in **Panel layout / spacing**. The results
@@ -73,10 +81,10 @@ before/after values remain in `manual_corrections` in saved reports. Corrections
 remain active during this session when the underlying source files are unchanged;
 the original drawings and review files are not rewritten.
 
-Numeric matches are labeled **association unconfirmed** until you assign their
-requirements to the intended component. **Import Assignments** restores saved
-component/layout mappings for the exact panel fingerprint and loaded part files.
-Assignments also survive rerunning the same inputs during a session.
+Automatically assigned numeric matches are association-confirmed by the selected
+best-fit source. Review ambiguous choices in **Assign Detail Components** and
+correct them when necessary. Assignments survive rerunning the same inputs during
+a session when the panel and loaded part files are unchanged.
 
 PDF extraction now reads both vertical text orientations and recognizes explicit
 millimeter/parenthesized-inch conventions. Missing tolerance glyphs remain flagged.
@@ -394,9 +402,9 @@ that filter to review them. **Reject shown candidates** affects the current filt
 
 Accepted entries require a unit and a feature/applicability description. Quantities,
 values, categories, and thread specifications can be corrected. Download the review
-JSON, then use **Apply PDF Review** to select the report's `extraction.json` and the
-downloaded decisions. Save the reviewed part JSON; it is automatically added to the
-part list. You can also add previously reviewed JSON through **Add Part Drawings**.
+JSON, then select that `review-decisions.json` through **Add Part Drawings**. The app
+finds the corresponding `extraction.json`, or asks you to select it when necessary,
+and applies the reviewed evidence in memory.
 Only confirm coverage after checking every selected page for missing annotations
 and confirming that the accepted dimensions belong to the requested part, especially
 in catalogs containing multiple products. Pending candidates prevent coverage confirmation.
@@ -451,8 +459,8 @@ while JSON `key` fields retain canonical millimeter lengths for matching. The
 An unreviewed `extraction.json` contains candidates, not approved measurements.
 Possible numeric matches from that file appear under **Pending Review**, with their
 PDF evidence, rather than under Matched or Missing. They cannot produce PASS.
-Apply downloaded decisions with **Apply PDF Review**, then compare the saved
-reviewed part JSON. Unknown units and isolated count/balloon candidates are never
+Add downloaded decisions through **Add Part Drawings**, then run the comparison.
+Unknown units and isolated count/balloon candidates are never
 used to infer a match. Different dimension types and unequal printed values remain
 different requirements even when they look similar.
 

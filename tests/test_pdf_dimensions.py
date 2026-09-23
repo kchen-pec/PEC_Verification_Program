@@ -34,6 +34,11 @@ class PdfDimensionTests(unittest.TestCase):
         parsed = parse_annotation('4X \u00d8 1-3/16 inch +/- .005')
         self.assertEqual((parsed['value'], parsed['quantity'], parsed['category']), (1.1875, 4, 'diameter'))
         self.assertEqual(parsed['tolerance']['plus'], .005)
+        parsed = parse_annotation('.125 DIA., 2 HOLES', default_unit='inch')
+        self.assertEqual((parsed['value'], parsed['quantity'], parsed['category'], parsed['unit']),
+                         (.125, 2, 'diameter', 'inch'))
+        self.assertEqual(parse_annotation('.50 LETTERING', 'inch')['value'], .5)
+        self.assertEqual(parse_annotation('.06 THK SHT.', 'inch')['value'], .06)
         self.assertEqual(parse_annotation('R .50 mm')['category'], 'radius')
         self.assertEqual(parse_annotation('M6 x 1')['category'], 'thread')
         self.assertEqual(parse_annotation('2X M6 x 1')['quantity'], 2)

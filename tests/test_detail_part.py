@@ -194,7 +194,7 @@ class DetailPartComparisonTests(unittest.TestCase):
         self.assertEqual(report['pending_review']['measurements'][0]['candidates'][0]['id'], 'p1-t1')
         self.assertEqual(report['missing_from_part']['measurements'][0]['count'], 1)
         self.assertFalse(report['measurements_match'])
-        self.assertIn('Apply PDF Review', ' '.join(report['review_reasons']))
+        self.assertIn('Add Part Drawings', ' '.join(report['review_reasons']))
         self.assertFalse(candidate['verified'])
 
     def test_pdf_unknown_units_and_balloon_counts_are_not_possible_matches(self):

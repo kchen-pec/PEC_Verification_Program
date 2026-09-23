@@ -1,6 +1,7 @@
 """Verify display formatting without opening a desktop window."""
 import unittest
 import tempfile
+import queue
 from pathlib import Path
 from unittest.mock import patch, Mock
 
@@ -19,6 +20,64 @@ class Table:
 
 
 class DesktopComparisonTests(unittest.TestCase):
+    def test_failed_assignment_restore_does_not_auto_reclassify_detail(self):
+        app = object.__new__(PanelPartApp)
+        app.worker_messages = queue.Queue()
+        app.worker_messages.put(('done', {'details': {}}, {}, [
+            {'path': 'part.json', 'part': {}, 'error': None}]))
+        app.component_assignments = {'DETAIL D': {'measurements:D1': 'part.json'}}
+        app.component_reports = {}
+        app.panel_path = Path('panel.dxf')
+        app.progress = Mock()
+        app.compare_button = Mock()
+        app.assign_button = Mock()
+        app.status_label = Mock()
+        app._populate_results = Mock()
+        with patch('desktop_app.restore_assignments', side_effect=ValueError('stale')):
+            with patch('desktop_app.suggest_assignments') as suggest:
+                app._poll_worker()
+        suggest.assert_not_called()
+        self.assertIn('previous assignments no longer match',
+                      app.status_label.configure.call_args.kwargs['text'])
+
+    def test_manual_correction_preserves_other_detail_assignments(self):
+        from comparison.detail_part import compare_all_details
+        switch_hole = {'category': 'diameter', 'value': .88, 'unit': 'inch',
+                       'verified': True, 'source': {'handle': 'D1'}}
+        required = {'category': 'diameter', 'value': .125, 'unit': 'inch',
+                    'verified': True, 'source': {'handle': 'G1'}}
+        candidate = {'category': 'diameter', 'value': .12, 'unit': 'inch',
+                     'feature': 'nameplate hole', 'verified': False,
+                     'source': {'handle': 'P1'}}
+        panel = {'details': {'DETAIL D': {'measurements': [switch_hole]},
+                             'DETAIL G': {'measurements': [required]}}}
+        switch = {'purpose': 'part_measurements', 'part_number': 'SWITCH',
+                  'measurements': [dict(switch_hole, source={'handle': 'S1'})]}
+        part = {'purpose': 'part_measurements', 'part_number': 'NAMEPLATE',
+                'measurements': [], 'unresolved_dimensions': [candidate]}
+        app = object.__new__(PanelPartApp)
+        app.panel_data = panel
+        app.results = [
+            {'path': path, 'part': source, 'error': None,
+             'comparison': compare_all_details(panel, source, comparison_mode='displayed_values')}
+            for path, source in [('switch.json', switch), ('nameplate.json', part)]]
+        app.comparison_mode = 'displayed_values'
+        app.comparison_scope = 'all'
+        app.component_assignments = {'DETAIL D': {'measurements:D1': 'switch.json'},
+                                     'DETAIL G': {'measurements:G1': None}}
+        app.component_reports = {}
+        app.manual_corrections = []
+        app._manual_snapshots = {'panel': {}, 'parts': {}}
+        app._apply_manual_correction(
+            'nameplate.json', 'DETAIL G', 'Part', 'unresolved_dimensions', 0,
+            {'value': .125, 'unit': 'inch', 'category': 'diameter',
+             'quantity': 1, 'feature': 'nameplate hole'},
+            'Checked source', True)
+        self.assertEqual(app.component_assignments['DETAIL D'],
+                         {'measurements:D1': 'switch.json'})
+        self.assertEqual(app.component_reports['DETAIL D']['status'], 'PASS')
+        self.assertEqual(app.component_assignments.get('DETAIL G', {}).get('measurements:G1'), None)
+
     def test_layout_table_preserves_units_quantities_and_source_identity(self):
         table = Table()
         PanelPartApp._fill_layout_table(table, {'requirements': [

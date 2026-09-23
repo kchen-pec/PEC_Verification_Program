@@ -1,6 +1,7 @@
 import unittest
 
-from comparison.component_assignment import compare_assigned_detail, requirements
+from comparison.component_assignment import compare_assigned_detail, requirements, suggest_assignments
+from comparison.detail_part import compare_all_details
 
 
 def dimension(value, handle):
@@ -14,6 +15,50 @@ def part(name, value):
 
 
 class ComponentAssignmentTests(unittest.TestCase):
+    def test_exact_matches_are_automatically_assigned_across_parts(self):
+        panel = {'details': {'A': {'measurements': [dimension(.88, 'H1'), dimension(.125, 'H2')]}}}
+        parts = {'switch.pdf': part('switch', .88), 'nameplate.pdf': part('nameplate', .125)}
+        results = [{'path': path, 'part': value, 'error': None,
+                    'comparison': compare_all_details(panel, value, comparison_mode='displayed_values')}
+                   for path, value in parts.items()]
+        suggested = suggest_assignments(panel, results)
+        self.assertEqual(suggested['A'], {'measurements:H1': 'switch.pdf',
+                                          'measurements:H2': 'nameplate.pdf'})
+        report = compare_assigned_detail(panel, 'A', parts, suggested['A'])
+        self.assertEqual(report['status'], 'PASS')
+
+    def test_automatic_assignment_does_not_reuse_one_source_occurrence(self):
+        panel = {'details': {'A': {'measurements': [dimension(.88, 'H1'), dimension(.88, 'H2')]}}}
+        candidate = part('switch', .88)
+        results = [{'path': 'switch.pdf', 'part': candidate, 'error': None,
+                    'comparison': compare_all_details(panel, candidate, comparison_mode='displayed_values')}]
+        suggested = suggest_assignments(panel, results)['A']
+        self.assertEqual(sum(owner == 'switch.pdf' for owner in suggested.values()), 1)
+
+    def test_ambiguous_match_prefers_part_already_fixed_by_unique_match(self):
+        panel = {'details': {'A': {'measurements': [dimension(.88, 'H1'), dimension(.125, 'H2')]}}}
+        both = part('both', .88)
+        both['measurements'].append(dimension(.125, 'B2'))
+        parts = {'other.pdf': part('other', .88), 'both.pdf': both}
+        results = [{'path': path, 'part': value, 'error': None,
+                    'comparison': compare_all_details(panel, value, comparison_mode='displayed_values')}
+                   for path, value in parts.items()]
+        suggested = suggest_assignments(panel, results)['A']
+        self.assertEqual(set(suggested.values()), {'both.pdf'})
+
+    def test_automatic_assignment_keeps_panel_layout_separate(self):
+        hole = dict(dimension(.88, 'H1'), category='diameter')
+        spacing = dimension(3, 'S1')
+        panel = {'details': {'A': {'measurements': [hole, spacing]}}}
+        light = {'purpose': 'part_measurements', 'part_number': 'light',
+                 'measurements': [dict(hole, source={'handle': 'P1'})]}
+        results = [{'path': 'light.pdf', 'part': light, 'error': None,
+                    'comparison': compare_all_details(panel, light, comparison_mode='displayed_values',
+                                                      comparison_scope='cutout_diameter')}]
+        suggested = suggest_assignments(panel, results, comparison_scope='cutout_diameter')['A']
+        self.assertEqual(suggested, {'measurements:H1': 'light.pdf',
+                                     'measurements:S1': 'assembly'})
+
     def test_detail_g_light_hole_and_panel_spacing_have_separate_results(self):
         hole = dict(dimension(.88, 'H1'), category='diameter')
         spacing = dimension(3, 'S1')

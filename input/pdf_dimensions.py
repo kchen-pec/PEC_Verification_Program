@@ -129,7 +129,7 @@ def extract_pdf_dimensions(path, part_number, *, pages=None, ocr_mode='auto', dp
     if not part_number or not part_number.strip():
         raise ValueError('part_number is required')
     digest = file_digest(path)
-    cache = Path(cache_dir) / f'{digest}-v3-{ocr_mode}-{dpi}' if cache_dir and recognize is None else None
+    cache = Path(cache_dir) / f'{digest}-v4-{ocr_mode}-{dpi}' if cache_dir and recognize is None else None
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
     model = None

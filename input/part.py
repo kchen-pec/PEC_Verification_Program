@@ -60,7 +60,7 @@ def load_part_json(path, *, extraction_path=None, search_root=None):
             return reviewed
     raise ExtractionRequiredError(
         'This file contains PDF review decisions. Its matching extraction.json was not found. '
-        'Select extraction.json from the original PDF evidence report, or use Apply PDF Review.')
+        'Select extraction.json from the original PDF evidence report.')
 
 
 def _dxf_measurement(item):
