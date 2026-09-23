@@ -35,7 +35,7 @@ class ComponentAssignmentTests(unittest.TestCase):
         suggested = suggest_assignments(panel, results)['A']
         self.assertEqual(sum(owner == 'switch.pdf' for owner in suggested.values()), 1)
 
-    def test_ambiguous_match_prefers_part_already_fixed_by_unique_match(self):
+    def test_ambiguous_match_stays_unassigned_even_if_another_value_is_unique(self):
         panel = {'details': {'A': {'measurements': [dimension(.88, 'H1'), dimension(.125, 'H2')]}}}
         both = part('both', .88)
         both['measurements'].append(dimension(.125, 'B2'))
@@ -44,7 +44,8 @@ class ComponentAssignmentTests(unittest.TestCase):
                     'comparison': compare_all_details(panel, value, comparison_mode='displayed_values')}
                    for path, value in parts.items()]
         suggested = suggest_assignments(panel, results)['A']
-        self.assertEqual(set(suggested.values()), {'both.pdf'})
+        self.assertIsNone(suggested['measurements:H1'])
+        self.assertEqual(suggested['measurements:H2'], 'both.pdf')
 
     def test_automatic_assignment_keeps_panel_layout_separate(self):
         hole = dict(dimension(.88, 'H1'), category='diameter')

@@ -145,6 +145,8 @@ def extract_pdf_dimensions(path, part_number, *, pages=None, ocr_mode='auto', dp
             return run_ocr(model, image, min_confidence=0.0)
         except Exception as exc:
             model_error = f'OCR unavailable: {exc}'
+            if exc.__cause__ is not None:
+                model_error += f' Details: {exc.__cause__}'
             raise RuntimeError(model_error) from exc
     candidates, page_records = [], []
     with pymupdf.open(path) as document:

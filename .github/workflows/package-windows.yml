@@ -1,0 +1,57 @@
+name: Windows package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install application and packaging dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r packaging/requirements.txt
+
+      - name: Build portable application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/spec | Out-Null
+          pyinstaller --noconfirm --clean --onedir --windowed `
+            --name PanelPartVerification `
+            --distpath dist --workpath build/pyinstaller --specpath build/spec `
+            --collect-data paddlex --collect-binaries paddle --collect-all paddleocr `
+            --copy-metadata paddleocr --copy-metadata paddlex `
+            --copy-metadata imagesize --copy-metadata opencv-contrib-python `
+            --copy-metadata pyclipper --copy-metadata pypdfium2 `
+            --copy-metadata python-bidi --copy-metadata shapely desktop_app.py
+          Copy-Item packaging/README-Windows.txt dist/PanelPartVerification/README.txt
+          Compress-Archive -Path dist/PanelPartVerification `
+            -DestinationPath PanelPartVerification-Windows-x64.zip -Force
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PanelPartVerification-Windows-x64
+          path: PanelPartVerification-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" PanelPartVerification-Windows-x64.zip --generate-notes

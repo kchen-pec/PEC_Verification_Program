@@ -22,12 +22,13 @@ os.environ.setdefault("MPLCONFIGDIR", str(_mpl_cache))
 from PIL import Image, ImageTk
 
 from comparison.detail_part import compare_all_details, summarize_detail_matches
-from comparison.detail_matches import combine_detail_matches
+from comparison.detail_matches import combine_detail_matches, combine_detail_missing
 from comparison.assignment_review import restore_assignments
 from input.pdf_dimensions import file_digest
 from comparison.compatibility_scope import panel_layout
 from comparison.manual_review import correct_measurement
-from comparison.component_assignment import compare_assigned_detail, requirements, suggest_assignments
+from comparison.component_assignment import (compare_assigned_detail, requirement_id,
+                                             requirements, suggest_assignments)
 from grouping.details import extract_detail_measurements
 from input.dxf import extract_dxf
 from input.part import extract_part, load_part_json, ExtractionRequiredError
@@ -145,6 +146,9 @@ class PanelPartApp(tk.Tk):
                 table.configure(xscrollcommand=scroll.set)
                 ttk.Label(frame, text='All part files for this detail. Each row is one source; counts are not added across files.',
                           wraplength=800).grid(row=1, column=0, sticky='w', pady=(6, 0))
+            if name == 'Missing':
+                ttk.Label(frame, text='Values not satisfied by any one part. Counts use the best single-part match.',
+                          wraplength=800).grid(row=1, column=0, sticky='w', pady=(6, 0))
             if name == 'Review':
                 table.heading('unit', text='Reason')
                 table.column('unit', width=380)
@@ -184,7 +188,10 @@ class PanelPartApp(tk.Tk):
 
     def add_parts(self):
         paths = filedialog.askopenfilenames(
-            title="Choose part drawings or PDF review decisions", filetypes=(("Part drawings / review JSON", "*.dxf *.pdf *.json"), ("DXF", "*.dxf"), ("PDF", "*.pdf"), ("Part or review JSON", "*.json"))
+            parent=self, title="Choose part drawings or PDF review decisions",
+            filetypes=(("Part drawings / review JSON", "*.dxf *.pdf *.json"),
+                       ("DXF", "*.dxf"), ("PDF", "*.pdf"), ("Part or review JSON", "*.json"),
+                       ("All files", "*.*"))
         )
         for value in paths:
             path = Path(value)
@@ -193,14 +200,20 @@ class PanelPartApp(tk.Tk):
                     try:
                         part = load_part_json(path)
                     except ExtractionRequiredError:
+                        messagebox.showinfo(
+                            'Original extraction needed',
+                            'This older review file does not include its PDF extraction. Select the matching extraction.json from the PDF review report.',
+                            parent=self)
                         extraction = filedialog.askopenfilename(
-                            title='Choose the original extraction.json for these review decisions',
-                            filetypes=(("JSON", "*.json"),))
+                            parent=self, title='Choose the matching original extraction.json',
+                            filetypes=(("JSON", "*.json"), ("All files", "*.*")))
                         if not extraction:
                             continue
                         part = load_part_json(path, extraction_path=extraction)
-                    if part.get('review_import'):
-                        self.pdf_review_sources[path] = part['review_import']['extraction_file']
+                    review_import = part.get('review_import', {})
+                    if review_import.get('extraction_file'):
+                        self.pdf_review_sources[path] = review_import['extraction_file']
+                    if review_import:
                         self.status_label.configure(text=f"Review decisions loaded: {len(part['measurements'])} approved measurements")
                 except (ValueError, OSError, KeyError, TypeError) as exc:
                     messagebox.showerror('Cannot add part JSON', str(exc))
@@ -232,7 +245,9 @@ class PanelPartApp(tk.Tk):
             for index, value in enumerate(paths, 1):
                 path = Path(value)
                 try:
-                    part = extract_part(path, path.stem, cache_dir=Path('artifacts/pdf-cache'),
+                    cache_root = Path(os.environ.get('LOCALAPPDATA', Path.home()))
+                    cache_dir = cache_root / 'PanelPartVerification' / 'pdf-cache'
+                    part = extract_part(path, path.stem, cache_dir=cache_dir,
                                         progress=lambda p, total, name=path.name:
                                         messages.put(('progress', f'{name}: PDF page {p}/{total}')))
                     target = Path(tempfile.mkdtemp(prefix='pdf-review-', dir=directory))
@@ -390,6 +405,9 @@ class PanelPartApp(tk.Tk):
         valid = [r for r in self.results if not r.get('error')]
         if not valid:
             return
+        active_selection = self.result_tree.selection()
+        active_item = self.result_lookup.get(active_selection[0]) if active_selection else None
+        selected_detail = active_item[1] if active_item else None
         window = tk.Toplevel(self)
         window.title('Assign dimensions to components')
         window.geometry('780x650')
@@ -431,20 +449,30 @@ class PanelPartApp(tk.Tk):
             try:
                 for (detail_name, key), combo in widgets.items():
                     assignments.setdefault(detail_name, {})[key] = labels[combo.get()]
-                self._apply_component_assignments(assignments)
+                recalculated = self._apply_component_assignments(assignments, force=True)
             except (ValueError, KeyError) as exc:
                 messagebox.showerror('Cannot apply assignments', str(exc), parent=window)
                 return
-            self._populate_results()
+            if selected_detail in recalculated and len(recalculated) > 1:
+                focus = selected_detail
+            else:
+                focus = next(iter(recalculated), selected_detail)
+            self._populate_results(select_detail=focus)
+            self.status_label.configure(text=f'Assignments applied; recalculated {len(recalculated)} detail(s).')
             window.destroy()
         ttk.Button(window, text='Apply reviewed assignments', command=apply).grid(
             row=2, column=0, sticky='e', padx=12, pady=10)
 
-    def _apply_component_assignments(self, assignments):
+    def _apply_component_assignments(self, assignments, *, force=False):
         def explicit(mapping):
             return {key: value for key, value in mapping.items() if value is not None}
         changed = {name: mapping for name, mapping in assignments.items()
                    if explicit(mapping) != explicit(self.component_assignments.get(name, {}))}
+        # A user pressing Apply expects a fresh comparison even if the selected
+        # owner did not change. Avoid recalculating unrelated details when the
+        # dialog also contains other detail assignments.
+        if force and not changed:
+            changed = dict(assignments)
         valid = [result for result in self.results if not result.get('error')]
         parts = {result['path']: result['part'] for result in valid}
         # Calculate every changed detail before updating state, so errors leave
@@ -469,6 +497,7 @@ class PanelPartApp(tk.Tk):
                                                      for detail in comparison['results'].values()) else
                                     'NOT_APPLICABLE' if all(detail['status'] == 'NOT_APPLICABLE'
                                                             for detail in comparison['results'].values()) else 'FAIL')
+        return list(reports)
 
     def _detail_statuses(self):
         grouped = {}
@@ -488,7 +517,7 @@ class PanelPartApp(tk.Tk):
                                        if any(report['status'] == status for report in reports)), 'REVIEW')
         return statuses
 
-    def _populate_results(self):
+    def _populate_results(self, select_detail=None):
         # Rebuilding the tree emits selection events while old item IDs are
         # still selected. Clear those IDs before replacing the lookup.
         self.result_tree.selection_remove(self.result_tree.selection())
@@ -504,6 +533,7 @@ class PanelPartApp(tk.Tk):
             and self.component_reports.get(name, {}).get('status', 'PASS') == 'PASS'
         }
         groups = {}
+        detail_items = {}
         for result in self.results:
             if result["error"]:
                 parent = self.result_tree.insert("", "end", text=Path(result["path"]).name, values=("ERROR",))
@@ -537,6 +567,7 @@ class PanelPartApp(tk.Tk):
             layout_status = layout.get('status', 'NOT_APPLICABLE')
             parent = self.result_tree.insert('', 'end', text=section_title,
                                             values=(status, 'REVIEW' if layout_status == 'REVIEW' else '—'), open=True)
+            detail_items[detail_name] = parent
             self.detail_nodes.add(parent)
             # Selecting the label previews its strongest visible part match.
             self.result_lookup[parent] = (parts[0], detail_name)
@@ -548,6 +579,12 @@ class PanelPartApp(tk.Tk):
                 self.result_lookup[child] = (result, detail_name)
         self.status_label.configure(text=f"Finished: {len(self.results)} part drawing(s)")
         self.save_button.configure(state="normal")
+        if select_detail in detail_items:
+            item = detail_items[select_detail]
+            self.result_tree.selection_set(item)
+            self.result_tree.focus(item)
+            self.result_tree.see(item)
+            self.show_selected()
 
     @staticmethod
     def _visible_detail_names(comparison, passed_details):
@@ -597,7 +634,12 @@ class PanelPartApp(tk.Tk):
             self.part_image_label.configure(image="", text=f"Preview unavailable\n{result.get('preview_error', '')}")
         self._fill_combined_matches(self.tables["matched"], combined)
         self._fill_table(self.tables["pending review"], detail.get("pending_review", {}))
-        self._fill_table(self.tables["missing"], detail["missing_from_part"])
+        if overview:
+            self._fill_table(self.tables["missing"], combine_detail_missing(self.results, detail_name))
+            self.tabs.tab(self.tables['missing'].master, text='Missing — values')
+        else:
+            self._fill_table(self.tables["missing"], detail["missing_from_part"])
+            self.tabs.tab(self.tables['missing'].master, text='Missing — selected part')
         self._fill_table(self.tables["additional"], detail["extra_in_part"])
         quality = dict(detail.get('panel_quality', {}))
         quality['unresolved'] = quality.get('unresolved', []) + detail.get('part_quality', {}).get('relevant_unresolved', [])
@@ -651,8 +693,23 @@ class PanelPartApp(tk.Tk):
                     choices[label] = (target, section, index, item)
         selector = ttk.Combobox(window, state='readonly', values=list(choices), width=95)
         selector.grid(row=0, column=0, columnspan=2, padx=10, pady=10)
+
+        owners = {'Unassigned': None, 'Panel layout / spacing': 'assembly'}
+        for part_result in self.results:
+            if part_result.get('error'):
+                continue
+            part_label = f"{part_result['part'].get('part_number', 'Part')} — {Path(part_result['path']).name}"
+            owners[part_label] = part_result['path']
+        assignment_frame = ttk.LabelFrame(window, text=f'Assign a panel measure in {name}', padding=8)
+        assignment_frame.grid(row=1, column=0, columnspan=2, sticky='ew', padx=10, pady=(0, 8))
+        assignment_frame.columnconfigure(1, weight=1)
+        ttk.Label(assignment_frame, text='Assigned to').grid(row=0, column=0, sticky='w', padx=(0, 8))
+        owner_selector = ttk.Combobox(assignment_frame, state='readonly', values=list(owners), width=65)
+        owner_selector.grid(row=0, column=1, sticky='ew', padx=(0, 8))
+        assignment_status = ttk.Label(assignment_frame, text='Select a panel measure to assign its owner.')
+        assignment_status.grid(row=1, column=0, columnspan=3, sticky='w', pady=(5, 0))
         fields = {}
-        for row, key in enumerate(('value', 'unit', 'category', 'quantity', 'feature', 'reason'), 1):
+        for row, key in enumerate(('value', 'unit', 'category', 'quantity', 'feature', 'reason'), 2):
             ttk.Label(window, text=key.title()).grid(row=row, column=0, sticky='w', padx=10)
             if key in ('unit', 'category'):
                 field = ttk.Combobox(window, state='readonly', values=(('inch', 'mm', 'cm', 'degree') if key == 'unit'
@@ -663,9 +720,31 @@ class PanelPartApp(tk.Tk):
             fields[key] = field
         confirmed = tk.BooleanVar(value=False)
         ttk.Checkbutton(window, text='I checked the source drawing and confirm this correction', variable=confirmed).grid(
-            row=7, column=0, columnspan=2, sticky='w', padx=10, pady=8)
+            row=8, column=0, columnspan=2, sticky='w', padx=10, pady=8)
+
+        def assign_measure():
+            try:
+                target, section, index, item = choices[selector.get()]
+                if target != 'Panel':
+                    raise ValueError('Choose a Panel measure to assign its part.')
+                detail = self.panel_data['details'][name]
+                key = requirement_id(section, item, index)
+                mapping = {req_key: self.component_assignments.get(name, {}).get(req_key)
+                           for req_key in requirements(detail)}
+                mapping[key] = owners[owner_selector.get()]
+                self._apply_component_assignments({name: mapping}, force=True)
+            except (ValueError, KeyError) as exc:
+                messagebox.showerror('Cannot assign measure', str(exc), parent=window)
+                return
+            assignment_status.configure(text=f"Assignment updated for {name}.")
+            self._populate_results(select_detail=name)
+            self.status_label.configure(text=f'Assignment applied; recalculated {name}.')
+
+        assign_button = ttk.Button(assignment_frame, text='Apply assignment', command=assign_measure)
+        assign_button.grid(row=0, column=2, sticky='e')
+
         def choose(_event=None):
-            item = choices[selector.get()][3]
+            target, section, index, item = choices[selector.get()]
             for key, field in fields.items():
                 value = item.get(key, 1 if key == 'quantity' else '')
                 if isinstance(field, ttk.Combobox):
@@ -674,6 +753,17 @@ class PanelPartApp(tk.Tk):
                     field.delete(0, 'end')
                     field.insert(0, '' if value is None or key == 'reason' else str(value))
             confirmed.set(False)
+            is_panel_measure = target == 'Panel'
+            owner_selector.configure(state='readonly' if is_panel_measure else 'disabled')
+            assign_button.configure(state='normal' if is_panel_measure else 'disabled')
+            if is_panel_measure:
+                key = requirement_id(section, item, index)
+                current_owner = self.component_assignments.get(name, {}).get(key)
+                owner_selector.set(next((label for label, owner in owners.items()
+                                         if owner == current_owner), 'Unassigned'))
+                assignment_status.configure(text=f'Assign this requirement from {name} to a part or panel layout.')
+            else:
+                assignment_status.configure(text='Part measurements cannot own panel requirements.')
         selector.bind('<<ComboboxSelected>>', choose)
         if choices:
             selector.current(0)
@@ -691,7 +781,7 @@ class PanelPartApp(tk.Tk):
                 return
             self._populate_results()
             window.destroy()
-        ttk.Button(window, text='Confirm and recalculate', command=apply).grid(row=8, column=1, sticky='e', padx=10, pady=10)
+        ttk.Button(window, text='Confirm and recalculate', command=apply).grid(row=9, column=1, sticky='e', padx=10, pady=10)
 
     def _apply_manual_correction(self, part_path, name, target, section, index, changes, reason, confirmed):
         result = next(r for r in self.results if r['path'] == part_path and not r.get('error'))

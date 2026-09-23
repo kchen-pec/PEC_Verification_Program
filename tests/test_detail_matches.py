@@ -4,7 +4,7 @@ from copy import deepcopy
 import unittest
 from unittest.mock import Mock
 
-from comparison.detail_matches import combine_detail_matches
+from comparison.detail_matches import combine_detail_matches, combine_detail_missing
 from comparison.detail_part import compare_all_details
 from desktop_app import PanelPartApp
 
@@ -24,6 +24,30 @@ def result(path, values, *, threads=()):
 
 
 class DetailMatchesTests(unittest.TestCase):
+    def test_detail_missing_values_are_unique_without_pooling_parts(self):
+        def record(path, matched, missing):
+            return {'path': path, 'part': {'part_number': path}, 'error': None,
+                    'comparison': {'results': {'D': {
+                        'matched': {'measurements': matched, 'threads': []},
+                        'missing_from_part': {'measurements': missing, 'threads': []},
+                        'pending_review': {'measurements': [], 'threads': []},
+                    }}}}
+        results = [
+            record('part-a',
+                   [{'key': ['diameter', 5.08, 'mm'], 'display_key': ['diameter', .2, 'inch'], 'count': 1},
+                    {'key': ['diameter', 17.78, 'mm'], 'display_key': ['diameter', .7, 'inch'], 'count': 1}],
+                   [{'key': ['diameter', 5.08, 'mm'], 'display_key': ['diameter', .2, 'inch'], 'count': 1},
+                    {'key': ['diameter', 17.78, 'mm'], 'display_key': ['diameter', .7, 'inch'], 'count': 1}]),
+            record('part-b',
+                   [{'key': ['diameter', 5.08, 'mm'], 'display_key': ['diameter', .2, 'inch'], 'count': 2},
+                    {'key': ['diameter', 17.78, 'mm'], 'display_key': ['diameter', .7, 'inch'], 'count': 1}],
+                   [{'key': ['diameter', 17.78, 'mm'], 'display_key': ['diameter', .7, 'inch'], 'count': 1}]),
+        ]
+        missing = combine_detail_missing(results, 'D')
+        self.assertEqual([(row['display_key'][1], row['count']) for row in missing['measurements']],
+                         [(.7, 1)])
+        self.assertEqual(missing['threads'], [])
+
     def test_selecting_detail_or_part_keeps_all_source_matches(self):
         first, second = result('first.pdf', [1]), result('second.pdf', [2])
         for record in (first, second):
@@ -45,7 +69,10 @@ class DetailMatchesTests(unittest.TestCase):
             app.show_selected()
             combined = app._fill_combined_matches.call_args.args[1]
             self.assertEqual({row['part_file'] for row in combined['measurements']}, {'first.pdf', 'second.pdf'})
-            app._fill_table.assert_any_call(app.tables['missing'], source['comparison']['results']['A']['missing_from_part'])
+            if selected == 'detail':
+                app._fill_table.assert_any_call(app.tables['missing'], combine_detail_missing(app.results, 'A'))
+            else:
+                app._fill_table.assert_any_call(app.tables['missing'], source['comparison']['results']['A']['missing_from_part'])
             self.assertIn(source['path'], app.comparison_note.configure.call_args.kwargs['text'])
 
     def test_combines_sources_without_summing_alternative_counts(self):

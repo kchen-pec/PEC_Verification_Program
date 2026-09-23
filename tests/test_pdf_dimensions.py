@@ -150,6 +150,25 @@ class PdfDimensionTests(unittest.TestCase):
         with self.assertRaises(ExtractionRequiredError):
             load_part_json(decisions, search_root=decisions_dir)
 
+    def test_self_contained_review_decisions_json_loads_without_extraction_picker(self):
+        self.make_pdf([['.47 inch']])
+        result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
+        identifier = result['unresolved_dimensions'][0]['id']
+        decisions = self.root / 'Downloads' / 'P1-reviewed.json'
+        decisions.parent.mkdir()
+        decisions.write_text(json.dumps({
+            'sha256': result['source']['sha256'], 'extraction_id': result['extraction_id'],
+            'selected_pages': [1], 'coverage_confirmed': False,
+            'decisions': {identifier: {'action': 'accept', 'feature': 'mounting hole'}},
+            'extraction': result,
+        }), encoding='utf-8')
+
+        reviewed = load_part_json(decisions)
+
+        self.assertEqual(len(reviewed['measurements']), 1)
+        self.assertTrue(reviewed['measurements'][0]['verified'])
+        self.assertTrue(reviewed['review_import']['embedded_extraction'])
+
     def test_review_decisions_cannot_bind_to_different_extraction(self):
         self.make_pdf([['.47 inch']])
         result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')

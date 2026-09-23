@@ -167,7 +167,21 @@ def _dimension_entity(entity, layout_name, unit):
             calculated *= measurement_scale_factor
     display_value = _dimension_display_value(entity)
     display_number = _first_number(display_value)
-    display_matches = _display_matches(display_value, display_number, calculated)
+    display_number_inferred = False
+    # Some CAD exporters keep the actual dimension number in the DIMENSION
+    # entity while writing only the <> placeholder (or no text at all) into
+    # the generated geometry block. If the rendered annotation has no number,
+    # use the native calculated value as a comparison candidate, while keeping
+    # the measurement unverified because the printed display could not be read.
+    if (display_number is None and isinstance(calculated, (int, float))
+            and (display_value is None or '<>' in display_value)):
+        display_number = calculated
+        display_number_inferred = True
+        if display_value is None or '<>' in display_value:
+            prefix = 'Ø' if base_dimtype == 3 else 'R' if base_dimtype == 4 else ''
+            display_value = f'{prefix}{calculated:.12g}'
+    display_matches = (None if display_number_inferred else
+                       _display_matches(display_value, display_number, calculated))
     if isinstance(native_measurement, (int, float)):
         serialized_native = float(native_measurement)
     elif native_measurement is None:
@@ -187,6 +201,7 @@ def _dimension_entity(entity, layout_name, unit):
         "measurement": calculated,
         "display_value": display_value,
         "display_numeric_value": display_number,
+        "display_numeric_inferred": display_number_inferred,
         "display_matches_calculated": display_matches,
         "unit": unit if unit != "unitless" else None,
         "text_override": _dxf(entity, "text", ""),
@@ -222,7 +237,14 @@ def _dimension_display_value(entity):
 def _first_number(text):
     if not text:
         return None
-    normalized = normalize_dxf_text(text).replace(",", "")
+    normalized = normalize_dxf_text(text)
+    # DXF dimension styles can render decimal commas. A lone comma followed
+    # by one or two digits is decimal punctuation; other commas are grouping.
+    if "," in normalized and "." not in normalized:
+        normalized = re.sub(r"(?<=\d),(?=\d{1,2}(?:\D|$))", ".", normalized, count=1)
+        normalized = normalized.replace(",", "")
+    else:
+        normalized = normalized.replace(",", "")
     for match in re.finditer(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized):
         suffix = normalized[match.end():]
         # Counts such as "3 PLC'S", "4 HOLES", and "2X" are quantities,
@@ -236,7 +258,7 @@ def _first_number(text):
 def _display_matches(text, displayed, calculated):
     if displayed is None or calculated is None:
         return None
-    match = re.search(r"[-+]?\d+\.(\d+)", text or "")
+    match = re.search(r"[-+]?\d+[.,](\d+)", text or "")
     decimals = len(match.group(1)) if match else 0
     # CAD display precision permits a half-last-digit difference; binary
     # rounding of 2.125 must not reject an explicitly displayed 2.13.
@@ -437,6 +459,7 @@ def _dimension_requirements(path, layouts):
                 "category": names.get(dimension["dimension_type"], "dimension"),
                 "display_value": dimension["display_value"],
                 "display_numeric_value": dimension["display_numeric_value"],
+                "display_numeric_inferred": dimension["display_numeric_inferred"],
                 "calculated_value": calculated,
                 "unit": dimension["unit"],
                 "ordinate_axis": dimension["ordinate_axis"],
@@ -444,9 +467,10 @@ def _dimension_requirements(path, layouts):
                 "definition_points": dimension["definition_points"],
                 "visual_bbox": dimension.get("visual_bbox"),
                 "status": "RESOLVED" if calculated is not None else "UNRESOLVED",
-                "verified": bool(
-                    calculated is not None
-                    and dimension["unit"] is not None
+        "verified": bool(
+            calculated is not None
+            and not dimension["display_numeric_inferred"]
+            and dimension["unit"] is not None
                     and dimension["display_matches_calculated"] is True
                 ),
                 "source": _measurement_source(path, dimension),

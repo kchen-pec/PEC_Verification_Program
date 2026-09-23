@@ -50,15 +50,6 @@ def run(argv):
     selection.add_argument("--detail", help="Compare only one detail, for example: DETAIL A")
     selection.add_argument("--details", action="store_true", help="Compare the part against every detail (default)")
     detail_compare.add_argument("--output", type=Path, required=True)
-    locate_demo = commands.add_parser("locate-demo", help="Locate review candidates with NVIDIA LocateAnything")
-    locate_demo.add_argument("image", type=Path, help="Rendered drawing or detail image")
-    locate_demo.add_argument("--task", choices=("detection", "grounding", "ocr"), default="detection")
-    locate_demo.add_argument("--query", default="components and detail regions",
-                             help="Object description or exact text to locate")
-    locate_demo.add_argument("--endpoint", default="http://localhost:8000/v1",
-                             help="OpenAI-compatible internal LocateAnything endpoint")
-    locate_demo.add_argument("--model", default="nvidia/LocateAnything-3B")
-    locate_demo.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "prepare":
@@ -121,16 +112,6 @@ def run(argv):
             with args.output.open("x", encoding="utf-8") as stream:
                 json.dump(report, stream, indent=2, ensure_ascii=False)
             print(f"{report['status']}: comparison saved to {args.output}")
-        elif args.command == "locate-demo":
-            from copilot.locate_anything import locate
-            if args.output.exists():
-                raise ValueError(f"Output already exists: {args.output}")
-            result = locate(args.image, endpoint=args.endpoint, query=args.query,
-                            task=args.task, model=args.model)
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            with args.output.open("x", encoding="utf-8") as stream:
-                json.dump(result, stream, indent=2, ensure_ascii=False)
-            print(f"REVIEW: LocateAnything proposals saved to {args.output}")
         elif args.command == "link":
             from comparison.linking import link_measurements
             load = lambda path: json.loads(path.read_text(encoding="utf-8"))

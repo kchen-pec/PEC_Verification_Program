@@ -162,15 +162,50 @@ def compare_detail_to_part(panel, part, detail_name, *, comparison_mode='verifie
     if cutout_items and comparison_scope == 'all' and any(is_cutout(item) for item in part_items):
         part_items = [item for item in part_items if is_cutout(item)]
     part_measurements, invalid_part = _measurement_counter(part_items)
+    comparison_part_measurements = part_measurements.copy()
+    consumed_cutout_lines = Counter()
+    # A reviewed PDF cutout callout may omit the diameter glyph from extracted
+    # text while the drawing itself shows it. If the reviewer explicitly
+    # checked the source and assigned the feature to the cutout, allow that
+    # exact numeric callout to satisfy a diameter requirement. Keep this narrow
+    # and auditable; unreviewed or unassigned linear dimensions stay linear.
+    is_pdf = part.get('source', {}).get('format') == 'PDF'
+    review_decisions = part.get('review_decisions', {})
+    if is_pdf and isinstance(review_decisions, dict):
+        cutout_lines = Counter()
+        for item in part_items:
+            decision = review_decisions.get(item.get('id'), {})
+            if (item.get('category') != 'linear' or not item.get('verified')
+                    or str(item.get('feature', '')).strip().casefold() != 'cutout'
+                    or decision.get('source_verified') is not True):
+                continue
+            try:
+                cutout_lines[measurement_key(item)] += _quantity(item.get('quantity', 1))
+            except (KeyError, TypeError, ValueError):
+                continue
+        for item in detail.get('measurements', []):
+            if item.get('category') != 'diameter':
+                continue
+            try:
+                diameter_key = measurement_key(item)
+            except (KeyError, TypeError, ValueError):
+                continue
+            linear_key = ('linear', diameter_key[1], diameter_key[2])
+            available = max(0, cutout_lines[linear_key] -
+                            min(cutout_lines[linear_key], panel_measurements[linear_key]))
+            count = min(available, max(0, panel_measurements[diameter_key] -
+                                       comparison_part_measurements[diameter_key]))
+            if count:
+                comparison_part_measurements[diameter_key] += count
+                consumed_cutout_lines[linear_key] += count
     panel_threads, invalid_panel_threads = _thread_counter(detail.get("thread_callouts", []))
     part_threads, invalid_part_threads = _thread_counter(part.get("thread_callouts", []))
-    missing_measurements = panel_measurements - part_measurements
+    missing_measurements = panel_measurements - comparison_part_measurements
     missing_threads = panel_threads - part_threads
-    matched_measurements = panel_measurements & part_measurements
+    matched_measurements = panel_measurements & comparison_part_measurements
     matched_threads = panel_threads & part_threads
     measurements_match = not missing_measurements
     threads_match = not missing_threads
-    is_pdf = part.get('source', {}).get('format') == 'PDF'
     pending_measurements, pending_threads = Counter(), Counter()
     numeric_candidates, thread_candidates = [], []
     pdf_candidates = part.get('unresolved_dimensions', []) if is_pdf else []
@@ -223,9 +258,16 @@ def compare_detail_to_part(panel, part, detail_name, *, comparison_mode='verifie
         review_reasons.append('panel thread callouts require review')
     verified_part, _ = _measurement_counter([item for item in part_items
                                              if item.get('verified', False) or accepted_annotation(item)])
+    for key, count in consumed_cutout_lines.items():
+        verified_part[key] -= count
+        if not verified_part[key]:
+            del verified_part[key]
+        verified_part[('diameter', key[1], key[2])] += count
     if matched_measurements - verified_part:
         review_reasons.append('matching part measurements require review')
     if is_pdf:
+        if any(m.get('requires_source_confirmation') for m in part_items):
+            review_reasons.append('An accepted PDF value is shown as a match but still needs source confirmation')
         if any(c.get('requires_source_confirmation') for c in pdf_candidates):
             review_reasons.append('Edited PDF evidence needs source confirmation before it can match')
         if not part.get('coverage_confirmed'):
@@ -275,6 +317,8 @@ def compare_detail_to_part(panel, part, detail_name, *, comparison_mode='verifie
         "normalized_length_unit": "mm",
         "geometry_verified": comparison_mode == 'verified' and status == 'PASS' and part.get('source', {}).get('format') != 'PDF',
         "notes": (["Compares displayed requirements; does not verify CAD geometry."]
+                  + (["A source-confirmed PDF cutout measurement matched a diameter requirement where the extracted text omitted the diameter symbol."]
+                     if consumed_cutout_lines else [])
                   + (["Units are unspecified on both inputs; only drawing numbers are compared."] if unknown_units else [])
                   if comparison_mode == 'displayed_values' else []) + [
                       'Values are shown in their source drawing units; compatible lengths are converted internally for matching.'] + (
@@ -296,7 +340,8 @@ def compare_detail_to_part(panel, part, detail_name, *, comparison_mode='verifie
         },
         "pending_review": pending_rows,
         "extra_in_part": {
-            "measurements": _difference(part_measurements, panel_measurements, part.get('measurements', [])),
+            "measurements": _difference(part_measurements - consumed_cutout_lines,
+                                         panel_measurements, part.get('measurements', [])),
             "threads": _difference(part_threads, panel_threads),
         },
         "review_reasons": review_reasons,

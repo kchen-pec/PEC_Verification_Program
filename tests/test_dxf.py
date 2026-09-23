@@ -3,10 +3,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import ezdxf
 
-from input.dxf import _first_number, extract_dxf
+from input.dxf import _dimension_entity, _first_number, extract_dxf
 from grouping.details import extract_detail_measurements
 
 
@@ -16,6 +17,24 @@ class DxfExtractionTests(unittest.TestCase):
         self.assertEqual(_first_number("Ø0.44\n4 HOLES"), 0.44)
         self.assertIsNone(_first_number("3 PLC'S"))
         self.assertEqual(_first_number("3X Ø0.22"), 0.22)
+
+    def test_decimal_comma_is_not_dropped_from_dimension_value(self):
+        self.assertEqual(_first_number("0,14"), 0.14)
+        self.assertEqual(_first_number("1,234.50"), 1234.5)
+
+    def test_unreadable_dimension_placeholder_uses_unverified_native_value(self):
+        document = ezdxf.new("R2010", setup=True)
+        dimension = document.modelspace().add_diameter_dim(
+            center=(0, 0), mpoint=(0.07, 0), radius=0.07, location=(1, 1),
+            text="<>", dimstyle="Standard")
+        dimension.render()
+        with patch("input.dxf._dimension_display_value", return_value="<>"):
+            result = _dimension_entity(dimension.dimension, "Model", "inch")
+        self.assertAlmostEqual(result["display_numeric_value"], 0.14)
+        self.assertEqual(result["display_value"], "Ø0.14")
+        self.assertTrue(result["display_numeric_inferred"])
+        self.assertIsNone(result["display_matches_calculated"])
+        self.assertFalse(result["verified"])
 
     def make_drawing(self, directory, *, units=1):
         path = Path(directory) / "panel.dxf"

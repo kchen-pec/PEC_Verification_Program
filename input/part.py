@@ -23,6 +23,14 @@ def load_part_json(path, *, extraction_path=None, search_root=None):
         return document
     if not isinstance(document.get('decisions'), dict):
         raise ValueError('This JSON is not a part drawing or PDF review decisions file.')
+    embedded_extraction = document.get('extraction')
+    if isinstance(embedded_extraction, dict):
+        from output.pdf_review import apply_pdf_review
+        reviewed = apply_pdf_review(embedded_extraction, document)
+        reviewed['review_import'] = {
+            'decisions_file': str(path), 'embedded_extraction': True,
+        }
+        return reviewed
     if not document.get('extraction_id') or not document.get('sha256'):
         raise ValueError('This review file has no extraction identity. Download decisions from the PDF evidence report again.')
     from output.pdf_review import apply_pdf_review

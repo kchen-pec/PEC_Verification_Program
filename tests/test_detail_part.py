@@ -197,6 +197,44 @@ class DetailPartComparisonTests(unittest.TestCase):
         self.assertIn('Add Part Drawings', ' '.join(report['review_reasons']))
         self.assertFalse(candidate['verified'])
 
+    def test_source_confirmed_pdf_cutout_value_can_satisfy_diameter_when_symbol_was_lost(self):
+        panel = {'details': {'DETAIL E': {
+            'measurements': [{**measurement(.14, 'D1'), 'category': 'diameter'}],
+            'thread_callouts': [], 'unresolved_dimensions': [],
+        }}}
+        candidate = {**measurement(.14, 'p1-t62'), 'category': 'linear',
+                     'feature': 'Cutout', 'id': 'p1-t62',
+                     'source': {'type': 'PDF', 'extraction': 'native_text'},
+                     'verified': True}
+        part = {'purpose': 'part_measurements', 'part_number': 'P',
+                'source': {'format': 'PDF'}, 'coverage_confirmed': False,
+                'measurements': [candidate], 'unresolved_dimensions': [],
+                'thread_callouts': [],
+                'review_decisions': {'p1-t62': {'source_verified': True}}}
+        report = compare_detail_to_part(panel, part, 'DETAIL E', comparison_mode='displayed_values')
+        self.assertEqual(report['missing_from_part']['measurements'], [])
+        self.assertEqual(report['matched']['measurements'][0]['key'], ['diameter', 3.556, 'mm'])
+        self.assertEqual(report['extra_in_part']['measurements'], [])
+        self.assertTrue(report['requirements_satisfied'])
+        self.assertEqual(report['status'], 'PASS')
+
+    def test_unconfirmed_pdf_cutout_linear_value_does_not_satisfy_diameter(self):
+        panel = {'details': {'DETAIL E': {
+            'measurements': [{**measurement(.14, 'D1'), 'category': 'diameter'}],
+            'thread_callouts': [], 'unresolved_dimensions': [],
+        }}}
+        candidate = {**measurement(.14, 'p1-t62'), 'category': 'linear',
+                     'feature': 'Cutout', 'id': 'p1-t62',
+                     'source': {'type': 'PDF', 'extraction': 'native_text'},
+                     'verified': True}
+        part = {'purpose': 'part_measurements', 'part_number': 'P',
+                'source': {'format': 'PDF'}, 'measurements': [candidate],
+                'unresolved_dimensions': [], 'thread_callouts': [],
+                'review_decisions': {'p1-t62': {'source_verified': False}}}
+        report = compare_detail_to_part(panel, part, 'DETAIL E', comparison_mode='displayed_values')
+        self.assertEqual(report['missing_from_part']['measurements'][0]['display_key'],
+                         ['diameter', .14, 'inch'])
+
     def test_pdf_unknown_units_and_balloon_counts_are_not_possible_matches(self):
         panel = {'details': {'DETAIL A': {'measurements': [measurement(1, 'A1')]}}}
         part = {'purpose': 'part_measurements', 'part_number': 'P', 'source': {'format': 'PDF'},

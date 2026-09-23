@@ -207,18 +207,22 @@ class DesktopComparisonTests(unittest.TestCase):
         app.results = [{'error': None, 'path': 'part', 'part': {}, 'comparison': comparison}]
         mapping = {'A': {'measurements:1': None}, 'B': {'measurements:2': 'part'}}
         report = {'parts': {'part': {'status': 'FAIL'}}}
-        with patch('desktop_app.compare_assigned_detail', return_value=report) as compare:
+        def compare_by_detail(_panel, detail_name, *_args, **_kwargs):
+            return {'parts': {'part': {'status': 'PASS' if detail_name == 'A' else 'FAIL'}}}
+        with patch('desktop_app.compare_assigned_detail', side_effect=compare_by_detail) as compare:
             app._apply_component_assignments(mapping)
             self.assertEqual(compare.call_count, 1)
             self.assertEqual(compare.call_args.args[1], 'B')
-            self.assertIs(comparison['results']['A'], passed)
+            self.assertEqual(comparison['results']['A']['status'], 'PASS')
             self.assertEqual(comparison['matching_details'], ['A'])
             self.assertEqual(comparison['status'], 'PASS')
             app._apply_component_assignments(mapping)
             self.assertEqual(compare.call_count, 1)
+            app._apply_component_assignments(mapping, force=True)
+            self.assertEqual(compare.call_count, 3)
             app._apply_component_assignments({'B': {'measurements:2': None}})
-            self.assertEqual(compare.call_count, 2)
-            self.assertIs(comparison['results']['A'], passed)
+            self.assertEqual(compare.call_count, 4)
+            self.assertEqual(comparison['results']['A']['status'], 'PASS')
 
     def test_completed_details_hidden_from_other_parts(self):
         comparison = {'results': {'A': {'status': 'FAIL'}, 'B': {'status': 'REVIEW'}}}

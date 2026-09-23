@@ -105,6 +105,37 @@ from PowerShell:
 .\venv\Scripts\python.exe desktop_app.py
 ```
 
+### Download a Windows package
+
+The project builds a portable Windows ZIP with GitHub Actions. Open the
+repository's **Actions** tab and run **Windows package** to create a temporary
+downloadable artifact. To publish a version under **Releases**, push a version
+tag:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Download the ZIP from the release, extract it, and run
+`PanelPartVerification.exe`. The first PDF OCR run needs internet access so
+PaddleOCR can download its recognition models. The ZIP includes the application
+and Python dependencies; it does not include your drawings or project data.
+
+To build the same package locally on 64-bit Windows with Python 3.11 and an
+internet connection:
+
+```powershell
+python -m pip install -r packaging/requirements.txt
+pyinstaller --noconfirm --clean --onedir --windowed --name PanelPartVerification `
+  --collect-data paddlex --collect-binaries paddle --collect-all paddleocr `
+  --copy-metadata paddleocr --copy-metadata paddlex `
+  --copy-metadata imagesize --copy-metadata opencv-contrib-python `
+  --copy-metadata pyclipper --copy-metadata pypdfium2 `
+  --copy-metadata python-bidi --copy-metadata shapely desktop_app.py
+Compress-Archive -Path dist/PanelPartVerification -DestinationPath PanelPartVerification-Windows-x64.zip
+```
+
 ## Prepare a drawing project
 
 Create a project configuration such as `project.json`; paths are relative to the
@@ -138,25 +169,6 @@ dimension candidates, and source pages. Scanned pages use the existing PaddleOCR
 engine. `--native-only` skips OCR and flags empty pages for review. Native text can
 omit embedded image text; it is not proof of complete dimension coverage.
 Choose a new output directory for each run; existing results are not overwritten.
-
-## LocateAnything localization demo
-
-The optional demo sends one rendered drawing image and a localization query to an
-internal OpenAI-compatible NVIDIA LocateAnything endpoint. It converts normalized
-model boxes to image pixels. Every detection remains an unverified review candidate
-and cannot change validation results.
-
-```powershell
-.\venv\Scripts\python.exe main.py locate-demo detail.png `
-  --query "DETAIL labels, ITEM labels, and MK labels" `
-  --endpoint http://internal-gpu-server:8000/v1 `
-  --output artifacts\locate-review.json
-```
-
-If the endpoint requires authentication, set `PEC_AI_API_KEY` in the environment.
-Use `--task ocr` to request all text boxes or `--task grounding --query "MK.003"`
-to locate exact text. Review the resulting JSON against the source drawing before
-using any box in grouping. The model server and drawing data remain under your control.
 
 ## Extract a native CAD drawing
 

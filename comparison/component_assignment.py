@@ -34,10 +34,9 @@ def requirements(detail):
 def suggest_assignments(panel, results, *, comparison_scope='all'):
     """Suggest ownership from exact matches, leaving unsupported items unassigned.
 
-    A source occurrence can satisfy only one requirement occurrence.  When more
-    than one part is an exact match, prefer a part already selected for the
-    detail, then the part covering the most requirements, and finally input
-    order.  The choices remain editable in the assignment dialog.
+    A source occurrence can satisfy only one requirement occurrence. If more
+    than one part can supply a requirement, leave it unassigned for a person
+    to review; never infer ownership from project or file order.
     """
     valid = [result for result in results if not result.get('error')]
     parts = {result['path']: result['part'] for result in valid}
@@ -53,13 +52,9 @@ def suggest_assignments(panel, results, *, comparison_scope='all'):
                     mapping[item['requirement_id']] = 'assembly'
 
         capacities = {}
-        coverage = {}
-        order = {result['path']: index for index, result in enumerate(valid)}
         for result in valid:
             report = result.get('comparison', {}).get('results', {}).get(detail_name, {})
             path = result['path']
-            coverage[path] = sum(row.get('count', 0)
-                                 for rows in report.get('matched', {}).values() for row in rows)
             for section in ('measurements', 'threads'):
                 for row in report.get('matched', {}).get(section, []):
                     capacities[(path, section, tuple(row['key']))] = row.get('count', 0)
@@ -83,19 +78,16 @@ def suggest_assignments(panel, results, *, comparison_scope='all'):
             if candidates:
                 pending.append((len(candidates), requirement_id, report_section, key, amount, candidates))
 
-        # Unique matches are committed before ambiguous ones. This also lets an
-        # ambiguous measurement follow a part already established by a unique
-        # measurement in the same detail.
+        # Requirements with fewer candidates are considered first so one
+        # source occurrence cannot satisfy multiple panel occurrences.
         pending.sort(key=lambda row: (row[0], row[1]))
-        assigned_counts = {path: 0 for path in parts}
         for _, requirement_id, section, key, amount, original_candidates in pending:
             candidates = [path for path in original_candidates
                           if capacities.get((path, section, key), 0) >= amount]
-            if not candidates:
+            if len(candidates) != 1:
                 continue
-            chosen = min(candidates, key=lambda path: (-assigned_counts[path], -coverage[path], order[path]))
+            chosen = candidates[0]
             mapping[requirement_id] = chosen
-            assigned_counts[chosen] += 1
             capacities[(chosen, section, key)] -= amount
         suggestions[detail_name] = mapping
     return suggestions
