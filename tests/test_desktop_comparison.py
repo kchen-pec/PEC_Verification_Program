@@ -85,6 +85,70 @@ class DesktopComparisonTests(unittest.TestCase):
              'unit': 'inch', 'quantity': 2, 'requirement_id': 'measurements:S1'}]})
         self.assertEqual(table.rows, [('linear [measurements:S1]', 3.5, 'inch', 2)])
 
+    def test_selecting_matched_row_highlights_panel_and_part_dxf_sources(self):
+        panel_measurement = {'category': 'diameter', 'value': .5, 'unit': 'inch',
+                             'source': {'handle': 'D1'}}
+        part_measurement = {'category': 'diameter', 'value': .5, 'unit': 'inch',
+                            'source': {'handle': 'P1'}}
+        part_path = Path('part.dxf')
+        result = {'path': str(part_path), 'error': None,
+                  'part': {'source': {'cad_file': str(part_path)},
+                           'measurements': [part_measurement]}}
+        table = Mock()
+        table.selection.return_value = ('match-row',)
+        app = object.__new__(PanelPartApp)
+        app.tables = {'matched': table}
+        app._table_rows = {'matched': {'match-row': {
+            'kind': 'measurements',
+            'item': {'key': ['diameter', 12.7, 'mm'], 'part_file': str(part_path)},
+        }}}
+        app._preview_context = {'result': result, 'detail_name': 'D'}
+        app._base_panel_preview = b'panel-base'
+        app._base_part_preview = b'part-base'
+        app.panel_path = Path('panel.dxf')
+        app.panel_data = {'details': {'D': {
+            'measurements': [panel_measurement], 'region': {'x0': 0, 'y0': 0, 'x1': 10, 'y1': 10},
+            'screenshot_entity_handles': ['D1'], 'screenshot_text_handles': [],
+        }}}
+        app.results = [result]
+        app.panel_image_label = Mock()
+        app.part_image_label = Mock()
+        app.panel_preview_title = Mock()
+        app.part_preview_title = Mock()
+        app.status_label = Mock()
+        app._show_png = Mock()
+
+        with patch('desktop_app.render_drawing_png', return_value=b'highlighted') as render:
+            app.highlight_selected_source(type('Event', (), {'widget': table})())
+
+        self.assertEqual(render.call_count, 2)
+        self.assertEqual(render.call_args_list[0].args[0], app.panel_path)
+        self.assertEqual(render.call_args_list[0].kwargs['highlight_handles'], ['D1'])
+        self.assertEqual(render.call_args_list[1].args[0], part_path)
+        self.assertEqual(render.call_args_list[1].kwargs['highlight_handles'], ['P1'])
+
+    def test_pdf_match_highlight_uses_saved_page_and_evidence_bbox(self):
+        part_path = Path('reviewed.json')
+        pdf_path = Path('source.pdf')
+        measurement = {'category': 'diameter', 'value': .5, 'unit': 'inch',
+                       'source': {'type': 'PDF', 'pdf_file': str(pdf_path),
+                                  'page': 3, 'bbox': [10, 20, 60, 35]}}
+        result = {'path': str(part_path), 'error': None,
+                  'part': {'source': {'pdf_file': str(pdf_path)},
+                           'measurements': [measurement]}}
+        app = object.__new__(PanelPartApp)
+        app.results = [result]
+        row_data = {'kind': 'measurements', 'item': {
+            'key': ['diameter', 12.7, 'mm'], 'part_file': str(part_path)}}
+
+        with patch('desktop_app.render_drawing_png', return_value=b'highlighted') as render:
+            image = app._part_source_image(row_data, result)
+
+        self.assertEqual(image, (b'highlighted', 'Part drawing — page 3 highlighted'))
+        self.assertEqual(render.call_args.args[0], pdf_path)
+        self.assertEqual(render.call_args.kwargs, {
+            'page_number': 3, 'highlight_bbox': [10, 20, 60, 35]})
+
     def test_detail_status_counts_matches_across_all_part_files(self):
         from comparison.detail_part import compare_all_details
         def measurement(value):

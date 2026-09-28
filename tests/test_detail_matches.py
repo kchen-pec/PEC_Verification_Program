@@ -4,7 +4,9 @@ from copy import deepcopy
 import unittest
 from unittest.mock import Mock
 
-from comparison.detail_matches import combine_detail_matches, combine_detail_missing
+from comparison.detail_matches import (combine_detail_matches, combine_detail_missing,
+                                       combine_assigned_detail_missing)
+from comparison.component_assignment import compare_assigned_detail
 from comparison.detail_part import compare_all_details
 from desktop_app import PanelPartApp
 
@@ -24,6 +26,25 @@ def result(path, values, *, threads=()):
 
 
 class DetailMatchesTests(unittest.TestCase):
+    @staticmethod
+    def _assigned_missing(panel_values, part_values, assignments):
+        def dimension(value, handle):
+            return {'category': 'diameter', 'value': value, 'unit': 'inch',
+                    'verified': True, 'source': {'handle': handle}}
+
+        panel = {'details': {'D': {'measurements': [
+            dimension(value, handle) for handle, value in panel_values
+        ]}}}
+        parts = {
+            path: {'purpose': 'part_measurements', 'part_number': path,
+                   'measurements': [dimension(value, f'{path}-{index}')
+                                    for index, value in enumerate(values)]}
+            for path, values in part_values.items()
+        }
+        report = compare_assigned_detail(panel, 'D', parts, assignments,
+                                         comparison_mode='displayed_values')
+        return combine_assigned_detail_missing(panel, 'D', assignments, report), report
+
     def test_detail_missing_values_are_unique_without_pooling_parts(self):
         def record(path, matched, missing):
             return {'path': path, 'part': {'part_number': path}, 'error': None,
@@ -59,11 +80,13 @@ class DetailMatchesTests(unittest.TestCase):
         app.result_lookup = {'detail': (first, 'A'), 'part': (second, 'A')}
         app.result_tree = Mock()
         app.panel_images = {'A': b'preview'}
-        for name in ('open_pdf_report_button', 'detail_title', 'comparison_note',
+        for name in ('open_pdf_report_button', 'detail_title', 'panel_preview_title',
+                     'part_preview_title',
                      'panel_image_label', 'part_image_label', 'tabs', '_show_png',
                      '_fill_combined_matches', '_fill_table', '_fill_review_table'):
             setattr(app, name, Mock())
         app.tables = {name: Mock() for name in ('matched', 'pending review', 'missing', 'additional', 'review')}
+        app._table_rows = {}
         for selected, source in [('detail', first), ('part', second)]:
             app.result_tree.selection.return_value = (selected,)
             app.show_selected()
@@ -73,7 +96,43 @@ class DetailMatchesTests(unittest.TestCase):
                 app._fill_table.assert_any_call(app.tables['missing'], combine_detail_missing(app.results, 'A'))
             else:
                 app._fill_table.assert_any_call(app.tables['missing'], source['comparison']['results']['A']['missing_from_part'])
-            self.assertIn(source['path'], app.comparison_note.configure.call_args.kwargs['text'])
+
+    def test_assigned_and_unassigned_values_are_checked_by_owner(self):
+        assignments = {'measurements:A1': 'switch.json', 'measurements:A2': None,
+                       'measurements:A3': 'cl100.json'}
+        missing, _ = self._assigned_missing(
+            [('A1', .44), ('A2', .09), ('A3', .88)],
+            {'switch.json': [.44], 'cl100.json': [.09, .88]}, assignments)
+
+        # .09 exists in CL100, but remains unresolved while it has no owner.
+        self.assertEqual([row['display_key'][1] for row in missing['measurements']], [.09])
+
+    def test_match_in_wrong_part_does_not_satisfy_assigned_requirement(self):
+        assignments = {'measurements:A1': 'switch.json'}
+        missing, _ = self._assigned_missing(
+            [('A1', .44)], {'switch.json': [], 'cl100.json': [.44]}, assignments)
+
+        self.assertEqual([(row['display_key'][1], row['count'])
+                          for row in missing['measurements']], [(.44, 1)])
+
+    def test_panel_layout_assignment_is_excluded_from_part_missing_values(self):
+        assignments = {'measurements:A1': 'assembly'}
+        missing, report = self._assigned_missing(
+            [('A1', .22)], {'switch.json': []}, assignments)
+
+        self.assertEqual(missing['measurements'], [])
+        self.assertEqual(report['panel_layout']['requirements'][0]['value'], .22)
+
+    def test_duplicate_requirements_consume_distinct_source_occurrences(self):
+        assignments = {f'measurements:A{index}': 'switch.json' for index in range(1, 5)}
+        missing, _ = self._assigned_missing(
+            [('A1', .50), ('A2', .50), ('A3', .75), ('A4', .75)],
+            {'switch.json': [.50, .75, .75]}, assignments)
+
+        # One .50 occurrence cannot satisfy both duplicate requirements; both .75s can.
+        self.assertEqual([(row['display_key'][1], row['count'])
+                          for row in missing['measurements']], [(.50, 1)])
+        self.assertEqual(missing['threads'], [])
 
     def test_combines_sources_without_summing_alternative_counts(self):
         results = [result('folder-one/part.pdf', [1, 1]), result('folder-two/part.pdf', [1, 2, 9]),

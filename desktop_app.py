@@ -21,7 +21,8 @@ os.environ.setdefault("MPLCONFIGDIR", str(_mpl_cache))
 
 from PIL import Image, ImageTk
 
-from comparison.detail_part import compare_all_details, summarize_detail_matches
+from comparison.detail_part import (compare_all_details, summarize_detail_matches,
+                                    measurement_key, thread_key)
 from comparison.detail_matches import (combine_detail_matches, combine_detail_missing,
                                        combine_assigned_detail_missing)
 from comparison.assignment_review import restore_assignments
@@ -115,8 +116,10 @@ class PanelPartApp(tk.Tk):
         previews = ttk.Frame(detail_pane)
         previews.columnconfigure((0, 1), weight=1)
         previews.rowconfigure(1, weight=1)
-        ttk.Label(previews, text="Panel detail").grid(row=0, column=0)
-        ttk.Label(previews, text="Part drawing").grid(row=0, column=1)
+        self.panel_preview_title = ttk.Label(previews, text="Panel detail")
+        self.panel_preview_title.grid(row=0, column=0)
+        self.part_preview_title = ttk.Label(previews, text="Part drawing")
+        self.part_preview_title.grid(row=0, column=1)
         self.panel_image_label = ttk.Label(previews, anchor="center")
         self.panel_image_label.grid(row=1, column=0, sticky="nsew", padx=(0, 4))
         self.part_image_label = ttk.Label(previews, anchor="center")
@@ -125,6 +128,7 @@ class PanelPartApp(tk.Tk):
 
         self.tabs = ttk.Notebook(detail_pane)
         self.tables = {}
+        self._table_rows = {}
         for name in ("Matched", "Review", "Missing", "Panel Layout"):
             frame = ttk.Frame(self.tabs, padding=6)
             frame.rowconfigure(0, weight=1)
@@ -135,6 +139,7 @@ class PanelPartApp(tk.Tk):
                 table.heading(column, text=title)
                 table.column(column, width=width, anchor="center")
             table.grid(row=0, column=0, sticky="nsew")
+            table.bind('<<TreeviewSelect>>', self.highlight_selected_source)
             if name == 'Matched':
                 table.configure(columns=('type', 'value', 'unit', 'count', 'source'))
                 table.heading('count', text='Count in source')
@@ -166,6 +171,7 @@ class PanelPartApp(tk.Tk):
                           wraplength=800).grid(row=1, column=0, sticky='w', pady=(6, 0))
             self.tabs.add(frame, text=name)
             self.tables[name.lower()] = table
+            self._table_rows[name.lower()] = {}
         detail_pane.add(self.tabs, weight=1)
 
         footer = ttk.Frame(self, padding=(12, 0, 12, 10))
@@ -686,6 +692,9 @@ class PanelPartApp(tk.Tk):
             messagebox.showerror("Part error", f"{Path(result['path']).name}\n\n{result['error']}")
             return
         detail = result["comparison"]["results"][detail_name]
+        for table in self.tables.values():
+            table.selection_remove(table.selection())
+        self._preview_context = {'result': result, 'detail_name': detail_name}
         self.open_pdf_report_button.configure(
             state='normal' if self._review_report_path(result['part']) else 'disabled')
         scope = ' (displayed values)' if detail.get('comparison_mode') == 'displayed_values' else ''
@@ -700,14 +709,20 @@ class PanelPartApp(tk.Tk):
         self.detail_title.configure(text=title)
         layout = self._panel_layout(detail_name)
         if 'panel layout' in self.tables:
-            self._fill_layout_table(self.tables['panel layout'], layout)
+            self._table_rows['panel layout'] = self._fill_layout_table(
+                self.tables['panel layout'], layout)
+        self.panel_preview_title.configure(text='Panel detail')
+        self.part_preview_title.configure(text='Part drawing')
+        self._base_panel_preview = self.panel_images[detail_name]
         self._show_png(self.panel_image_label, self.panel_images[detail_name])
         part_preview = result.get("part_detail_images", {}).get(detail_name) or result["part_image"]
+        self._base_part_preview = part_preview
         if part_preview:
             self._show_png(self.part_image_label, part_preview)
         else:
             self.part_image_label.configure(image="", text=f"Preview unavailable\n{result.get('preview_error', '')}")
-        self._fill_combined_matches(self.tables["matched"], combined)
+        self._table_rows['matched'] = self._fill_combined_matches(
+            self.tables["matched"], combined)
         if overview:
             assignment_report = self.component_reports.get(detail_name)
             if assignment_report:
@@ -716,11 +731,15 @@ class PanelPartApp(tk.Tk):
                     self.component_assignments.get(detail_name, {}), assignment_report)
             else:
                 missing = combine_detail_missing(self.results, detail_name)
-            self._fill_table(self.tables["missing"], missing)
+            self._table_rows['missing'] = self._fill_table(self.tables["missing"], missing)
         else:
-            self._fill_table(self.tables["missing"], detail["missing_from_part"])
+            self._table_rows['missing'] = self._fill_table(
+                self.tables["missing"], detail["missing_from_part"])
         quality = dict(detail.get('panel_quality', {}))
-        quality['unresolved'] = quality.get('unresolved', []) + detail.get('part_quality', {}).get('relevant_unresolved', [])
+        quality['unresolved'] = [dict(item, _source_side='panel')
+                                 for item in quality.get('unresolved', [])]
+        quality['unresolved'].extend(dict(item, _source_side='part')
+                                     for item in detail.get('part_quality', {}).get('relevant_unresolved', []))
         remaining_pdf = len(detail.get('part_quality', {}).get('unresolved', []))
         quality['document'] = [
             {'category': 'PDF coverage', 'display_value': f'{remaining_pdf} other PDF candidates',
@@ -728,8 +747,9 @@ class PanelPartApp(tk.Tk):
             for reason in detail.get('review_reasons', [])
             if reason == 'PDF part page coverage and applicability require review'
         ]
-        self._fill_review_table(self.tables["review"], quality,
-                                detail.get("pending_review", {}), detail.get("extra_in_part", {}))
+        self._table_rows['review'] = self._fill_review_table(
+            self.tables["review"], quality, detail.get("pending_review", {}),
+            detail.get("extra_in_part", {}))
         if any(combined.values()):
             self.tabs.select(self.tables['matched'].master)
         elif (any(detail.get('pending_review', {}).values())
@@ -916,6 +936,129 @@ class PanelPartApp(tk.Tk):
             import webbrowser
             webbrowser.open(report.resolve().as_uri())
 
+    @staticmethod
+    def _source_key_matches(item, kind, key):
+        try:
+            if kind == 'threads':
+                return tuple(thread_key(item)) == tuple(key)
+            candidate = tuple(measurement_key(item))
+            expected = tuple(key)
+            return (candidate == expected or
+                    (len(candidate) == len(expected) == 3
+                     and candidate[0] == str(expected[0]).split(':', 1)[0]
+                     and candidate[1:] == expected[1:]))
+        except (KeyError, TypeError, ValueError):
+            return False
+
+    def _panel_source_handles(self, detail_name, row_data):
+        if not row_data:
+            return []
+        kind, item = row_data.get('kind'), row_data.get('item', {})
+        if kind == 'layout':
+            source = item.get('source', {})
+            return [source['handle']] if source.get('handle') else []
+        if kind == 'quality':
+            if item.get('_source_side', 'panel') != 'panel':
+                return []
+            source = item.get('source', {})
+            return [source['handle']] if source.get('type') == 'DXF' and source.get('handle') else []
+        key = item.get('key')
+        if key is None or kind not in {'measurements', 'threads'}:
+            return []
+        detail = self.panel_data.get('details', {}).get(detail_name, {})
+        section = 'measurements' if kind == 'measurements' else 'thread_callouts'
+        handles = []
+        for requirement in detail.get(section, []):
+            if self._source_key_matches(requirement, kind, key):
+                handle = requirement.get('source', {}).get('handle')
+                if handle and handle not in handles:
+                    handles.append(handle)
+        return handles
+
+    def _part_source_image(self, row_data, selected_result):
+        item = row_data.get('item', {})
+        if (row_data.get('kind') == 'quality'
+                and item.get('_source_side', 'panel') != 'part'):
+            return None
+        part_file = item.get('part_file') if row_data.get('kind') == 'measurements' or row_data.get('kind') == 'threads' else None
+        result = next((candidate for candidate in self.results
+                       if not candidate.get('error') and candidate.get('path') == part_file), None)
+        result = result or selected_result
+        if not result or result.get('error'):
+            return None
+
+        evidence = list(item.get('candidates', []))
+        source = item.get('source', {})
+        if source:
+            evidence.append(item)
+        if not evidence and row_data.get('kind') in {'measurements', 'threads'}:
+            key = item.get('key')
+            section = 'measurements' if row_data['kind'] == 'measurements' else 'thread_callouts'
+            evidence = [candidate for candidate in result['part'].get(section, [])
+                        if self._source_key_matches(candidate, row_data['kind'], key)]
+        if not evidence:
+            return None
+
+        part_path = Path(result['path'])
+        document_source = result['part'].get('source', {})
+        for candidate in evidence:
+            source = candidate.get('source', {})
+            pdf_path = source.get('pdf_file') or document_source.get('pdf_file')
+            drawing_path = (document_source.get('cad_file') or document_source.get('file')
+                            or document_source.get('path'))
+            candidate_path = Path(pdf_path or drawing_path) if (pdf_path or drawing_path) else part_path
+            if candidate_path.suffix.lower() == '.pdf':
+                page, bbox = source.get('page'), source.get('bbox')
+                if type(page) is not int or not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                    continue
+                image = render_drawing_png(candidate_path, page_number=page, highlight_bbox=bbox)
+                return image, f"Part drawing — page {page} highlighted"
+            handle = source.get('handle')
+            if candidate_path.suffix.lower() == '.dxf' and handle:
+                image = render_drawing_png(candidate_path, highlight_handles=[handle])
+                return image, "Part drawing — source highlighted"
+        return None
+
+    def highlight_selected_source(self, event):
+        context = getattr(self, '_preview_context', None)
+        if not context:
+            return
+        table = event.widget
+        table_name = next((name for name, candidate in self.tables.items() if candidate is table), None)
+        if table_name is None:
+            return
+        selection = table.selection()
+        row_data = self._table_rows.get(table_name, {}).get(selection[0]) if selection else None
+        result, detail_name = context['result'], context['detail_name']
+        self._show_png(self.panel_image_label, self._base_panel_preview)
+        self._show_png(self.part_image_label, self._base_part_preview) if self._base_part_preview else None
+        self.panel_preview_title.configure(text='Panel detail')
+        self.part_preview_title.configure(text='Part drawing')
+        if not row_data:
+            return
+
+        handles = self._panel_source_handles(detail_name, row_data)
+        if handles:
+            detail = self.panel_data['details'][detail_name]
+            image = render_drawing_png(
+                self.panel_path, detail.get('screenshot_region', detail['region']),
+                text_handles=detail.get('screenshot_text_handles'),
+                entity_handles=detail.get('screenshot_entity_handles'),
+                highlight_handles=handles)
+            self._show_png(self.panel_image_label, image)
+            self.panel_preview_title.configure(text='Panel detail — source highlighted')
+
+        if table_name in {'matched', 'review'}:
+            try:
+                source_image = self._part_source_image(row_data, result)
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.status_label.configure(text=f'Could not highlight source: {exc}')
+                return
+            if source_image:
+                image, title = source_image
+                self._show_png(self.part_image_label, image)
+                self.part_preview_title.configure(text=title)
+
     def _show_png(self, label, data):
         image = Image.open(BytesIO(data))
         image.thumbnail((560, 330), Image.Resampling.LANCZOS)
@@ -926,15 +1069,19 @@ class PanelPartApp(tk.Tk):
 
     @staticmethod
     def _fill_layout_table(table, layout):
+        row_sources = {}
         for item in table.get_children():
             table.delete(item)
         for item in layout.get('requirements', []):
             value = item.get('display_value') or item.get('value', item.get('thread', '?'))
             label = f"{item.get('category', item['section'])} [{item['requirement_id']}]"
-            table.insert('', 'end', values=(label, value, item.get('unit', ''), item.get('quantity', 1)))
+            row = table.insert('', 'end', values=(label, value, item.get('unit', ''), item.get('quantity', 1)))
+            row_sources[row] = {'kind': 'layout', 'item': item}
+        return row_sources
 
     @staticmethod
     def _fill_combined_matches(table, section):
+        row_sources = {}
         for item in table.get_children():
             table.delete(item)
         for kind in ('measurements', 'threads'):
@@ -949,27 +1096,34 @@ class PanelPartApp(tk.Tk):
                 source = f"{item['part_number']} — {item['part_file']}"
                 if item.get('association_status') == 'UNCONFIRMED':
                     source += ' [association unconfirmed]'
-                table.insert('', 'end', values=(category, value, unit, item['count'], source))
+                row = table.insert('', 'end', values=(category, value, unit, item['count'], source))
+                row_sources[row] = {'kind': kind, 'item': item}
+        return row_sources
 
     @staticmethod
     def _fill_table(table, section):
+        row_sources = {}
         for item in table.get_children():
             table.delete(item)
         for item in section.get("measurements", []):
             category, value, unit = item.get('display_key', item["key"])
             if item.get('feature'):
                 category += f" ({item['feature']})"
-            table.insert("", "end", values=(category, value, unit, item["count"]))
+            row = table.insert("", "end", values=(category, value, unit, item["count"]))
+            row_sources[row] = {'kind': 'measurements', 'item': item}
         for item in section.get("threads", []):
             thread, quantity = item["key"]
-            table.insert("", "end", values=("thread", thread, f"quantity {quantity}", item["count"]))
+            row = table.insert("", "end", values=("thread", thread, f"quantity {quantity}", item["count"]))
+            row_sources[row] = {'kind': 'threads', 'item': item}
+        return row_sources
 
     @staticmethod
     def _fill_review_table(table, quality, pending=None, additional=None):
+        row_sources = {}
         for item in table.get_children():
             table.delete(item)
 
-        def add_measurements(section, review_reason):
+        def add_measurements(section, review_reason, source_kind):
             section = section or {}
             for item in section.get("measurements", []):
                 display = item.get('display_key', item.get('key', ('measurement', item.get('value'), item.get('unit', ''))))
@@ -980,24 +1134,28 @@ class PanelPartApp(tk.Tk):
                 unit = display[2] if len(display) > 2 else item.get('unit', '')
                 if item.get('feature'):
                     category = f"{category} ({item['feature']})"
-                table.insert("", "end", values=(category, item.get('display_value', value), unit,
-                                                  item.get('count', 1), review_reason))
+                row = table.insert("", "end", values=(category, item.get('display_value', value), unit,
+                                                         item.get('count', 1), review_reason))
+                row_sources[row] = {'kind': source_kind, 'item': item}
             for item in section.get("threads", []):
                 key = item.get('key', ('?', 1))
                 thread = key[0] if isinstance(key, (list, tuple)) and key else '?'
                 quantity = key[1] if isinstance(key, (list, tuple)) and len(key) > 1 else 1
-                table.insert("", "end", values=("thread", thread, f"quantity {quantity}",
-                                                  item.get('count', 1), review_reason))
+                row = table.insert("", "end", values=("thread", thread, f"quantity {quantity}",
+                                                         item.get('count', 1), review_reason))
+                row_sources[row] = {'kind': source_kind, 'item': item}
 
-        add_measurements(pending, "Possible PDF match; approval needed")
-        add_measurements(additional, "Additional value in part drawing")
+        add_measurements(pending, "Possible PDF match; approval needed", 'pending')
+        add_measurements(additional, "Additional value in part drawing", 'additional')
         for group in ("invalid", "unverified", "unresolved", "document"):
             for item in quality.get(group, []):
                 value = item.get("display_value", item.get("value"))
                 reason = item.get("reason", group)
-                table.insert("", "end", values=(item.get("category", group), value,
-                                                  item.get("unit", ""),
-                                                  item.get("quantity", item.get("count", 1)), reason))
+                row = table.insert("", "end", values=(item.get("category", group), value,
+                                                         item.get("unit", ""),
+                                                         item.get("quantity", item.get("count", 1)), reason))
+                row_sources[row] = {'kind': 'quality', 'item': item}
+        return row_sources
 
     def save_report(self):
         path = filedialog.asksaveasfilename(

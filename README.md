@@ -63,6 +63,8 @@ The comparison has four tabs:
 - **Missing** lists required values not satisfied by their assigned part. Unassigned values remain visible until you assign them. When you select a part row, this tab lists values missing from that part.
 - **Panel Layout** lists spacing, offsets, and other requirements assigned to the panel assembly rather than to a part.
 
+Select a measurement row to highlight its source on the drawing previews. PDF evidence opens at its source page and location; DXF evidence highlights its source entity.
+
 Repeated requirements count separately. A match in one part file does not automatically establish that the part belongs to the panel detail. A value-match PASS does not by itself verify the drawing's geometry, extraction coverage, or part applicability.
 
 ## Assign a requirement to a part
