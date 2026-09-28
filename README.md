@@ -56,7 +56,12 @@ The left pane groups results by panel detail. A detail heading summarizes its co
 | **REVIEW** | Some evidence matches, but a requirement or its evidence still needs attention. |
 | **FAIL** | A checked requirement conflicts with reviewed reference evidence in a mode that can establish a failure. |
 
-The **Matched - all parts** tab lists matches from all loaded part files for the selected detail. Each row retains its source file; counts from different alternatives are not added together. When you select a detail heading, **Missing - values** lists required values that no single part satisfies. When you select a part row, **Missing - selected part** lists values that part does not satisfy. **Pending Review - selected part** shows possible PDF matches that still need approval. **Additional** lists extra values from that part. **Review** lists extraction and comparison issues. **Panel Layout - detail** lists spacing, offsets, and other panel layout requirements outside the part check.
+The comparison has four tabs:
+
+- **Matched** lists matches from the loaded part drawings for the selected detail. Each row retains its source file; counts from different candidate parts are not added together.
+- **Review** groups possible PDF matches that still need approval, extraction and coverage issues, and additional values found in the selected part drawing.
+- **Missing** lists required values not satisfied by their assigned part. Unassigned values remain visible until you assign them. When you select a part row, this tab lists values missing from that part.
+- **Panel Layout** lists spacing, offsets, and other requirements assigned to the panel assembly rather than to a part.
 
 Repeated requirements count separately. A match in one part file does not automatically establish that the part belongs to the panel detail. A value-match PASS does not by itself verify the drawing's geometry, extraction coverage, or part applicability.
 
