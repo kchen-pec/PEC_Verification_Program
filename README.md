@@ -136,7 +136,7 @@ This comparator requires explicit units, feature identities, verified evidence, 
 
 On 64-bit Windows with Python 3.11, install the packaging dependencies and build the folder distribution:
 
-```powershell
+```powershells
 python -m pip install -r packaging\requirements.txt
 pyinstaller --noconfirm --clean --onedir --windowed --name PanelPartVerification `
   --collect-data paddlex --collect-binaries paddle --collect-all paddleocr `

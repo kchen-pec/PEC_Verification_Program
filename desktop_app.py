@@ -108,8 +108,6 @@ class PanelPartApp(tk.Tk):
         right.rowconfigure(1, weight=1)
         self.detail_title = ttk.Label(right, text="Select a result", font=("Segoe UI", 13, "bold"))
         self.detail_title.grid(row=0, column=0, sticky="w", pady=(0, 6))
-        self.comparison_note = ttk.Label(right, text='', wraplength=800)
-        self.comparison_note.grid(row=2, column=0, sticky='ew', pady=(4, 0))
         detail_pane = ttk.Panedwindow(right, orient=tk.VERTICAL)
         detail_pane.grid(row=1, column=0, sticky="nsew")
         previews = ttk.Frame(detail_pane)
@@ -125,7 +123,7 @@ class PanelPartApp(tk.Tk):
 
         self.tabs = ttk.Notebook(detail_pane)
         self.tables = {}
-        for name in ("Matched", "Pending Review", "Missing", "Additional", "Review", "Panel Layout"):
+        for name in ("Matched", "Review", "Missing", "Panel Layout"):
             frame = ttk.Frame(self.tabs, padding=6)
             frame.rowconfigure(0, weight=1)
             frame.columnconfigure(0, weight=1)
@@ -150,8 +148,13 @@ class PanelPartApp(tk.Tk):
                 ttk.Label(frame, text='Values not satisfied by any one part. Counts use the best single-part match.',
                           wraplength=800).grid(row=1, column=0, sticky='w', pady=(6, 0))
             if name == 'Review':
-                table.heading('unit', text='Reason')
-                table.column('unit', width=380)
+                table.configure(columns=('type', 'value', 'unit', 'count', 'reason'))
+                table.heading('type', text='Type')
+                table.heading('value', text='Value / Thread')
+                table.heading('unit', text='Unit')
+                table.heading('count', text='Count')
+                table.heading('reason', text='Review reason')
+                table.column('reason', width=380, anchor='w')
                 self.open_pdf_report_button = ttk.Button(
                     frame, text='Open PDF Review Report', command=self.open_selected_pdf_review,
                     state='disabled')
@@ -159,8 +162,7 @@ class PanelPartApp(tk.Tk):
             if name == 'Panel Layout':
                 ttk.Label(frame, text='Panel layout and other detail features are outside this part check. Assign an additional diameter to a part if it belongs to the cutout check.',
                           wraplength=800).grid(row=1, column=0, sticky='w', pady=(6, 0))
-            self.tabs.add(frame, text=('Matched — all parts' if name == 'Matched' else
-                                      'Panel Layout — detail' if name == 'Panel Layout' else f'{name} — selected part'))
+            self.tabs.add(frame, text=name)
             self.tables[name.lower()] = table
         detail_pane.add(self.tabs, weight=1)
 
@@ -616,14 +618,7 @@ class PanelPartApp(tk.Tk):
         title = (f"{detail_name}: {self._detail_statuses()[detail_name]} — matches across all parts"
                  if overview else f"{detail_name} → {result['part']['part_number']}: {detail['status']}{scope}")
         self.detail_title.configure(text=title)
-        context = (f"Matched lists all source parts for {detail_name}. Preview and other tabs: "
-                   f"{result['part']['part_number']} ({Path(result['path']).name}).")
-        if detail.get('association_status', 'UNCONFIRMED') != 'CONFIRMED':
-            context += ' Numeric matches do not confirm this part belongs here. Use Assign Detail Components to confirm association.'
         layout = self._panel_layout(detail_name)
-        if layout.get('requirements'):
-            context += f" Part compatibility: {self._detail_statuses()[detail_name]}. Panel layout: REVIEW — check the Panel Layout tab."
-        self.comparison_note.configure(text=' '.join([context] + detail.get('notes', []) + detail.get('review_reasons', [])))
         if 'panel layout' in self.tables:
             self._fill_layout_table(self.tables['panel layout'], layout)
         self._show_png(self.panel_image_label, self.panel_images[detail_name])
@@ -633,14 +628,10 @@ class PanelPartApp(tk.Tk):
         else:
             self.part_image_label.configure(image="", text=f"Preview unavailable\n{result.get('preview_error', '')}")
         self._fill_combined_matches(self.tables["matched"], combined)
-        self._fill_table(self.tables["pending review"], detail.get("pending_review", {}))
         if overview:
             self._fill_table(self.tables["missing"], combine_detail_missing(self.results, detail_name))
-            self.tabs.tab(self.tables['missing'].master, text='Missing — values')
         else:
             self._fill_table(self.tables["missing"], detail["missing_from_part"])
-            self.tabs.tab(self.tables['missing'].master, text='Missing — selected part')
-        self._fill_table(self.tables["additional"], detail["extra_in_part"])
         quality = dict(detail.get('panel_quality', {}))
         quality['unresolved'] = quality.get('unresolved', []) + detail.get('part_quality', {}).get('relevant_unresolved', [])
         remaining_pdf = len(detail.get('part_quality', {}).get('unresolved', []))
@@ -650,11 +641,13 @@ class PanelPartApp(tk.Tk):
             for reason in detail.get('review_reasons', [])
             if reason == 'PDF part page coverage and applicability require review'
         ]
-        self._fill_review_table(self.tables["review"], quality)
+        self._fill_review_table(self.tables["review"], quality,
+                                detail.get("pending_review", {}), detail.get("extra_in_part", {}))
         if any(combined.values()):
             self.tabs.select(self.tables['matched'].master)
-        elif any(detail.get('pending_review', {}).values()):
-            self.tabs.select(self.tables['pending review'].master)
+        elif (any(detail.get('pending_review', {}).values())
+              or any(detail.get('extra_in_part', {}).values())):
+            self.tabs.select(self.tables['review'].master)
 
     @staticmethod
     def _review_report_path(part):
@@ -885,14 +878,39 @@ class PanelPartApp(tk.Tk):
             table.insert("", "end", values=("thread", thread, f"quantity {quantity}", item["count"]))
 
     @staticmethod
-    def _fill_review_table(table, quality):
+    def _fill_review_table(table, quality, pending=None, additional=None):
         for item in table.get_children():
             table.delete(item)
+
+        def add_measurements(section, review_reason):
+            section = section or {}
+            for item in section.get("measurements", []):
+                display = item.get('display_key', item.get('key', ('measurement', item.get('value'), item.get('unit', ''))))
+                if not isinstance(display, (list, tuple)) or len(display) < 2:
+                    display = (item.get('category', 'measurement'), item.get('display_value', item.get('value', '?')),
+                               item.get('unit', ''))
+                category, value = display[0], display[1]
+                unit = display[2] if len(display) > 2 else item.get('unit', '')
+                if item.get('feature'):
+                    category = f"{category} ({item['feature']})"
+                table.insert("", "end", values=(category, item.get('display_value', value), unit,
+                                                  item.get('count', 1), review_reason))
+            for item in section.get("threads", []):
+                key = item.get('key', ('?', 1))
+                thread = key[0] if isinstance(key, (list, tuple)) and key else '?'
+                quantity = key[1] if isinstance(key, (list, tuple)) and len(key) > 1 else 1
+                table.insert("", "end", values=("thread", thread, f"quantity {quantity}",
+                                                  item.get('count', 1), review_reason))
+
+        add_measurements(pending, "Possible PDF match; approval needed")
+        add_measurements(additional, "Additional value in part drawing")
         for group in ("invalid", "unverified", "unresolved", "document"):
             for item in quality.get(group, []):
                 value = item.get("display_value", item.get("value"))
                 reason = item.get("reason", group)
-                table.insert("", "end", values=(item.get("category", group), value, reason, 1))
+                table.insert("", "end", values=(item.get("category", group), value,
+                                                  item.get("unit", ""),
+                                                  item.get("quantity", item.get("count", 1)), reason))
 
     def save_report(self):
         path = filedialog.asksaveasfilename(
