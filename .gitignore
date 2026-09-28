@@ -18,3 +18,4 @@ Pdf Dim/
 .ruff_cache/
 .idea/
 .vscode/
+.env

@@ -59,7 +59,7 @@ class DetailMatchesTests(unittest.TestCase):
         app.result_lookup = {'detail': (first, 'A'), 'part': (second, 'A')}
         app.result_tree = Mock()
         app.panel_images = {'A': b'preview'}
-        for name in ('open_pdf_report_button', 'detail_title',
+        for name in ('open_pdf_report_button', 'detail_title', 'comparison_note',
                      'panel_image_label', 'part_image_label', 'tabs', '_show_png',
                      '_fill_combined_matches', '_fill_table', '_fill_review_table'):
             setattr(app, name, Mock())
@@ -73,6 +73,7 @@ class DetailMatchesTests(unittest.TestCase):
                 app._fill_table.assert_any_call(app.tables['missing'], combine_detail_missing(app.results, 'A'))
             else:
                 app._fill_table.assert_any_call(app.tables['missing'], source['comparison']['results']['A']['missing_from_part'])
+            self.assertIn(source['path'], app.comparison_note.configure.call_args.kwargs['text'])
 
     def test_combines_sources_without_summing_alternative_counts(self):
         results = [result('folder-one/part.pdf', [1, 1]), result('folder-two/part.pdf', [1, 2, 9]),

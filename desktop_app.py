@@ -108,6 +108,8 @@ class PanelPartApp(tk.Tk):
         right.rowconfigure(1, weight=1)
         self.detail_title = ttk.Label(right, text="Select a result", font=("Segoe UI", 13, "bold"))
         self.detail_title.grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.comparison_note = ttk.Label(right, text='', wraplength=800)
+        self.comparison_note.grid(row=2, column=0, sticky='ew', pady=(4, 0))
         detail_pane = ttk.Panedwindow(right, orient=tk.VERTICAL)
         detail_pane.grid(row=1, column=0, sticky="nsew")
         previews = ttk.Frame(detail_pane)
@@ -614,7 +616,14 @@ class PanelPartApp(tk.Tk):
         title = (f"{detail_name}: {self._detail_statuses()[detail_name]} — matches across all parts"
                  if overview else f"{detail_name} → {result['part']['part_number']}: {detail['status']}{scope}")
         self.detail_title.configure(text=title)
+        context = (f"Matched lists all source parts for {detail_name}. Preview and other tabs: "
+                   f"{result['part']['part_number']} ({Path(result['path']).name}).")
+        if detail.get('association_status', 'UNCONFIRMED') != 'CONFIRMED':
+            context += ' Numeric matches do not confirm this part belongs here. Use Assign Detail Components to confirm association.'
         layout = self._panel_layout(detail_name)
+        if layout.get('requirements'):
+            context += f" Part compatibility: {self._detail_statuses()[detail_name]}. Panel layout: REVIEW — check the Panel Layout tab."
+        self.comparison_note.configure(text=' '.join([context] + detail.get('notes', []) + detail.get('review_reasons', [])))
         if 'panel layout' in self.tables:
             self._fill_layout_table(self.tables['panel layout'], layout)
         self._show_png(self.panel_image_label, self.panel_images[detail_name])
