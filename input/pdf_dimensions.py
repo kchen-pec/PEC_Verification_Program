@@ -10,6 +10,10 @@ from pathlib import Path
 from parsing.pdf_dimensions import declared_units, alternate_units, parse_annotation
 
 
+class PdfExtractionCancelled(Exception):
+    """Raised when an extraction cancellation is requested."""
+
+
 def file_digest(path):
     digest = hashlib.sha256()
     with Path(path).open('rb') as stream:
@@ -86,22 +90,30 @@ def _merge_observation(items, new):
     items.append(new)
 
 
-def _ocr_tiles(page, recognize, dpi, tile_pixels=1800, rotations=(0, 90, 270)):
+def _ocr_tiles(page, recognize, dpi, tile_pixels=1800, rotations=(0, 90, 270), cancel_event=None):
     import numpy as np
     import pymupdf
+
+    def check_cancelled():
+        if cancel_event is not None and cancel_event.is_set():
+            raise PdfExtractionCancelled()
+
     scale = dpi / 72
     edge, overlap = tile_pixels / scale, 96 / scale
     step = edge - overlap
     rect = page.rect
     for y in range(max(1, math.ceil(max(0, rect.height - overlap) / step))):
         for x in range(max(1, math.ceil(max(0, rect.width - overlap) / step))):
+            check_cancelled()
             clip = pymupdf.Rect(x*step, y*step, min(rect.width, x*step+edge), min(rect.height, y*step+edge))
             pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), clip=clip,
                                   colorspace=pymupdf.csRGB, alpha=False)
             image = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)[:, :, ::-1].copy()
             for rotation in rotations:
+                check_cancelled()
                 rotated = image if rotation == 0 else np.ascontiguousarray(np.rot90(image, k=rotation // 90))
                 for item in recognize(rotated):
+                    check_cancelled()
                     box = item.get('bbox')
                     if not box:
                         continue
@@ -116,7 +128,7 @@ def _ocr_tiles(page, recognize, dpi, tile_pixels=1800, rotations=(0, 90, 270)):
 
 
 def extract_pdf_dimensions(path, part_number, *, pages=None, ocr_mode='auto', dpi=300,
-                           progress=None, recognize=None, cache_dir=None):
+                           progress=None, recognize=None, cache_dir=None, cancel_event=None):
     import pymupdf
     # MuPDF may recover a damaged page while printing repeated low-level
     # messages. Keep the diagnostic in the page record for review instead.
@@ -155,6 +167,8 @@ def extract_pdf_dimensions(path, part_number, *, pages=None, ocr_mode='auto', dp
             raise ValueError('PDF requires a password; provide an unlocked copy')
         selected = select_pages(pages, len(document))
         for number in selected:
+            if cancel_event is not None and cancel_event.is_set():
+                raise PdfExtractionCancelled()
             if progress:
                 progress(number, len(document))
             cache_file = cache / f'page-{number}.json' if cache else None
@@ -189,8 +203,11 @@ def extract_pdf_dimensions(path, part_number, *, pages=None, ocr_mode='auto', dp
             ocr_attempted = ocr_mode == 'always' or (ocr_mode == 'auto' and needs_ocr)
             if ocr_attempted:
                 try:
-                    for observation in _ocr_tiles(page, recognize or recognize_default, dpi):
+                    for observation in _ocr_tiles(page, recognize or recognize_default, dpi,
+                                                  cancel_event=cancel_event):
                         _merge_observation(items, observation)
+                except PdfExtractionCancelled:
+                    raise
                 except Exception as exc:
                     issues.append(str(exc))
             elif needs_ocr:

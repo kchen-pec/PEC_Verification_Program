@@ -24,7 +24,7 @@ from PIL import Image, ImageTk
 from comparison.detail_part import compare_all_details, summarize_detail_matches
 from comparison.detail_matches import combine_detail_matches, combine_detail_missing
 from comparison.assignment_review import restore_assignments
-from input.pdf_dimensions import file_digest
+from input.pdf_dimensions import PdfExtractionCancelled as _PdfExtractionCancelled, file_digest
 from comparison.compatibility_scope import panel_layout
 from comparison.manual_review import correct_measurement
 from comparison.component_assignment import (compare_assigned_detail, requirement_id,
@@ -50,6 +50,7 @@ class PanelPartApp(tk.Tk):
         self.result_lookup = {}
         self.image_refs = []
         self.worker_messages = queue.Queue()
+        self.pdf_cancel_event = None
         self.comparison_mode = 'displayed_values'
         self.comparison_scope = 'cutout_diameter'
         self.manual_corrections = []
@@ -175,6 +176,9 @@ class PanelPartApp(tk.Tk):
         self.progress.grid(row=0, column=1, padx=10)
         self.save_button = ttk.Button(footer, text="Save JSON Report", command=self.save_report, state="disabled")
         self.save_button.grid(row=0, column=2)
+        self.abort_pdf_button = ttk.Button(footer, text="Abort PDF extraction",
+                                           command=self.abort_pdf_extraction, state="disabled")
+        self.abort_pdf_button.grid(row=0, column=3, padx=(8, 0))
 
     def choose_panel(self):
         path = filedialog.askopenfilename(title="Choose main panel DXF", filetypes=(("DXF drawings", "*.dxf"),))
@@ -239,49 +243,124 @@ class PanelPartApp(tk.Tk):
         if not directory:
             return
         messages = queue.Queue()
+        cancel_event = threading.Event()
+        self.pdf_cancel_event = cancel_event
         self.pdf_button.configure(state='disabled')
-        self.status_label.configure(text=f'Extracting {len(paths)} PDF(s)…')
+        self.compare_button.configure(state='disabled')
+        self.abort_pdf_button.configure(state='normal')
+        self.progress.stop()
+        self.progress.configure(mode='determinate', maximum=100, value=0)
+        self.status_label.configure(text=f'Preparing to extract {len(paths)} PDF(s)...')
+
         def worker():
-            from output.pdf_review import write_pdf_review
             reports, errors = [], []
+            try:
+                from output.pdf_review import write_pdf_review
+            except Exception as exc:
+                messages.put(('done', (reports, [str(exc)], cancel_event.is_set())))
+                return
+            page_counts = []
+            try:
+                import pymupdf
+                for value in paths:
+                    if cancel_event.is_set():
+                        break
+                    try:
+                        with pymupdf.open(value) as document:
+                            page_counts.append(max(1, len(document)))
+                    except Exception:
+                        page_counts.append(1)
+            except Exception:
+                page_counts = [1] * len(paths)
+            while len(page_counts) < len(paths):
+                page_counts.append(1)
+            total_pages = max(1, sum(page_counts))
+            completed_pages = 0
+
             for index, value in enumerate(paths, 1):
+                if cancel_event.is_set():
+                    break
                 path = Path(value)
                 try:
                     cache_root = Path(os.environ.get('LOCALAPPDATA', Path.home()))
                     cache_dir = cache_root / 'PanelPartVerification' / 'pdf-cache'
+                    completed_before = completed_pages
+
+                    def page_progress(page, total, name=path.name, file_index=index,
+                                      page_offset=completed_before):
+                        if cancel_event.is_set():
+                            raise _PdfExtractionCancelled()
+                        fraction = (page_offset + max(0, page - 1)) / total_pages
+                        percent = min(100, fraction * 100)
+                        messages.put(('progress', percent,
+                                      f'{name}: PDF {file_index}/{len(paths)}, page {page}/{total} ({percent:.0f}%)'))
+
                     part = extract_part(path, path.stem, cache_dir=cache_dir,
-                                        progress=lambda p, total, name=path.name:
-                                        messages.put(('progress', f'{name}: PDF page {p}/{total}')))
+                                        progress=page_progress, cancel_event=cancel_event)
+                    if cancel_event.is_set():
+                        raise _PdfExtractionCancelled()
+                    messages.put(('progress', min(100, completed_pages / total_pages * 100),
+                                  f'Saving review report for PDF {index}/{len(paths)}: {path.name}'))
                     target = Path(tempfile.mkdtemp(prefix='pdf-review-', dir=directory))
                     reports.append(write_pdf_review(part, target))
+                except _PdfExtractionCancelled:
+                    break
                 except Exception as exc:
                     errors.append(f'{path.name}: {exc}')
-                messages.put(('progress', f'Finished PDF {index}/{len(paths)}'))
-            messages.put(('done', (reports, errors)))
+                completed_pages += page_counts[index - 1]
+                messages.put(('progress', min(100, completed_pages / total_pages * 100),
+                              f'Finished PDF {index}/{len(paths)}: {path.name}'))
+            messages.put(('done', (reports, errors, cancel_event.is_set())))
+
         def poll():
-            try:
-                kind, value = messages.get_nowait()
-            except queue.Empty:
+            latest_progress = None
+            completed = None
+            while True:
+                try:
+                    message = messages.get_nowait()
+                except queue.Empty:
+                    break
+                if message[0] == 'progress':
+                    latest_progress = message
+                elif message[0] == 'done':
+                    completed = message[1]
+            if latest_progress:
+                _, percent, status = latest_progress
+                self.progress.configure(value=percent)
+                self.status_label.configure(text=status)
+            if completed is None:
                 self.after(100, poll)
                 return
-            if kind == 'progress':
-                self.status_label.configure(text=value)
-                self.after(100, poll)
-                return
+
             self.pdf_button.configure(state='normal')
-            if kind == 'error':
-                messagebox.showerror('PDF extraction failed', value)
-                self.status_label.configure(text='PDF extraction failed')
-            else:
+            self.abort_pdf_button.configure(state='disabled')
+            cancelled = completed[2] or bool(self.pdf_cancel_event and self.pdf_cancel_event.is_set())
+            self.pdf_cancel_event = None
+            self.progress.stop()
+            self.progress.configure(mode='indeterminate', value=0)
+            self._update_compare_state()
+            reports, errors, _ = completed
+            if not cancelled:
                 import webbrowser
-                reports, errors = value
                 for report in reports:
                     webbrowser.open(report.resolve().as_uri())
-                if errors:
-                    messagebox.showerror('Some PDFs could not be extracted', '\n'.join(errors))
-                self.status_label.configure(text=f'Opened {len(reports)} PDF review report(s); {len(errors)} failed')
+            if errors and not cancelled:
+                messagebox.showerror('Some PDFs could not be extracted', '\n'.join(errors))
+            if cancelled:
+                self.status_label.configure(
+                    text=f'PDF extraction canceled. {len(reports)} completed report(s) remain in the chosen folder; ready to retry.')
+            else:
+                self.status_label.configure(
+                    text=f'Opened {len(reports)} PDF review report(s); {len(errors)} failed')
+
         threading.Thread(target=worker, daemon=True).start()
         self.after(100, poll)
+
+    def abort_pdf_extraction(self):
+        if self.pdf_cancel_event is not None:
+            self.pdf_cancel_event.set()
+            self.abort_pdf_button.configure(state='disabled')
+            self.status_label.configure(text='Stopping extraction; waiting for the current OCR step...')
 
     def _update_compare_state(self):
         self.compare_button.configure(state="normal" if self.panel_path and self.part_paths else "disabled")

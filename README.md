@@ -36,7 +36,7 @@ On Windows, double-click `run_desktop_app.bat`. To launch it from PowerShell wit
 
 The PDF review step is useful when a drawing is scanned, contains multiple products, or has annotations that need human confirmation.
 
-1. Click **Extract PDF Dimensions** and select one or more PDFs. Choose a parent folder for the reports. The app creates a separate `pdf-review-*` folder for each PDF and opens its `index.html` in your browser.
+1. Click **Extract PDF Dimensions** and select one or more PDFs. Choose a parent folder for the reports. The progress bar shows page-level progress; **Abort PDF extraction** stops between OCR steps/pages, then re-enables extraction so you can retry. Any reports completed before you canceled remain in the chosen folder. The app creates a separate `pdf-review-*` folder for each completed PDF and opens its `index.html` after the batch finishes normally.
 2. In each report, inspect the highlighted source before accepting a candidate. You can search and filter candidates, correct a value or unit, reject a candidate, and enter a missed measurement. Check that each accepted value applies to the part you are reviewing.
 3. Give accepted measurements a unit and a feature or applicability description. When correcting source evidence, confirm the correction against the drawing and enter the reason requested by the reviewer.
 4. Mark **All selected pages reviewed** only after checking the selected pages for missing annotations. Pending candidates must be resolved or rejected before coverage can be confirmed.
