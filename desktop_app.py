@@ -22,7 +22,8 @@ os.environ.setdefault("MPLCONFIGDIR", str(_mpl_cache))
 from PIL import Image, ImageTk
 
 from comparison.detail_part import compare_all_details, summarize_detail_matches
-from comparison.detail_matches import combine_detail_matches, combine_detail_missing
+from comparison.detail_matches import (combine_detail_matches, combine_detail_missing,
+                                       combine_assigned_detail_missing)
 from comparison.assignment_review import restore_assignments
 from input.pdf_dimensions import PdfExtractionCancelled as _PdfExtractionCancelled, file_digest
 from comparison.compatibility_scope import panel_layout
@@ -708,7 +709,14 @@ class PanelPartApp(tk.Tk):
             self.part_image_label.configure(image="", text=f"Preview unavailable\n{result.get('preview_error', '')}")
         self._fill_combined_matches(self.tables["matched"], combined)
         if overview:
-            self._fill_table(self.tables["missing"], combine_detail_missing(self.results, detail_name))
+            assignment_report = self.component_reports.get(detail_name)
+            if assignment_report:
+                missing = combine_assigned_detail_missing(
+                    self.panel_data, detail_name,
+                    self.component_assignments.get(detail_name, {}), assignment_report)
+            else:
+                missing = combine_detail_missing(self.results, detail_name)
+            self._fill_table(self.tables["missing"], missing)
         else:
             self._fill_table(self.tables["missing"], detail["missing_from_part"])
         quality = dict(detail.get('panel_quality', {}))

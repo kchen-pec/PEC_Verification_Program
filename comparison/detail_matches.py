@@ -2,6 +2,9 @@
 
 from copy import deepcopy
 
+from comparison.component_assignment import requirements
+from comparison.detail_part import measurement_key, thread_key, _quantity
+
 
 def combine_detail_matches(results, detail_name):
     """Keep counts per source, including alternative matches for one value."""
@@ -71,4 +74,86 @@ def combine_detail_missing(results, detail_name):
             row['count'] = missing
             combined[section].append(row)
         combined[section].sort(key=lambda row: str(row['key']))
+    return combined
+
+
+def combine_assigned_detail_missing(panel, detail_name, assignments, assignment_report):
+    """Show requirements missing from their assigned part, without pooling parts.
+
+    Requirements with no owner remain visible as unresolved missing values. Items
+    assigned to the panel assembly are excluded because they are not part
+    requirements. Match counts are consumed per owner so one source occurrence
+    cannot satisfy multiple requirements assigned to the same part.
+    """
+    combined = {'measurements': [], 'threads': []}
+    detail = panel.get('details', {}).get(detail_name)
+    if detail is None:
+        return combined
+
+    owner_reports = assignment_report.get('parts', {})
+    used = {owner: {'measurements': {}, 'threads': {}} for owner in owner_reports}
+    for requirement_id, (section, item) in requirements(detail).items():
+        if section not in {'measurements', 'thread_callouts'}:
+            continue
+        owner = assignments.get(requirement_id)
+        if owner == 'assembly':
+            continue
+        bucket = 'measurements' if section == 'measurements' else 'threads'
+        try:
+            if bucket == 'measurements':
+                key = measurement_key(item)
+                count = _quantity(item.get('quantity', 1))
+                display_key = [item['category'], item['value'], item.get('unit')]
+            else:
+                key = thread_key(item)
+                count = 1
+                display_key = None
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        # A scoped comparison can add a feature label to a spacing key. Reuse
+        # that exact report key whenever the visible panel measurement matches.
+        matched_row = None
+        if bucket == 'measurements':
+            for report in owner_reports.values():
+                rows = (report.get('matched', {}).get(bucket, [])
+                        + report.get('missing_from_part', {}).get(bucket, []))
+                matched_row = next((row for row in rows
+                                    if row.get('display_key') == display_key), None)
+                if matched_row:
+                    key = tuple(matched_row['key'])
+                    break
+
+        available = 0
+        if owner in owner_reports:
+            available = sum(row.get('count', 0)
+                            for row in owner_reports[owner].get('matched', {}).get(bucket, [])
+                            if tuple(row.get('key', ())) == key)
+        already_used = used.setdefault(owner, {'measurements': {}, 'threads': {}})[bucket].get(key, 0)
+        matched = min(count, max(0, available - already_used))
+        used[owner][bucket][key] = already_used + matched
+        missing = count - matched
+        if not missing:
+            continue
+
+        row = {'key': list(key), 'count': missing}
+        if bucket == 'measurements':
+            row['display_key'] = display_key
+            if item.get('display_value'):
+                row['display_value'] = item['display_value']
+            if matched_row and matched_row.get('feature'):
+                row['feature'] = matched_row['feature']
+            elif item.get('_comparison_feature'):
+                row['feature'] = item['_comparison_feature']
+        combined[bucket].append(row)
+
+    for rows in combined.values():
+        merged = {}
+        for row in rows:
+            identity = (tuple(row['key']), tuple(row.get('display_key', ())))
+            if identity not in merged:
+                merged[identity] = deepcopy(row)
+            else:
+                merged[identity]['count'] += row['count']
+        rows[:] = sorted(merged.values(), key=lambda row: str(row['key']))
     return combined
