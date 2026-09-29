@@ -1,30 +1,14 @@
 """Bounding-box and coordinate helpers."""
 
 
-
-
 def bbox_center(bbox):
 
-    return (
-        (
-            bbox["x0"]
-            + bbox["x1"]
-        ) / 2,
-
-        (
-            bbox["y0"]
-            + bbox["y1"]
-        ) / 2
-    )
+    return ((bbox["x0"] + bbox["x1"]) / 2, (bbox["y0"] + bbox["y1"]) / 2)
 
 
 def distance_between_points(a, b):
 
-    return (
-        (a[0] - b[0]) ** 2
-        +
-        (a[1] - b[1]) ** 2
-    ) ** 0.5
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
 
 
 def clamp_bbox(bbox, image_shape):
@@ -102,39 +86,17 @@ def items_in_bbox(ocr_items, bbox):
 
         cx, cy = item_center(item)
 
-        if (
-            bbox["x0"] <= cx <= bbox["x1"]
-            and
-            bbox["y0"] <= cy <= bbox["y1"]
-        ):
+        if bbox["x0"] <= cx <= bbox["x1"] and bbox["y0"] <= cy <= bbox["y1"]:
             selected.append(item)
 
     return selected
 
 
-def scale_bbox(
-    bbox,
-    scale
-):
+def scale_bbox(bbox, scale):
 
     return {
-        "x0": int(
-            bbox["x0"]
-            * scale
-        ),
-
-        "y0": int(
-            bbox["y0"]
-            * scale
-        ),
-
-        "x1": int(
-            bbox["x1"]
-            * scale
-        ),
-
-        "y1": int(
-            bbox["y1"]
-            * scale
-        )
+        "x0": int(bbox["x0"] * scale),
+        "y0": int(bbox["y0"] * scale),
+        "x1": int(bbox["x1"] * scale),
+        "y1": int(bbox["y1"] * scale),
     }

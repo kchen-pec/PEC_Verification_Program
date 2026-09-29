@@ -22,17 +22,13 @@ from utils.geometry import (
 )
 
 
-def find_cutout_label(
-    ocr_items
-):
+def find_cutout_label(ocr_items):
 
     candidates = []
 
     for item in ocr_items:
 
-        text = clean_text(
-            item["text"]
-        )
+        text = clean_text(item["text"])
 
         upper = text.upper()
 
@@ -43,10 +39,7 @@ def find_cutout_label(
 
             if keyword in upper:
 
-                candidates.append({
-                    "item": item,
-                    "keyword": keyword
-                })
+                candidates.append({"item": item, "keyword": keyword})
 
     if not candidates:
         return None
@@ -54,10 +47,7 @@ def find_cutout_label(
     return candidates[0]["item"]
 
 
-def assign_measurements_to_regions(
-    measurements,
-    regions
-):
+def assign_measurements_to_regions(measurements, regions):
     """
     Give every measurement to its single nearest drawing region.
 
@@ -73,26 +63,19 @@ def assign_measurements_to_regions(
         if not measurement.get("bbox"):
             continue
 
-        measurement_center = bbox_center(
-            measurement["bbox"]
-        )
+        measurement_center = bbox_center(measurement["bbox"])
 
         best_region = None
         best_distance = float("inf")
 
         for region in regions:
 
-            ownership_bbox = region.get(
-                "geometry_bbox"
-            ) or region["bbox"]
+            ownership_bbox = region.get("geometry_bbox") or region["bbox"]
 
-            region_center = bbox_center(
-                ownership_bbox
-            )
+            region_center = bbox_center(ownership_bbox)
 
             distance = distance_between_points(
-                measurement_center,
-                region_center
+                measurement_center, region_center
             )
 
             if distance < best_distance:
@@ -104,9 +87,7 @@ def assign_measurements_to_regions(
             assigned = measurement.copy()
             assigned["region"] = best_region["name"]
 
-            best_region["measurements"].append(
-                assigned
-            )
+            best_region["measurements"].append(assigned)
 
     return regions
 
@@ -120,20 +101,11 @@ def is_table_like_cluster(cluster):
     if len(cluster) < 4:
         return False
 
-    centers = [
-        bbox_center(item["bbox"])
-        for item in cluster
-    ]
+    centers = [bbox_center(item["bbox"]) for item in cluster]
 
-    xs = [
-        center[0]
-        for center in centers
-    ]
+    xs = [center[0] for center in centers]
 
-    ys = [
-        center[1]
-        for center in centers
-    ]
+    ys = [center[1] for center in centers]
 
     x_span = max(xs) - min(xs)
     y_span = max(ys) - min(ys)
@@ -142,9 +114,7 @@ def is_table_like_cluster(cluster):
 
     for item in cluster:
 
-        value = extract_value(
-            item["text"]
-        )
+        value = extract_value(item["text"])
 
         if value is not None:
             values.append(value)
@@ -152,10 +122,7 @@ def is_table_like_cluster(cluster):
     if not values:
         return False
 
-    unique_values = set(
-        round(value, 4)
-        for value in values
-    )
+    unique_values = set(round(value, 4) for value in values)
 
     # -----------------------------------------------------
     # Strong table pattern:
@@ -168,12 +135,9 @@ def is_table_like_cluster(cluster):
 
     if (
         len(cluster) >= 6
-        and
-        x_span < 150
-        and
-        y_span > 300
-        and
-        len(unique_values) <= 4
+        and x_span < 150
+        and y_span > 300
+        and len(unique_values) <= 4
     ):
         return True
 
@@ -183,7 +147,7 @@ def is_table_like_cluster(cluster):
 def find_dimension_cluster(
     ocr_items,
     distance_threshold=CLUSTER_DISTANCE,
-    min_dimensions=MIN_CLUSTER_DIMENSIONS
+    min_dimensions=MIN_CLUSTER_DIMENSIONS,
 ):
     """
     Find compact spatial groups of dimension-like OCR items.
@@ -247,30 +211,17 @@ def find_dimension_cluster(
                 if j in used:
                     continue
 
-                candidate_center = bbox_center(
-                    candidate["bbox"]
-                )
+                candidate_center = bbox_center(candidate["bbox"])
 
                 for existing in cluster:
 
-                    existing_center = bbox_center(
-                        existing["bbox"]
-                    )
+                    existing_center = bbox_center(existing["bbox"])
 
-                    dx = (
-                        candidate_center[0]
-                        - existing_center[0]
-                    )
+                    dx = candidate_center[0] - existing_center[0]
 
-                    dy = (
-                        candidate_center[1]
-                        - existing_center[1]
-                    )
+                    dy = candidate_center[1] - existing_center[1]
 
-                    distance = (
-                        dx ** 2
-                        + dy ** 2
-                    ) ** 0.5
+                    distance = (dx**2 + dy**2) ** 0.5
 
                     if distance <= distance_threshold:
 
@@ -289,9 +240,7 @@ def find_dimension_cluster(
     # -----------------------------------------------------
 
     clusters = [
-        cluster
-        for cluster in clusters
-        if len(cluster) >= min_dimensions
+        cluster for cluster in clusters if len(cluster) >= min_dimensions
     ]
 
     # -----------------------------------------------------
@@ -299,9 +248,7 @@ def find_dimension_cluster(
     # -----------------------------------------------------
 
     clusters = [
-        cluster
-        for cluster in clusters
-        if not is_table_like_cluster(cluster)
+        cluster for cluster in clusters if not is_table_like_cluster(cluster)
     ]
 
     if not clusters:
@@ -313,194 +260,92 @@ def find_dimension_cluster(
 
     def cluster_score(cluster):
 
-        x0 = min(
-            item["bbox"]["x0"]
-            for item in cluster
-        )
+        x0 = min(item["bbox"]["x0"] for item in cluster)
 
-        y0 = min(
-            item["bbox"]["y0"]
-            for item in cluster
-        )
+        y0 = min(item["bbox"]["y0"] for item in cluster)
 
-        x1 = max(
-            item["bbox"]["x1"]
-            for item in cluster
-        )
+        x1 = max(item["bbox"]["x1"] for item in cluster)
 
-        y1 = max(
-            item["bbox"]["y1"]
-            for item in cluster
-        )
+        y1 = max(item["bbox"]["y1"] for item in cluster)
 
-        width = max(
-            x1 - x0,
-            1
-        )
+        width = max(x1 - x0, 1)
 
-        height = max(
-            y1 - y0,
-            1
-        )
+        height = max(y1 - y0, 1)
 
         area = width * height
 
         # Multiply so score is easier to inspect/debug
-        return (
-            len(cluster) * 1_000_000
-            / area
-        )
+        return len(cluster) * 1_000_000 / area
 
     # -----------------------------------------------------
     # Pick the largest actual drawing cluster
     # -----------------------------------------------------
 
-    best_cluster = max(
-        clusters,
-        key=len
-    )
+    best_cluster = max(clusters, key=len)
 
     # -----------------------------------------------------
     # Create bounding box around selected cluster
     # -----------------------------------------------------
 
-    x0 = min(
-        item["bbox"]["x0"]
-        for item in best_cluster
-    )
+    x0 = min(item["bbox"]["x0"] for item in best_cluster)
 
-    y0 = min(
-        item["bbox"]["y0"]
-        for item in best_cluster
-    )
+    y0 = min(item["bbox"]["y0"] for item in best_cluster)
 
-    x1 = max(
-        item["bbox"]["x1"]
-        for item in best_cluster
-    )
+    x1 = max(item["bbox"]["x1"] for item in best_cluster)
 
-    y1 = max(
-        item["bbox"]["y1"]
-        for item in best_cluster
-    )
+    y1 = max(item["bbox"]["y1"] for item in best_cluster)
 
     return {
         "items": best_cluster,
-
-        "bbox": {
-            "x0": x0,
-            "y0": y0,
-            "x1": x1,
-            "y1": y1
-        },
-
-        "score": cluster_score(
-            best_cluster
-        )
+        "bbox": {"x0": x0, "y0": y0, "x1": x1, "y1": y1},
+        "score": cluster_score(best_cluster),
     }
 
 
-def crop_cutout_region(
-    image,
-    label
-):
+def crop_cutout_region(image, label):
 
-    bbox = label[
-        "bbox"
-    ]
+    bbox = label["bbox"]
 
     x0 = bbox["x0"]
     y0 = bbox["y0"]
     x1 = bbox["x1"]
     y1 = bbox["y1"]
 
-    height, width = (
-        image.shape[:2]
-    )
+    height, width = image.shape[:2]
 
     LEFT = 200
     RIGHT = 800
     TOP = 150
     BOTTOM = 1000
 
-    crop_x0 = max(
-        0,
-        x0 - LEFT
-    )
+    crop_x0 = max(0, x0 - LEFT)
 
-    crop_y0 = max(
-        0,
-        y0 - TOP
-    )
+    crop_y0 = max(0, y0 - TOP)
 
-    crop_x1 = min(
-        width,
-        x1 + RIGHT
-    )
+    crop_x1 = min(width, x1 + RIGHT)
 
-    crop_y1 = min(
-        height,
-        y1 + BOTTOM
-    )
+    crop_y1 = min(height, y1 + BOTTOM)
 
-    crop = image[
-        crop_y0:crop_y1,
-        crop_x0:crop_x1
-    ]
+    crop = image[crop_y0:crop_y1, crop_x0:crop_x1]
 
-    return crop, {
-        "x0": crop_x0,
-        "y0": crop_y0,
-        "x1": crop_x1,
-        "y1": crop_y1
-    }
+    return crop, {"x0": crop_x0, "y0": crop_y0, "x1": crop_x1, "y1": crop_y1}
 
 
-def crop_dimension_cluster(
-    image,
-    cluster_bbox,
-    padding=250
-):
+def crop_dimension_cluster(image, cluster_bbox, padding=250):
 
-    height, width = (
-        image.shape[:2]
-    )
+    height, width = image.shape[:2]
 
-    x0 = max(
-        0,
-        cluster_bbox["x0"]
-        - padding
-    )
+    x0 = max(0, cluster_bbox["x0"] - padding)
 
-    y0 = max(
-        0,
-        cluster_bbox["y0"]
-        - padding
-    )
+    y0 = max(0, cluster_bbox["y0"] - padding)
 
-    x1 = min(
-        width,
-        cluster_bbox["x1"]
-        + padding
-    )
+    x1 = min(width, cluster_bbox["x1"] + padding)
 
-    y1 = min(
-        height,
-        cluster_bbox["y1"]
-        + padding
-    )
+    y1 = min(height, cluster_bbox["y1"] + padding)
 
-    crop = image[
-        y0:y1,
-        x0:x1
-    ]
+    crop = image[y0:y1, x0:x1]
 
-    return crop, {
-        "x0": x0,
-        "y0": y0,
-        "x1": x1,
-        "y1": y1
-    }
+    return crop, {"x0": x0, "y0": y0, "x1": x1, "y1": y1}
 
 
 def find_detail_labels(ocr_items):
@@ -523,27 +368,23 @@ def find_detail_labels(ocr_items):
         # A real detail marker is a short standalone label. Using a
         # substring match here also finds revision sentences such as
         # "Detail A, updated for..." and creates false regions.
-        match = re.fullmatch(
-            r"DETAIL\s*([A-Z])",
-            upper
-        )
+        match = re.fullmatch(r"DETAIL\s*([A-Z])", upper)
 
         if match:
 
-            labels.append({
-                "name": f"DETAIL {match.group(1)}",
-                "bbox": item["bbox"],
-                "source_items": [item],
-            })
+            labels.append(
+                {
+                    "name": f"DETAIL {match.group(1)}",
+                    "bbox": item["bbox"],
+                    "source_items": [item],
+                }
+            )
 
     # Pair "DETAIL" with a nearby one-letter OCR item.
     detail_words = [
         item
         for item in ocr_items
-        if (
-            "bbox" in item
-            and clean_text(item["text"]).upper() == "DETAIL"
-        )
+        if ("bbox" in item and clean_text(item["text"]).upper() == "DETAIL")
     ]
 
     letters = [
@@ -551,10 +392,7 @@ def find_detail_labels(ocr_items):
         for item in ocr_items
         if (
             "bbox" in item
-            and re.fullmatch(
-                r"[A-Z]",
-                clean_text(item["text"]).upper()
-            )
+            and re.fullmatch(r"[A-Z]", clean_text(item["text"]).upper())
         )
     ]
 
@@ -587,38 +425,22 @@ def find_detail_labels(ocr_items):
 
         if best is not None:
 
-            name = (
-                "DETAIL "
-                + clean_text(best["text"]).upper()
-            )
+            name = "DETAIL " + clean_text(best["text"]).upper()
 
             bbox = {
-                "x0": min(
-                    detail_item["bbox"]["x0"],
-                    best["bbox"]["x0"]
-                ),
-                "y0": min(
-                    detail_item["bbox"]["y0"],
-                    best["bbox"]["y0"]
-                ),
-                "x1": max(
-                    detail_item["bbox"]["x1"],
-                    best["bbox"]["x1"]
-                ),
-                "y1": max(
-                    detail_item["bbox"]["y1"],
-                    best["bbox"]["y1"]
-                ),
+                "x0": min(detail_item["bbox"]["x0"], best["bbox"]["x0"]),
+                "y0": min(detail_item["bbox"]["y0"], best["bbox"]["y0"]),
+                "x1": max(detail_item["bbox"]["x1"], best["bbox"]["x1"]),
+                "y1": max(detail_item["bbox"]["y1"], best["bbox"]["y1"]),
             }
 
-            labels.append({
-                "name": name,
-                "bbox": bbox,
-                "source_items": [
-                    detail_item,
-                    best
-                ],
-            })
+            labels.append(
+                {
+                    "name": name,
+                    "bbox": bbox,
+                    "source_items": [detail_item, best],
+                }
+            )
 
     # Deduplicate by name + location.
     deduped = []
@@ -678,18 +500,13 @@ def find_all_cutout_labels(ocr_items):
     return labels
 
 
-def build_drawing_regions(
-    ocr_items,
-    image_shape
-):
+def build_drawing_regions(ocr_items, image_shape):
     """
     Prefer explicit DETAIL A/B/C... labels.
     If none are found, fall back to multiple CUTOUT callouts.
     """
 
-    detail_labels = find_detail_labels(
-        ocr_items
-    )
+    detail_labels = find_detail_labels(ocr_items)
 
     regions = []
 
@@ -701,37 +518,25 @@ def build_drawing_regions(
 
             region_bbox = clamp_bbox(
                 {
-                    "x0": (
-                        bbox["x0"]
-                        - DETAIL_REGION_X_PADDING
-                    ),
-                    "y0": (
-                        bbox["y0"]
-                        - DETAIL_REGION_TOP
-                    ),
-                    "x1": (
-                        bbox["x1"]
-                        + DETAIL_REGION_X_PADDING
-                    ),
-                    "y1": (
-                        bbox["y1"]
-                        + DETAIL_REGION_BOTTOM
-                    ),
+                    "x0": (bbox["x0"] - DETAIL_REGION_X_PADDING),
+                    "y0": (bbox["y0"] - DETAIL_REGION_TOP),
+                    "x1": (bbox["x1"] + DETAIL_REGION_X_PADDING),
+                    "y1": (bbox["y1"] + DETAIL_REGION_BOTTOM),
                 },
-                image_shape
+                image_shape,
             )
 
-            regions.append({
-                "name": label["name"],
-                "bbox": region_bbox,
-                "source": "detail_label",
-            })
+            regions.append(
+                {
+                    "name": label["name"],
+                    "bbox": region_bbox,
+                    "source": "detail_label",
+                }
+            )
 
         return regions
 
-    cutout_labels = find_all_cutout_labels(
-        ocr_items
-    )
+    cutout_labels = find_all_cutout_labels(ocr_items)
 
     if not cutout_labels:
         return []
@@ -745,41 +550,25 @@ def build_drawing_regions(
         boxes.append(
             clamp_bbox(
                 {
-                    "x0": (
-                        bbox["x0"]
-                        - CUTOUT_REGION_X_PADDING
-                    ),
-                    "y0": (
-                        bbox["y0"]
-                        - CUTOUT_REGION_Y_PADDING
-                    ),
-                    "x1": (
-                        bbox["x1"]
-                        + CUTOUT_REGION_X_PADDING
-                    ),
-                    "y1": (
-                        bbox["y1"]
-                        + CUTOUT_REGION_Y_PADDING
-                    ),
+                    "x0": (bbox["x0"] - CUTOUT_REGION_X_PADDING),
+                    "y0": (bbox["y0"] - CUTOUT_REGION_Y_PADDING),
+                    "x1": (bbox["x1"] + CUTOUT_REGION_X_PADDING),
+                    "y1": (bbox["y1"] + CUTOUT_REGION_Y_PADDING),
                 },
-                image_shape
+                image_shape,
             )
         )
 
-    boxes = merge_bboxes(
-        boxes,
-        gap=60
-    )
+    boxes = merge_bboxes(boxes, gap=60)
 
-    for index, bbox in enumerate(
-        boxes,
-        start=1
-    ):
+    for index, bbox in enumerate(boxes, start=1):
 
-        regions.append({
-            "name": f"CUTOUT REGION {index}",
-            "bbox": bbox,
-            "source": "cutout_label",
-        })
+        regions.append(
+            {
+                "name": f"CUTOUT REGION {index}",
+                "bbox": bbox,
+                "source": "cutout_label",
+            }
+        )
 
     return regions

@@ -3,12 +3,20 @@
 import re
 from fractions import Fraction
 
-
 UNIT_TO_MM = {
-    "mm": Fraction(1), "millimeter": Fraction(1), "millimeters": Fraction(1),
-    "in": Fraction(127, 5), "inch": Fraction(127, 5), "inches": Fraction(127, 5),
+    "mm": Fraction(1),
+    "millimeter": Fraction(1),
+    "millimeters": Fraction(1),
+    "in": Fraction(127, 5),
+    "inch": Fraction(127, 5),
+    "inches": Fraction(127, 5),
 }
-CATEGORIES = {"mounting_hole_diameter", "hole_spacing", "cutout_dimension", "part_dimension"}
+CATEGORIES = {
+    "mounting_hole_diameter",
+    "hole_spacing",
+    "cutout_dimension",
+    "part_dimension",
+}
 
 
 def length_mm(measurement):
@@ -16,8 +24,12 @@ def length_mm(measurement):
     if measurement.get("verified") is not True:
         raise ValueError("Measurement or feature association is not verified")
     source = measurement.get("source", {})
-    if (not isinstance(source, dict) or not source.get("pdf")
-            or type(source.get("page")) is not int or source["page"] < 1):
+    if (
+        not isinstance(source, dict)
+        or not source.get("pdf")
+        or type(source.get("page")) is not int
+        or source["page"] < 1
+    ):
         raise ValueError("Measurement must include its source PDF and page")
     unit = str(measurement.get("unit", "")).strip().lower()
     if unit not in UNIT_TO_MM:
@@ -46,6 +58,12 @@ def length_mm(measurement):
 def feature_key(measurement):
     category = measurement.get("category")
     feature = measurement.get("feature")
-    if category not in CATEGORIES or not isinstance(feature, str) or not feature.strip():
-        raise ValueError("A supported category and specific feature name are required")
+    if (
+        category not in CATEGORIES
+        or not isinstance(feature, str)
+        or not feature.strip()
+    ):
+        raise ValueError(
+            "A supported category and specific feature name are required"
+        )
     return category, feature.strip()

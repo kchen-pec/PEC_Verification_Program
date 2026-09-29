@@ -2,7 +2,6 @@
 
 import re
 
-
 PAGE_DPI = 200
 
 MIN_CONFIDENCE = 0.50
@@ -68,50 +67,27 @@ DIMENSION_EXCLUDE_PHRASES = [
 ]
 
 DIMENSION_PATTERNS = [
-
     # Diameter:
     # Ø0.88
     # Ø1-3/16
     # ∅1-3/16
     # Ø29
     re.compile(
-        r'(?:Ø|⌀|∅|Φ|φ|DIA\.?|DIAMETER)\s*'
-        r'(\d*\.\d+|\d+(?:-\d+/\d+)?)',
-        re.IGNORECASE
+        r"(?:Ø|⌀|∅|Φ|φ|DIA\.?|DIAMETER)\s*" r"(\d*\.\d+|\d+(?:-\d+/\d+)?)",
+        re.IGNORECASE,
     ),
-
     # Mixed fraction:
     # 2-1/4
-    re.compile(
-        r'(?<![\w])'
-        r'(\d+-\d+/\d+)'
-        r'(?![\w])'
-    ),
-
+    re.compile(r"(?<![\w])" r"(\d+-\d+/\d+)" r"(?![\w])"),
     # Fraction:
     # 3/16
-    re.compile(
-        r'(?<![\w])'
-        r'(\d+/\d+)'
-        r'(?![\w])'
-    ),
-
+    re.compile(r"(?<![\w])" r"(\d+/\d+)" r"(?![\w])"),
     # Decimal:
     # 1.09
     # .88
     # 48.5
-    re.compile(
-        r'(?<![\w])'
-        r'(\d*\.\d+)'
-        r'(?![\w])'
-    ),
-
+    re.compile(r"(?<![\w])" r"(\d*\.\d+)" r"(?![\w])"),
     # Whole inches:
     # 2"
-    re.compile(
-        r'(?<![\w])'
-        r'(\d+)'
-        r'\s*["″”]'
-        r'(?![\w])'
-    )
+    re.compile(r"(?<![\w])" r"(\d+)" r'\s*["″”]' r"(?![\w])"),
 ]

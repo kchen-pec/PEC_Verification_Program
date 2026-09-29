@@ -81,6 +81,5 @@ from utils.geometry import (
     scale_bbox,
 )
 
-
 if __name__ == "__main__":
     main()

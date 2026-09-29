@@ -12,6 +12,7 @@ from grouping.details import extract_detail_measurements
 
 
 class DxfExtractionTests(unittest.TestCase):
+
     def test_display_number_ignores_dxf_diameter_escape_and_quantities(self):
         self.assertEqual(_first_number(r"\U+22050.44"), 0.44)
         self.assertEqual(_first_number("Ø0.44\n4 HOLES"), 0.44)
@@ -22,11 +23,18 @@ class DxfExtractionTests(unittest.TestCase):
         self.assertEqual(_first_number("0,14"), 0.14)
         self.assertEqual(_first_number("1,234.50"), 1234.5)
 
-    def test_unreadable_dimension_placeholder_uses_unverified_native_value(self):
+    def test_unreadable_dimension_placeholder_uses_unverified_native_value(
+        self,
+    ):
         document = ezdxf.new("R2010", setup=True)
         dimension = document.modelspace().add_diameter_dim(
-            center=(0, 0), mpoint=(0.07, 0), radius=0.07, location=(1, 1),
-            text="<>", dimstyle="Standard")
+            center=(0, 0),
+            mpoint=(0.07, 0),
+            radius=0.07,
+            location=(1, 1),
+            text="<>",
+            dimstyle="Standard",
+        )
         dimension.render()
         with patch("input.dxf._dimension_display_value", return_value="<>"):
             result = _dimension_entity(dimension.dimension, "Model", "inch")
@@ -48,25 +56,50 @@ class DxfExtractionTests(unittest.TestCase):
         block.add_attdef("DEVICE_TAG", (0, 1))
         block.add_attdef("PART_NUMBER", (0, 2))
         model = document.modelspace()
-        reference = model.add_blockref("PUSHBUTTON", (10, 20), dxfattribs={"layer": "DEVICE"})
-        reference.add_auto_attribs({"DEVICE_TAG": "NP10", "PART_NUMBER": "74201E"})
+        reference = model.add_blockref(
+            "PUSHBUTTON", (10, 20), dxfattribs={"layer": "DEVICE"}
+        )
+        reference.add_auto_attribs(
+            {"DEVICE_TAG": "NP10", "PART_NUMBER": "74201E"}
+        )
         model.add_circle((10, 20), radius=0.44, dxfattribs={"layer": "CUTOUT"})
         model.add_line((0, 0), (2, 0), dxfattribs={"layer": "DIMENSION"})
-        model.add_mtext("DETAIL D", dxfattribs={"insert": (5, 5), "char_height": 0.25})
-        model.add_mtext("4-40 UNC - 2B\n2 HOLES", dxfattribs={"insert": (5, 6), "char_height": 0.25})
-        model.add_mtext("Ø0.253\n3 HOLES TYP", dxfattribs={"insert": (5, 7), "char_height": 0.25})
-        model.add_linear_dim(base=(0, 2), p1=(0, 0), p2=(2, 0), dimstyle="EZDXF").render()
-        scaled = model.add_linear_dim(base=(0, 3), p1=(0, 0), p2=(2, 0), dimstyle="EZDXF",
-                                      override={"dimlfac": 0.5})
+        model.add_mtext(
+            "DETAIL D", dxfattribs={"insert": (5, 5), "char_height": 0.25}
+        )
+        model.add_mtext(
+            "4-40 UNC - 2B\n2 HOLES",
+            dxfattribs={"insert": (5, 6), "char_height": 0.25},
+        )
+        model.add_mtext(
+            "Ø0.253\n3 HOLES TYP",
+            dxfattribs={"insert": (5, 7), "char_height": 0.25},
+        )
+        model.add_linear_dim(
+            base=(0, 2), p1=(0, 0), p2=(2, 0), dimstyle="EZDXF"
+        ).render()
+        scaled = model.add_linear_dim(
+            base=(0, 3),
+            p1=(0, 0),
+            p2=(2, 0),
+            dimstyle="EZDXF",
+            override={"dimlfac": 0.5},
+        )
         scaled.dimension.dxf.text = "1.00"
         scaled.render()
         ordinate_x = model.add_ordinate_x_dim(
-            feature_location=(7, 0), offset=(0, 1), origin=(0, 0), dimstyle="EZDXF"
+            feature_location=(7, 0),
+            offset=(0, 1),
+            origin=(0, 0),
+            dimstyle="EZDXF",
         )
         ordinate_x.dimension.dxf.text = "7.00"
         ordinate_x.render()
         ordinate_y = model.add_ordinate_y_dim(
-            feature_location=(0, 3.1875), offset=(1, 0), origin=(0, 0), dimstyle="EZDXF"
+            feature_location=(0, 3.1875),
+            offset=(1, 0),
+            origin=(0, 0),
+            dimstyle="EZDXF",
         )
         ordinate_y.dimension.dxf.text = "3.19"
         ordinate_y.render()
@@ -78,28 +111,46 @@ class DxfExtractionTests(unittest.TestCase):
             result = extract_dxf(self.make_drawing(directory))
         self.assertEqual(result["units"]["name"], "inch")
         self.assertTrue(result["units"]["verified"])
-        model = next(layout for layout in result["layouts"] if layout["name"] == "Model")
+        model = next(
+            layout for layout in result["layouts"] if layout["name"] == "Model"
+        )
         self.assertEqual(model["dimensions"][0]["measurement"], 2.0)
         self.assertEqual(model["dimensions"][1]["measurement"], 1.0)
-        self.assertEqual(model["dimensions"][1]["measurement_scale_factor"], 0.5)
+        self.assertEqual(
+            model["dimensions"][1]["measurement_scale_factor"], 0.5
+        )
         self.assertEqual(model["dimensions"][0]["unit"], "inch")
         self.assertFalse(model["dimensions"][0]["verified"])
         self.assertIsNotNone(model["dimensions"][0]["source"]["handle"])
         candidate = result["component_candidates"][0]
         self.assertEqual(candidate["attributes"]["DEVICE_TAG"], "NP10")
         self.assertEqual(candidate["attributes"]["PART_NUMBER"], "74201E")
-        definition = next(block for block in result["blocks"] if block["name"] == "PUSHBUTTON")
+        definition = next(
+            block for block in result["blocks"] if block["name"] == "PUSHBUTTON"
+        )
         self.assertEqual(definition["geometry"][0]["radius"], 0.44)
         structured = result["measurements"][0]
         self.assertEqual(structured["value"], 2.0)
         self.assertIsNone(structured["category"])
         self.assertFalse(structured["verified"])
         self.assertEqual(structured["source"]["type"], "DXF")
-        ordinates = [item for item in result["dimensions"] if item["category"] == "ordinate"]
-        self.assertEqual([item["ordinate_axis"] for item in ordinates], ["x", "y"])
-        self.assertEqual([item["calculated_value"] for item in ordinates], [7.0, 3.1875])
-        self.assertEqual([item["display_value"] for item in ordinates], ["7.00", "3.19"])
-        self.assertTrue(all(item["display_matches_calculated"] for item in ordinates))
+        ordinates = [
+            item
+            for item in result["dimensions"]
+            if item["category"] == "ordinate"
+        ]
+        self.assertEqual(
+            [item["ordinate_axis"] for item in ordinates], ["x", "y"]
+        )
+        self.assertEqual(
+            [item["calculated_value"] for item in ordinates], [7.0, 3.1875]
+        )
+        self.assertEqual(
+            [item["display_value"] for item in ordinates], ["7.00", "3.19"]
+        )
+        self.assertTrue(
+            all(item["display_matches_calculated"] for item in ordinates)
+        )
         self.assertTrue(all(item["verified"] for item in ordinates))
         self.assertEqual(result["unresolved_dimensions"], [])
         self.assertEqual(result["thread_callouts"][0]["thread"], "4-40 UNC-2B")
@@ -115,19 +166,38 @@ class DxfExtractionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = self.make_drawing(directory)
             initial = extract_dxf(path)
-            model = next(layout for layout in initial["layouts"] if layout["name"] == "Model")
+            model = next(
+                layout
+                for layout in initial["layouts"]
+                if layout["name"] == "Model"
+            )
             dimension_handle = model["dimensions"][0]["source"]["handle"]
-            circle_handle = next(item for item in model["geometry"]
-                                 if item["entity_type"] == "CIRCLE")["source"]["handle"]
+            circle_handle = next(
+                item
+                for item in model["geometry"]
+                if item["entity_type"] == "CIRCLE"
+            )["source"]["handle"]
             mapping = {
                 "schema_version": 1,
                 "measurements": [
-                    {"handle": dimension_handle, "value_from": "measurement",
-                     "category": "hole_spacing", "feature": "hole_1_to_hole_2",
-                     "quantity": 1, "detail": "DETAIL A", "verified": True},
-                    {"handle": circle_handle, "value_from": "diameter",
-                     "category": "mounting_hole_diameter", "feature": "mounting_holes",
-                     "quantity": 3, "detail": "DETAIL A", "verified": True},
+                    {
+                        "handle": dimension_handle,
+                        "value_from": "measurement",
+                        "category": "hole_spacing",
+                        "feature": "hole_1_to_hole_2",
+                        "quantity": 1,
+                        "detail": "DETAIL A",
+                        "verified": True,
+                    },
+                    {
+                        "handle": circle_handle,
+                        "value_from": "diameter",
+                        "category": "mounting_hole_diameter",
+                        "feature": "mounting_holes",
+                        "quantity": 3,
+                        "detail": "DETAIL A",
+                        "verified": True,
+                    },
                 ],
             }
             result = extract_dxf(path, measurement_map=mapping)
@@ -141,20 +211,34 @@ class DxfExtractionTests(unittest.TestCase):
         self.assertEqual(holes["source"]["handle"], circle_handle)
 
     def test_mapping_rejects_unknown_handle_and_unverified_units(self):
-        base = {"schema_version": 1, "measurements": [{
-            "handle": "NOT-THERE", "value_from": "diameter",
-            "category": "mounting_hole_diameter", "feature": "holes",
-            "quantity": 1, "detail": "DETAIL A", "verified": True,
-        }]}
+        base = {
+            "schema_version": 1,
+            "measurements": [
+                {
+                    "handle": "NOT-THERE",
+                    "value_from": "diameter",
+                    "category": "mounting_hole_diameter",
+                    "feature": "holes",
+                    "quantity": 1,
+                    "detail": "DETAIL A",
+                    "verified": True,
+                }
+            ],
+        }
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(ValueError, "missing or ambiguous"):
                 extract_dxf(self.make_drawing(directory), measurement_map=base)
         with tempfile.TemporaryDirectory() as directory:
             path = self.make_drawing(directory, units=0)
             initial = extract_dxf(path)
-            handle = next(layout for layout in initial["layouts"] if layout["name"] == "Model")[
-                "dimensions"][0]["source"]["handle"]
-            base["measurements"][0].update(handle=handle, value_from="measurement")
+            handle = next(
+                layout
+                for layout in initial["layouts"]
+                if layout["name"] == "Model"
+            )["dimensions"][0]["source"]["handle"]
+            base["measurements"][0].update(
+                handle=handle, value_from="measurement"
+            )
             with self.assertRaisesRegex(ValueError, "units are set"):
                 extract_dxf(path, measurement_map=base)
 
@@ -162,54 +246,98 @@ class DxfExtractionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             result = extract_dxf(self.make_drawing(directory, units=0))
         self.assertFalse(result["units"]["verified"])
-        self.assertIsNone(next(layout for layout in result["layouts"]
-                               if layout["name"] == "Model")["dimensions"][0]["unit"])
+        self.assertIsNone(
+            next(
+                layout
+                for layout in result["layouts"]
+                if layout["name"] == "Model"
+            )["dimensions"][0]["unit"]
+        )
         self.assertTrue(any("unitless" in issue for issue in result["issues"]))
 
     def test_focused_output_contains_only_detail_views(self):
         with tempfile.TemporaryDirectory() as directory:
-            focused = extract_detail_measurements(extract_dxf(self.make_drawing(directory)))
+            focused = extract_detail_measurements(
+                extract_dxf(self.make_drawing(directory))
+            )
         self.assertEqual(list(focused["details"]), ["DETAIL D"])
         self.assertEqual(focused["purpose"], "panel_detail_measurements")
         self.assertNotIn("layouts", focused)
         detail = focused["details"]["DETAIL D"]
         self.assertIn("extraction_region", detail)
         self.assertIn("screenshot_region", detail)
-        self.assertNotEqual(detail["screenshot_region"], detail["extraction_region"])
+        self.assertNotEqual(
+            detail["screenshot_region"], detail["extraction_region"]
+        )
         screenshot = detail["screenshot_region"]
         self.assertLess(screenshot["x0"], screenshot["x1"])
         self.assertLess(screenshot["y0"], screenshot["y1"])
         self.assertLessEqual(screenshot["y0"], detail["label_point"]["y"])
         measurements = focused["details"]["DETAIL D"]["measurements"]
-        self.assertTrue(all("feature" in item and item["feature"] is None for item in measurements))
+        self.assertTrue(
+            all(
+                "feature" in item and item["feature"] is None
+                for item in measurements
+            )
+        )
 
     def test_focused_output_preserves_repeated_measurements(self):
         cad_result = {
             "source": {"cad_file": "panel.dxf", "format": "DXF"},
             "units": {"name": "inch", "verified": True},
-            "drawing_views": [{"name": "DETAIL A", "kind": "detail", "bbox": {},
-                               "layout": "Model", "label_point": {"x": 0, "y": 0},
-                               "source": {"handle": "TITLE"}}],
-            "layouts": [{"name": "Model", "geometry": [], "texts": [
-                {"source": {"handle": "TITLE"}, "visual_bbox": {"x0": 0, "y0": 0, "x1": 2, "y1": 1}}]}],
-            "dimensions": [{
-                "category": "linear", "display_numeric_value": 0.47,
-                "display_value": "0.47", "calculated_value": 0.4724,
-                "display_matches_calculated": True, "unit": "inch", "verified": True,
-                "view": "DETAIL A", "source": {"handle": handle},
-            } for handle in ("A1", "A2")],
-            "unresolved_dimensions": [], "hole_callouts": [], "thread_callouts": [],
+            "drawing_views": [
+                {
+                    "name": "DETAIL A",
+                    "kind": "detail",
+                    "bbox": {},
+                    "layout": "Model",
+                    "label_point": {"x": 0, "y": 0},
+                    "source": {"handle": "TITLE"},
+                }
+            ],
+            "layouts": [
+                {
+                    "name": "Model",
+                    "geometry": [],
+                    "texts": [
+                        {
+                            "source": {"handle": "TITLE"},
+                            "visual_bbox": {"x0": 0, "y0": 0, "x1": 2, "y1": 1},
+                        }
+                    ],
+                }
+            ],
+            "dimensions": [
+                {
+                    "category": "linear",
+                    "display_numeric_value": 0.47,
+                    "display_value": "0.47",
+                    "calculated_value": 0.4724,
+                    "display_matches_calculated": True,
+                    "unit": "inch",
+                    "verified": True,
+                    "view": "DETAIL A",
+                    "source": {"handle": handle},
+                }
+                for handle in ("A1", "A2")
+            ],
+            "unresolved_dimensions": [],
+            "hole_callouts": [],
+            "thread_callouts": [],
         }
         focused = extract_detail_measurements(cad_result)
         measurements = focused["details"]["DETAIL A"]["measurements"]
         self.assertEqual([item["value"] for item in measurements], [0.47, 0.47])
-        self.assertEqual([item["source"]["handle"] for item in measurements], ["A1", "A2"])
+        self.assertEqual(
+            [item["source"]["handle"] for item in measurements], ["A1", "A2"]
+        )
 
     def test_rejects_dwg_and_other_files(self):
         with self.assertRaisesRegex(ValueError, "convert it to DXF"):
             extract_dxf("drawing.dwg")
         with self.assertRaisesRegex(ValueError, "requires a .dxf"):
             extract_dxf("drawing.pdf")
+
 
 if __name__ == "__main__":
     unittest.main()

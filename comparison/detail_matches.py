@@ -22,14 +22,24 @@ def combine_detail_matches(results, detail_name):
                 if identity in seen:
                     continue
                 seen.add(identity)
-                combined[section].append({
-                    **deepcopy(row),
-                    'part_number': result['part']['part_number'],
-                    'part_file': result['path'],
-                    'association_status': detail.get('association_status', 'UNCONFIRMED'),
-                })
+                combined[section].append(
+                    {
+                        **deepcopy(row),
+                        'part_number': result['part']['part_number'],
+                        'part_file': result['path'],
+                        'association_status': detail.get(
+                            'association_status', 'UNCONFIRMED'
+                        ),
+                    }
+                )
     for rows in combined.values():
-        rows.sort(key=lambda row: (str(row['key']), row['part_number'], row['part_file']))
+        rows.sort(
+            key=lambda row: (
+                str(row['key']),
+                row['part_number'],
+                row['part_file'],
+            )
+        )
     return combined
 
 
@@ -47,7 +57,9 @@ def combine_detail_missing(results, detail_name):
     for result in results:
         if result.get('error'):
             continue
-        detail = result.get('comparison', {}).get('results', {}).get(detail_name)
+        detail = (
+            result.get('comparison', {}).get('results', {}).get(detail_name)
+        )
         if detail is None:
             continue
         for section in combined:
@@ -59,12 +71,24 @@ def combine_detail_missing(results, detail_name):
                     keys.add(key)
                     examples[section].setdefault(key, deepcopy(row))
             for key in keys:
-                matched = sum(row['count'] for row in detail.get('matched', {}).get(section, [])
-                              if tuple(row['key']) == key)
-                missing = sum(row['count'] for row in detail.get('missing_from_part', {}).get(section, [])
-                              if tuple(row['key']) == key)
-                totals[section][key] = max(totals[section].get(key, 0), matched + missing)
-                best_matches[section][key] = max(best_matches[section].get(key, 0), matched)
+                matched = sum(
+                    row['count']
+                    for row in detail.get('matched', {}).get(section, [])
+                    if tuple(row['key']) == key
+                )
+                missing = sum(
+                    row['count']
+                    for row in detail.get('missing_from_part', {}).get(
+                        section, []
+                    )
+                    if tuple(row['key']) == key
+                )
+                totals[section][key] = max(
+                    totals[section].get(key, 0), matched + missing
+                )
+                best_matches[section][key] = max(
+                    best_matches[section].get(key, 0), matched
+                )
     for section in combined:
         for key, required in totals[section].items():
             missing = max(0, required - best_matches[section].get(key, 0))
@@ -77,7 +101,9 @@ def combine_detail_missing(results, detail_name):
     return combined
 
 
-def combine_assigned_detail_missing(panel, detail_name, assignments, assignment_report):
+def combine_assigned_detail_missing(
+    panel, detail_name, assignments, assignment_report
+):
     """Show requirements missing from their assigned part, without pooling parts.
 
     Requirements with no owner remain visible as unresolved missing values. Items
@@ -91,7 +117,9 @@ def combine_assigned_detail_missing(panel, detail_name, assignments, assignment_
         return combined
 
     owner_reports = assignment_report.get('parts', {})
-    used = {owner: {'measurements': {}, 'threads': {}} for owner in owner_reports}
+    used = {
+        owner: {'measurements': {}, 'threads': {}} for owner in owner_reports
+    }
     for requirement_id, (section, item) in requirements(detail).items():
         if section not in {'measurements', 'thread_callouts'}:
             continue
@@ -103,7 +131,11 @@ def combine_assigned_detail_missing(panel, detail_name, assignments, assignment_
             if bucket == 'measurements':
                 key = measurement_key(item)
                 count = _quantity(item.get('quantity', 1))
-                display_key = [item['category'], item['value'], item.get('unit')]
+                display_key = [
+                    item['category'],
+                    item['value'],
+                    item.get('unit'),
+                ]
             else:
                 key = thread_key(item)
                 count = 1
@@ -116,20 +148,33 @@ def combine_assigned_detail_missing(panel, detail_name, assignments, assignment_
         matched_row = None
         if bucket == 'measurements':
             for report in owner_reports.values():
-                rows = (report.get('matched', {}).get(bucket, [])
-                        + report.get('missing_from_part', {}).get(bucket, []))
-                matched_row = next((row for row in rows
-                                    if row.get('display_key') == display_key), None)
+                rows = report.get('matched', {}).get(bucket, []) + report.get(
+                    'missing_from_part', {}
+                ).get(bucket, [])
+                matched_row = next(
+                    (
+                        row
+                        for row in rows
+                        if row.get('display_key') == display_key
+                    ),
+                    None,
+                )
                 if matched_row:
                     key = tuple(matched_row['key'])
                     break
 
         available = 0
         if owner in owner_reports:
-            available = sum(row.get('count', 0)
-                            for row in owner_reports[owner].get('matched', {}).get(bucket, [])
-                            if tuple(row.get('key', ())) == key)
-        already_used = used.setdefault(owner, {'measurements': {}, 'threads': {}})[bucket].get(key, 0)
+            available = sum(
+                row.get('count', 0)
+                for row in owner_reports[owner]
+                .get('matched', {})
+                .get(bucket, [])
+                if tuple(row.get('key', ())) == key
+            )
+        already_used = used.setdefault(
+            owner, {'measurements': {}, 'threads': {}}
+        )[bucket].get(key, 0)
         matched = min(count, max(0, available - already_used))
         used[owner][bucket][key] = already_used + matched
         missing = count - matched

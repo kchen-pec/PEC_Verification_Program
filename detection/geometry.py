@@ -55,10 +55,7 @@ def _dedupe_lines(lines, tolerance=8):
     return unique
 
 
-def detect_cv_geometry(
-    page_image,
-    region_bbox
-):
+def detect_cv_geometry(page_image, region_bbox):
     """
     Detect generic engineering geometry inside one candidate region.
 
@@ -69,15 +66,9 @@ def detect_cv_geometry(
       - circular contours / possible holes
     """
 
-    bbox = clamp_bbox(
-        region_bbox,
-        page_image.shape
-    )
+    bbox = clamp_bbox(region_bbox, page_image.shape)
 
-    crop = page_image[
-        bbox["y0"]:bbox["y1"],
-        bbox["x0"]:bbox["x1"]
-    ]
+    crop = page_image[bbox["y0"] : bbox["y1"], bbox["x0"] : bbox["x1"]]
 
     if crop.size == 0:
         return {
@@ -86,20 +77,13 @@ def detect_cv_geometry(
             "circles": [],
         }
 
-    gray = cv2.cvtColor(
-        crop,
-        cv2.COLOR_BGR2GRAY
-    )
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
 
     # -----------------------------------------------------
     # Straight lines
     # -----------------------------------------------------
 
-    edges = cv2.Canny(
-        gray,
-        CV_CANNY_LOW,
-        CV_CANNY_HIGH
-    )
+    edges = cv2.Canny(gray, CV_CANNY_LOW, CV_CANNY_HIGH)
 
     hough = cv2.HoughLinesP(
         edges,
@@ -107,55 +91,36 @@ def detect_cv_geometry(
         np.pi / 180,
         threshold=45,
         minLineLength=CV_MIN_LINE_LENGTH,
-        maxLineGap=CV_MAX_LINE_GAP
+        maxLineGap=CV_MAX_LINE_GAP,
     )
 
     lines = []
 
     if hough is not None:
 
-        for raw in hough[
-            :CV_MAX_LINES_PER_REGION
-        ]:
+        for raw in hough[:CV_MAX_LINES_PER_REGION]:
 
-            coordinates = np.asarray(
-                raw
-            ).reshape(-1)
+            coordinates = np.asarray(raw).reshape(-1)
 
             if coordinates.size != 4:
                 continue
 
-            x1, y1, x2, y2 = map(
-                int,
-                coordinates
+            x1, y1, x2, y2 = map(int, coordinates)
+
+            length = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
+
+            angle = np.degrees(np.arctan2(y2 - y1, x2 - x1))
+
+            lines.append(
+                {
+                    "x1": x1 + bbox["x0"],
+                    "y1": y1 + bbox["y0"],
+                    "x2": x2 + bbox["x0"],
+                    "y2": y2 + bbox["y0"],
+                    "length_px": round(float(length), 2),
+                    "angle_deg": round(float(angle), 2),
+                }
             )
-
-            length = (
-                (x2 - x1) ** 2
-                + (y2 - y1) ** 2
-            ) ** 0.5
-
-            angle = np.degrees(
-                np.arctan2(
-                    y2 - y1,
-                    x2 - x1
-                )
-            )
-
-            lines.append({
-                "x1": x1 + bbox["x0"],
-                "y1": y1 + bbox["y0"],
-                "x2": x2 + bbox["x0"],
-                "y2": y2 + bbox["y0"],
-                "length_px": round(
-                    float(length),
-                    2
-                ),
-                "angle_deg": round(
-                    float(angle),
-                    2
-                ),
-            })
 
     lines = _dedupe_lines(lines)
 
@@ -164,17 +129,11 @@ def detect_cv_geometry(
     # -----------------------------------------------------
 
     _, binary = cv2.threshold(
-        gray,
-        0,
-        255,
-        cv2.THRESH_BINARY_INV
-        + cv2.THRESH_OTSU
+        gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU
     )
 
     contours, _ = cv2.findContours(
-        binary,
-        cv2.RETR_LIST,
-        cv2.CHAIN_APPROX_SIMPLE
+        binary, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
     )
 
     rectangles = []
@@ -182,118 +141,70 @@ def detect_cv_geometry(
 
     for contour in contours:
 
-        area = cv2.contourArea(
-            contour
-        )
+        area = cv2.contourArea(contour)
 
         if area < CV_MIN_CONTOUR_AREA:
             continue
 
-        perimeter = cv2.arcLength(
-            contour,
-            True
-        )
+        perimeter = cv2.arcLength(contour, True)
 
         if perimeter <= 0:
             continue
 
-        approx = cv2.approxPolyDP(
-            contour,
-            0.02 * perimeter,
-            True
-        )
+        approx = cv2.approxPolyDP(contour, 0.02 * perimeter, True)
 
-        x, y, w, h = cv2.boundingRect(
-            contour
-        )
+        x, y, w, h = cv2.boundingRect(contour)
 
         # Ignore giant region-border-like shapes.
-        if (
-            w >= crop.shape[1] * 0.95
-            and
-            h >= crop.shape[0] * 0.95
-        ):
+        if w >= crop.shape[1] * 0.95 and h >= crop.shape[0] * 0.95:
             continue
 
         if (
             len(approx) == 4
             and w >= 12
             and h >= 12
-            and len(rectangles)
-            < CV_MAX_RECTANGLES_PER_REGION
+            and len(rectangles) < CV_MAX_RECTANGLES_PER_REGION
         ):
 
-            rectangles.append({
-                "bbox": {
-                    "x0": x + bbox["x0"],
-                    "y0": y + bbox["y0"],
-                    "x1": x + w + bbox["x0"],
-                    "y1": y + h + bbox["y0"],
-                },
-                "width_px": int(w),
-                "height_px": int(h),
-                "area_px": round(
-                    float(area),
-                    2
-                ),
-            })
+            rectangles.append(
+                {
+                    "bbox": {
+                        "x0": x + bbox["x0"],
+                        "y0": y + bbox["y0"],
+                        "x1": x + w + bbox["x0"],
+                        "y1": y + h + bbox["y0"],
+                    },
+                    "width_px": int(w),
+                    "height_px": int(h),
+                    "area_px": round(float(area), 2),
+                }
+            )
 
-        circularity = (
-            4
-            * np.pi
-            * area
-            / (perimeter ** 2)
-        )
+        circularity = 4 * np.pi * area / (perimeter**2)
 
-        aspect = (
-            w / h
-            if h > 0
-            else 0
-        )
+        aspect = w / h if h > 0 else 0
 
         if (
             0.72 <= circularity <= 1.15
             and 0.75 <= aspect <= 1.25
             and w >= 8
             and h >= 8
-            and len(circles)
-            < CV_MAX_CIRCLES_PER_REGION
+            and len(circles) < CV_MAX_CIRCLES_PER_REGION
         ):
 
-            (cx, cy), radius = (
-                cv2.minEnclosingCircle(
-                    contour
-                )
-            )
+            (cx, cy), radius = cv2.minEnclosingCircle(contour)
 
-            circles.append({
-                "center": {
-                    "x": round(
-                        float(
-                            cx + bbox["x0"]
-                        ),
-                        2
-                    ),
-                    "y": round(
-                        float(
-                            cy + bbox["y0"]
-                        ),
-                        2
-                    ),
-                },
-                "radius_px": round(
-                    float(radius),
-                    2
-                ),
-                "diameter_px": round(
-                    float(radius * 2),
-                    2
-                ),
-                "circularity": round(
-                    float(circularity),
-                    3
-                ),
-            })
+            circles.append(
+                {
+                    "center": {
+                        "x": round(float(cx + bbox["x0"]), 2),
+                        "y": round(float(cy + bbox["y0"]), 2),
+                    },
+                    "radius_px": round(float(radius), 2),
+                    "diameter_px": round(float(radius * 2), 2),
+                    "circularity": round(float(circularity), 3),
+                }
+            )
 
     return {
         "lines": lines,
@@ -320,14 +231,18 @@ def geometry_bbox_from_detection(geometry):
     for circle in geometry["circles"]:
         center = circle["center"]
         radius = circle["radius_px"]
-        xs.extend([
-            center["x"] - radius,
-            center["x"] + radius,
-        ])
-        ys.extend([
-            center["y"] - radius,
-            center["y"] + radius,
-        ])
+        xs.extend(
+            [
+                center["x"] - radius,
+                center["x"] + radius,
+            ]
+        )
+        ys.extend(
+            [
+                center["y"] - radius,
+                center["y"] + radius,
+            ]
+        )
 
     if not xs or not ys:
         return None

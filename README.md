@@ -79,6 +79,17 @@ Select a detail or part, then click **Manual Correction**. Choose a panel or par
 
 Corrections and assignments update the current comparison. They are recorded in the saved JSON report; the original DXF, PDF, and reviewed JSON files are not rewritten. Corrections remain available during the current session while their source files are unchanged.
 
+## Python code style
+
+Python source and tests use Google-style formatting through Pyink. Install the
+formatter and check or apply formatting with:
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements-style.txt
+.\venv\Scripts\python.exe -m pyink --check .
+.\venv\Scripts\python.exe -m pyink .
+```
+
 ## Command-line workflows
 
 The command-line tools are separate from the desktop comparison. They are useful for inspecting extraction results or preparing reviewed inputs. Examples below use the project's virtual environment; choose new output paths for each run because existing extraction outputs are not overwritten.

@@ -3,46 +3,84 @@
 from copy import deepcopy
 import re
 
-
-SECTIONS = ('measurements', 'thread_callouts', 'hole_callouts', 'unresolved_dimensions',
-            'invalid_measurements', 'unverified_measurements')
+SECTIONS = (
+    'measurements',
+    'thread_callouts',
+    'hole_callouts',
+    'unresolved_dimensions',
+    'invalid_measurements',
+    'unverified_measurements',
+)
 
 
 def cutout_requirement(item):
-    return bool(re.search(
-        r'\bcutout\b', str(item.get('feature', '')) + ' ' + str(item.get('display_value', '')), re.I))
+    return bool(
+        re.search(
+            r'\bcutout\b',
+            str(item.get('feature', ''))
+            + ' '
+            + str(item.get('display_value', '')),
+            re.I,
+        )
+    )
 
 
 def core_requirement(item, *, cutout_only=False):
-    return cutout_requirement(item) or (item.get('category') == 'diameter'
-                                       and (not cutout_only or item.get('_part_requirement')))
+    return cutout_requirement(item) or (
+        item.get('category') == 'diameter'
+        and (not cutout_only or item.get('_part_requirement'))
+    )
 
 
 def spacing_feature(item):
-    label = re.sub(r'[^a-z0-9]+', ' ', str(item.get('feature') or '').lower()).strip()
-    return label if re.search(r'\b(?:spacing|pitch|centers|centres)\b', label) else None
+    label = re.sub(
+        r'[^a-z0-9]+', ' ', str(item.get('feature') or '').lower()
+    ).strip()
+    return (
+        label
+        if re.search(r'\b(?:spacing|pitch|centers|centres)\b', label)
+        else None
+    )
 
 
 def scope_compatibility(detail, part):
     """Require cutouts/diameters and only spacing with corresponding feature labels."""
     detail, part = deepcopy(detail), deepcopy(part)
-    cutout_only = any(cutout_requirement(item) for item in detail.get('measurements', []))
-    available = {spacing_feature(item) for item in part.get('measurements', [])
-                 + part.get('unresolved_dimensions', [])} - {None}
+    cutout_only = any(
+        cutout_requirement(item) for item in detail.get('measurements', [])
+    )
+    available = {
+        spacing_feature(item)
+        for item in part.get('measurements', [])
+        + part.get('unresolved_dimensions', [])
+    } - {None}
     layout = []
     for section in SECTIONS:
         kept = []
         for index, item in enumerate(detail.get(section, [])):
             feature = spacing_feature(item)
-            if core_requirement(item, cutout_only=cutout_only) or (feature and feature in available):
-                if feature and not core_requirement(item, cutout_only=cutout_only):
+            if core_requirement(item, cutout_only=cutout_only) or (
+                feature and feature in available
+            ):
+                if feature and not core_requirement(
+                    item, cutout_only=cutout_only
+                ):
                     item['_comparison_feature'] = feature
                 kept.append(item)
             elif section != 'unverified_measurements':
-                layout.append(dict(item, context_reason=('Additional diameter outside the labeled cutout; assign it to a part to compare it'
-                                                        if cutout_only and item.get('category') == 'diameter' else 'Panel layout dimension'),
-                                   section=section, requirement_id=
-                                   f"{section}:{item.get('source', {}).get('handle') or 'unlocated:' + str(index)}"))
+                layout.append(
+                    dict(
+                        item,
+                        context_reason=(
+                            'Additional diameter outside the labeled cutout; assign it to a part to compare it'
+                            if cutout_only
+                            and item.get('category') == 'diameter'
+                            else 'Panel layout dimension'
+                        ),
+                        section=section,
+                        requirement_id=f"{section}:{item.get('source', {}).get('handle') or 'unlocated:' + str(index)}",
+                    )
+                )
         detail[section] = kept
     for section in ('measurements', 'unresolved_dimensions'):
         for item in part.get(section, []):
@@ -57,8 +95,16 @@ def panel_layout(detail, parts, assignments=None):
     assignments = assignments or {}
     by_id = parts if isinstance(parts, dict) else {}
     sources = list(parts.values()) if by_id else parts
-    references = {'measurements': [item for part in sources for item in part.get('measurements', [])],
-                  'unresolved_dimensions': [item for part in sources for item in part.get('unresolved_dimensions', [])]}
+    references = {
+        'measurements': [
+            item for part in sources for item in part.get('measurements', [])
+        ],
+        'unresolved_dimensions': [
+            item
+            for part in sources
+            for item in part.get('unresolved_dimensions', [])
+        ],
+    }
     _, _, automatic = scope_compatibility(detail, references)
     items = {item['requirement_id']: item for item in automatic}
     for section in SECTIONS:
@@ -67,13 +113,26 @@ def panel_layout(detail, parts, assignments=None):
         for index, item in enumerate(detail.get(section, [])):
             key = f"{section}:{item.get('source', {}).get('handle') or 'unlocated:' + str(index)}"
             if assignments.get(key) == 'assembly':
-                items[key] = dict(deepcopy(item), section=section, requirement_id=key)
+                items[key] = dict(
+                    deepcopy(item), section=section, requirement_id=key
+                )
             elif assignments.get(key) in by_id:
                 owner = by_id[assignments[key]]
-                _, _, scoped_layout = scope_compatibility({'measurements': [item]}, owner)
+                _, _, scoped_layout = scope_compatibility(
+                    {'measurements': [item]}, owner
+                )
                 if scoped_layout:
-                    items[key] = dict(deepcopy(item), section=section, requirement_id=key)
+                    items[key] = dict(
+                        deepcopy(item), section=section, requirement_id=key
+                    )
                 else:
                     items.pop(key, None)
-    return {'status': 'REVIEW' if items else 'NOT_APPLICABLE', 'requirements': list(items.values()),
-            'notes': ['Panel spacing is separate unless the reference supplies the same spacing feature label.'] if items else []}
+    return {
+        'status': 'REVIEW' if items else 'NOT_APPLICABLE',
+        'requirements': list(items.values()),
+        'notes': [
+            'Panel spacing is separate unless the reference supplies the same spacing feature label.'
+        ]
+        if items
+        else [],
+    }

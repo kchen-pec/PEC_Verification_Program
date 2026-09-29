@@ -7,28 +7,55 @@ from comparison.report import build_report
 
 
 def measurement(value="1", unit="inch", feature="hole_1"):
-    return {"category": "mounting_hole_diameter", "feature": feature,
-            "value": value, "unit": unit, "verified": True,
-            "source": {"pdf": "fixture.pdf", "page": 1}}
+    return {
+        "category": "mounting_hole_diameter",
+        "feature": feature,
+        "value": value,
+        "unit": unit,
+        "verified": True,
+        "source": {"pdf": "fixture.pdf", "page": 1},
+    }
 
 
 def project():
     return {
-        "schema_version": 1, "bom_coverage_confirmed": True,
-        "bom": [{"item_number": "1", "part_number": "PART-A", "quantity": 1,
-                 "in_scope": True, "verified": True}],
-        "parts": [{"part_number": "PART-A", "coverage_confirmed": True,
-                   "measurements": [measurement()]}],
-        "components": [{"instance_id": "panel-1/A", "item_number": "1", "mapping_verified": True,
-                        "measurements": [measurement("25.4", "mm")]}],
+        "schema_version": 1,
+        "bom_coverage_confirmed": True,
+        "bom": [
+            {
+                "item_number": "1",
+                "part_number": "PART-A",
+                "quantity": 1,
+                "in_scope": True,
+                "verified": True,
+            }
+        ],
+        "parts": [
+            {
+                "part_number": "PART-A",
+                "coverage_confirmed": True,
+                "measurements": [measurement()],
+            }
+        ],
+        "components": [
+            {
+                "instance_id": "panel-1/A",
+                "item_number": "1",
+                "mapping_verified": True,
+                "measurements": [measurement("25.4", "mm")],
+            }
+        ],
     }
 
 
 class ComparisonTests(unittest.TestCase):
+
     def test_equivalent_units_pass(self):
         report = build_report(project())
         self.assertEqual(report["status"], "PASS")
-        self.assertEqual(report["components"][0]["checks"][0]["difference_mm"], "0")
+        self.assertEqual(
+            report["components"][0]["checks"][0]["difference_mm"], "0"
+        )
 
     def test_mixed_fraction_exact(self):
         data = project()
@@ -48,7 +75,16 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(build_report(data)["status"], "FAIL")
 
     def test_missing_unknown_unverified_or_ambiguous_is_review(self):
-        for change in ("missing", "unknown_unit", "unverified", "duplicate", "feature", "float", "zero_denominator", "source"):
+        for change in (
+            "missing",
+            "unknown_unit",
+            "unverified",
+            "duplicate",
+            "feature",
+            "float",
+            "zero_denominator",
+            "source",
+        ):
             with self.subTest(change=change):
                 data = project()
                 measures = data["components"][0]["measurements"]
@@ -87,10 +123,20 @@ class ComparisonTests(unittest.TestCase):
         data["components"][0]["measurements"][0]["value"] = "26"
         report = build_report(data)
         self.assertEqual(report["status"], "FAIL")
-        self.assertIn("REVIEW", [c["status"] for c in report["components"][0]["checks"]])
+        self.assertIn(
+            "REVIEW", [c["status"] for c in report["components"][0]["checks"]]
+        )
 
     def test_missing_bom_instances_and_coverage_prevent_pass(self):
-        for change in ("bom", "reference", "quantity", "coverage", "mapping", "duplicate_instance", "duplicate_part"):
+        for change in (
+            "bom",
+            "reference",
+            "quantity",
+            "coverage",
+            "mapping",
+            "duplicate_instance",
+            "duplicate_part",
+        ):
             with self.subTest(change=change):
                 data = project()
                 if change == "bom":
@@ -104,13 +150,21 @@ class ComparisonTests(unittest.TestCase):
                 elif change == "mapping":
                     data["components"][0]["mapping_verified"] = False
                 elif change == "duplicate_instance":
-                    data["components"].append(copy.deepcopy(data["components"][0]))
+                    data["components"].append(
+                        copy.deepcopy(data["components"][0])
+                    )
                 else:
                     data["parts"].append(copy.deepcopy(data["parts"][0]))
                 self.assertEqual(build_report(data)["status"], "REVIEW")
 
     def test_empty_project_never_passes(self):
-        data = dict(schema_version=1, bom=[], parts=[], components=[], bom_coverage_confirmed=True)
+        data = dict(
+            schema_version=1,
+            bom=[],
+            parts=[],
+            components=[],
+            bom_coverage_confirmed=True,
+        )
         self.assertEqual(build_report(data)["status"], "REVIEW")
 
 

@@ -17,8 +17,11 @@ def panel_mark(record):
 
 
 def bom_key(record):
-    return (identifier(record.get("bom_scope")) or "panel",
-            panel_mark(record), identifier(record.get("item_number")))
+    return (
+        identifier(record.get("bom_scope")) or "panel",
+        panel_mark(record),
+        identifier(record.get("item_number")),
+    )
 
 
 def scoped_bom_index(records):
@@ -37,7 +40,9 @@ def part_index(records):
         aliases = record.get("aliases", [])
         if not isinstance(aliases, list):
             raise ValueError("Part aliases must be a list")
-        for key in {identifier(v) for v in [record.get("part_number"), *aliases]} - {""}:
+        for key in {
+            identifier(v) for v in [record.get("part_number"), *aliases]
+        } - {""}:
             index[key].append(record)
     return index
 

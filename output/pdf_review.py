@@ -1,4 +1,5 @@
 """Local, paginated evidence viewer and explicit review import."""
+
 import copy
 import html
 import json
@@ -12,22 +13,41 @@ from parsing.pdf_dimensions import declared_units
 def review_changes(candidate, decision, page=None):
     """Describe edits without treating edited values as original OCR evidence."""
     fields = ('value', 'unit', 'category', 'quantity', 'thread')
-    changes = {key: {'extracted': candidate.get(key), 'reviewed': decision[key]}
-               for key in fields if key in decision and decision[key] != candidate.get(key)}
+    changes = {
+        key: {'extracted': candidate.get(key), 'reviewed': decision[key]}
+        for key in fields
+        if key in decision and decision[key] != candidate.get(key)
+    }
     conflicts = []
     if 'value' in changes and candidate.get('value') is not None:
-        conflicts.append('Reviewed number differs from the number at the source annotation')
+        conflicts.append(
+            'Reviewed number differs from the number at the source annotation'
+        )
     if 'category' in changes:
-        conflicts.append(f"Reviewed measurement type differs from the extracted type ({candidate.get('category')})")
+        conflicts.append(
+            f"Reviewed measurement type differs from the extracted type ({candidate.get('category')})"
+        )
     if 'quantity' in changes:
-        conflicts.append(f"Reviewed quantity differs from the extracted quantity ({candidate.get('quantity', 1)})")
+        conflicts.append(
+            f"Reviewed quantity differs from the extracted quantity ({candidate.get('quantity', 1)})"
+        )
     unit = candidate.get('unit')
     if unit is None and page:
-        unit = page.get('declared_unit') or declared_units('\n'.join(i['text'] for i in page.get('text', [])))
+        unit = page.get('declared_unit') or declared_units(
+            '\n'.join(i['text'] for i in page.get('text', []))
+        )
     if unit and decision.get('unit', unit) != unit:
-        conflicts.append(f'Reviewed unit differs from the extracted/source unit ({unit})')
-    if (candidate.get('unit') is None and 'unit' in changes and 'category' in changes):
-        conflicts.append('Both unit and measurement type were supplied; confirm they describe this source feature')
+        conflicts.append(
+            f'Reviewed unit differs from the extracted/source unit ({unit})'
+        )
+    if (
+        candidate.get('unit') is None
+        and 'unit' in changes
+        and 'category' in changes
+    ):
+        conflicts.append(
+            'Both unit and measurement type were supplied; confirm they describe this source feature'
+        )
     return changes, conflicts
 
 
@@ -36,7 +56,10 @@ def apply_pdf_review(result, review):
         raise ValueError('Review does not match the source PDF fingerprint')
     if review.get('selected_pages') != result.get('selected_pages'):
         raise ValueError('Review page selection does not match extraction')
-    if not result.get('extraction_id') or review.get('extraction_id') != result['extraction_id']:
+    if (
+        not result.get('extraction_id')
+        or review.get('extraction_id') != result['extraction_id']
+    ):
         raise ValueError('Review belongs to a different extraction run')
     decisions = review.get('decisions', {})
     candidates = {c['id']: c for c in result['unresolved_dimensions']}
@@ -65,108 +88,219 @@ def apply_pdf_review(result, review):
         item = copy.deepcopy(candidate)
         quantity = decision.get('quantity', item.get('quantity', 1))
         if type(quantity) is not int or quantity < 1:
-            raise ValueError(f'Positive integer quantity required for {identifier}')
+            raise ValueError(
+                f'Positive integer quantity required for {identifier}'
+            )
         item['quantity'] = quantity
         if item['category'] == 'thread' and 'thread' in decision:
             from parsing.pdf_dimensions import parse_annotation
+
             parsed = parse_annotation(decision['thread'])
             if not parsed or parsed['category'] != 'thread':
-                raise ValueError(f'Valid thread specification required for {identifier}')
+                raise ValueError(
+                    f'Valid thread specification required for {identifier}'
+                )
             item['thread'] = parsed['thread']
         if item['category'] != 'thread':
             value = decision.get('value', item['value'])
-            if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or value < 0:
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (float, int))
+                or not math.isfinite(value)
+                or value < 0
+            ):
                 raise ValueError(f'Invalid reviewed value for {identifier}')
             unit = decision.get('unit', item['unit'])
             if unit not in {'mm', 'cm', 'inch', 'degree'}:
-                raise ValueError(f'Explicit reviewed unit required for {identifier}')
+                raise ValueError(
+                    f'Explicit reviewed unit required for {identifier}'
+                )
             category = decision.get('category', item['category'])
-            if category not in {'linear', 'diameter', 'radius', 'angle'} or (category == 'angle') != (unit == 'degree'):
+            if category not in {'linear', 'diameter', 'radius', 'angle'} or (
+                category == 'angle'
+            ) != (unit == 'degree'):
                 raise ValueError(f'Invalid category/unit for {identifier}')
             item.update(value=value, unit=unit, category=category)
         feature = decision.get('feature', '')
         if not isinstance(feature, str):
-            raise ValueError(f'Feature description must be text for {identifier}')
+            raise ValueError(
+                f'Feature description must be text for {identifier}'
+            )
         feature = feature.strip()
         if not feature:
-            raise ValueError(f'Feature/applicability description required for {identifier}')
-        item.update(feature=feature, verified=True, status='RESOLVED', review_reasons=[], reason=None)
+            raise ValueError(
+                f'Feature/applicability description required for {identifier}'
+            )
+        item.update(
+            feature=feature,
+            verified=True,
+            status='RESOLVED',
+            review_reasons=[],
+            reason=None,
+        )
         item['source']['review'] = 'explicit_user_review'
-        page = next((p for p in result.get('pages', []) if p['page'] == candidate['source']['page']), None)
+        page = next(
+            (
+                p
+                for p in result.get('pages', [])
+                if p['page'] == candidate['source']['page']
+            ),
+            None,
+        )
         changes, conflicts = review_changes(candidate, decision, page)
         if changes:
-            item['original_annotation'] = {key: copy.deepcopy(candidate.get(key)) for key in
-                                           ('display_value', 'value', 'unit', 'category', 'quantity', 'thread')}
+            item['original_annotation'] = {
+                key: copy.deepcopy(candidate.get(key))
+                for key in (
+                    'display_value',
+                    'value',
+                    'unit',
+                    'category',
+                    'quantity',
+                    'thread',
+                )
+            }
             item['review_changes'] = changes
         correction_reason = decision.get('correction_reason', '')
-        confirmed = (decision.get('source_verified') is True and isinstance(correction_reason, str)
-                     and bool(correction_reason.strip()))
+        confirmed = (
+            decision.get('source_verified') is True
+            and isinstance(correction_reason, str)
+            and bool(correction_reason.strip())
+        )
         if conflicts:
             item['evidence_conflicts'] = conflicts
             item['source_correction_confirmed'] = confirmed
         # Existing accepted reviews predate the optional source-check workflow.
         # Keep those approvals; do not retroactively turn them into pending work.
-        source_check_requested = review.get('source_confirmation_version') == 1 or 'source_verified' in decision
+        source_check_requested = (
+            review.get('source_confirmation_version') == 1
+            or 'source_verified' in decision
+        )
         if conflicts and not confirmed and source_check_requested:
             # An explicit Accept decision is enough to include the corrected
             # value in numeric matching. Keep it unverified and attach the
             # conflict so it appears in Matches with a review flag, rather than
             # trapping a user-approved value in Pending Review indefinitely.
-            item.update(verified=False, status='REVIEW', review_reasons=conflicts,
-                        reason='; '.join(conflicts), requires_source_confirmation=True)
+            item.update(
+                verified=False,
+                status='REVIEW',
+                review_reasons=conflicts,
+                reason='; '.join(conflicts),
+                requires_source_confirmation=True,
+            )
             output['measurements'].append(item)
             continue
         if conflicts and not source_check_requested:
             item['review_approval'] = 'existing_user_approval_preserved'
-        output['thread_callouts' if item['category'] == 'thread' else 'measurements'].append(item)
+        output[
+            'thread_callouts'
+            if item['category'] == 'thread'
+            else 'measurements'
+        ].append(item)
     page_numbers = set(review.get('selected_pages', []))
     manual_ids = set()
     for index, manual in enumerate(manual_measurements, 1):
         if not isinstance(manual, dict):
             raise ValueError(f'Invalid manual measurement {index}')
         identifier = manual.get('id')
-        if not isinstance(identifier, str) or not identifier.startswith('manual-') or identifier in manual_ids:
-            raise ValueError(f'Invalid or duplicate ID for manual measurement {index}')
+        if (
+            not isinstance(identifier, str)
+            or not identifier.startswith('manual-')
+            or identifier in manual_ids
+        ):
+            raise ValueError(
+                f'Invalid or duplicate ID for manual measurement {index}'
+            )
         manual_ids.add(identifier)
         page_number = manual.get('page')
         if type(page_number) is not int or page_number not in page_numbers:
-            raise ValueError(f'Manual measurement {identifier} must cite a selected PDF page')
-        value, unit, category = manual.get('value'), manual.get('unit'), manual.get('category')
-        if (isinstance(value, bool) or not isinstance(value, (int, float))
-                or not math.isfinite(value) or value < 0):
-            raise ValueError(f'Invalid value for manual measurement {identifier}')
+            raise ValueError(
+                f'Manual measurement {identifier} must cite a selected PDF page'
+            )
+        value, unit, category = (
+            manual.get('value'),
+            manual.get('unit'),
+            manual.get('category'),
+        )
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value < 0
+        ):
+            raise ValueError(
+                f'Invalid value for manual measurement {identifier}'
+            )
         if unit not in {'mm', 'cm', 'inch', 'degree'}:
-            raise ValueError(f'Explicit unit required for manual measurement {identifier}')
-        if category not in {'linear', 'diameter', 'radius', 'angle'} or (category == 'angle') != (unit == 'degree'):
-            raise ValueError(f'Invalid category/unit for manual measurement {identifier}')
+            raise ValueError(
+                f'Explicit unit required for manual measurement {identifier}'
+            )
+        if category not in {'linear', 'diameter', 'radius', 'angle'} or (
+            category == 'angle'
+        ) != (unit == 'degree'):
+            raise ValueError(
+                f'Invalid category/unit for manual measurement {identifier}'
+            )
         quantity = manual.get('quantity', 1)
         if type(quantity) is not int or quantity < 1:
-            raise ValueError(f'Positive integer quantity required for manual measurement {identifier}')
+            raise ValueError(
+                f'Positive integer quantity required for manual measurement {identifier}'
+            )
         feature = manual.get('feature')
         if not isinstance(feature, str) or not feature.strip():
-            raise ValueError(f'Feature/applicability description required for manual measurement {identifier}')
+            raise ValueError(
+                f'Feature/applicability description required for manual measurement {identifier}'
+            )
         reason = manual.get('correction_reason')
-        if manual.get('source_verified') is not True or not isinstance(reason, str) or not reason.strip():
-            raise ValueError(f'Manual measurement {identifier} requires source verification and a reason')
+        if (
+            manual.get('source_verified') is not True
+            or not isinstance(reason, str)
+            or not reason.strip()
+        ):
+            raise ValueError(
+                f'Manual measurement {identifier} requires source verification and a reason'
+            )
         item = {
-            'id': identifier, 'category': category, 'value': value, 'unit': unit,
-            'quantity': quantity, 'feature': feature.strip(), 'display_value': manual.get('display_value') or str(value),
-            'verified': True, 'status': 'RESOLVED', 'review_reasons': [], 'reason': None,
-            'source': {'type': 'PDF', 'pdf_file': result.get('source', {}).get('pdf_file'),
-                       'sha256': result.get('source', {}).get('sha256'), 'page': page_number,
-                       'extraction': 'manual_review', 'manual_entry': True},
-            'source_correction_confirmed': True, 'correction_reason': reason.strip(),
+            'id': identifier,
+            'category': category,
+            'value': value,
+            'unit': unit,
+            'quantity': quantity,
+            'feature': feature.strip(),
+            'display_value': manual.get('display_value') or str(value),
+            'verified': True,
+            'status': 'RESOLVED',
+            'review_reasons': [],
+            'reason': None,
+            'source': {
+                'type': 'PDF',
+                'pdf_file': result.get('source', {}).get('pdf_file'),
+                'sha256': result.get('source', {}).get('sha256'),
+                'page': page_number,
+                'extraction': 'manual_review',
+                'manual_entry': True,
+            },
+            'source_correction_confirmed': True,
+            'correction_reason': reason.strip(),
         }
         output['measurements'].append(item)
     output['coverage_confirmed'] = review.get('coverage_confirmed') is True
     if output['coverage_confirmed'] and output['unresolved_dimensions']:
-        raise ValueError('Resolve or reject every candidate before confirming selected-page coverage')
-    output['status'] = 'EXTRACTED' if output['coverage_confirmed'] and (output['measurements'] or output['thread_callouts']) else 'REVIEW'
+        raise ValueError(
+            'Resolve or reject every candidate before confirming selected-page coverage'
+        )
+    output['status'] = (
+        'EXTRACTED'
+        if output['coverage_confirmed']
+        and (output['measurements'] or output['thread_callouts'])
+        else 'REVIEW'
+    )
     return output
 
 
 def write_pdf_review(result, directory):
     import pymupdf
+
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
     pymupdf.TOOLS.mupdf_warnings()
@@ -181,42 +315,69 @@ def write_pdf_review(result, directory):
     with pymupdf.open(source) as doc:
         opening_warnings = pymupdf.TOOLS.mupdf_warnings()
         if opening_warnings:
-            result['pages'][0]['issues'].append(f'MuPDF diagnostics while opening preview: {opening_warnings}')
+            result['pages'][0]['issues'].append(
+                f'MuPDF diagnostics while opening preview: {opening_warnings}'
+            )
         for record in result['pages']:
             page = doc[record['page'] - 1]
             page.set_rotation(0)
             scale = min(2, 1600 / max(page.rect.width, page.rect.height))
             try:
-                page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False).save(str(directory / f"page-{record['page']}.png"))
+                page.get_pixmap(
+                    matrix=pymupdf.Matrix(scale, scale), alpha=False
+                ).save(str(directory / f"page-{record['page']}.png"))
             except (RuntimeError, ValueError) as exc:
-                record['issues'].append(f'Page preview could not be rendered: {exc}')
+                record['issues'].append(
+                    f'Page preview could not be rendered: {exc}'
+                )
             page_warnings = pymupdf.TOOLS.mupdf_warnings()
             if page_warnings:
-                record['issues'].append(f'MuPDF diagnostics while rendering preview: {page_warnings}')
+                record['issues'].append(
+                    f'MuPDF diagnostics while rendering preview: {page_warnings}'
+                )
         for index, candidate in enumerate(result['unresolved_dimensions']):
             if candidate.get('bare_integer'):
                 continue
-            page = doc[candidate['source']['page']-1]
+            page = doc[candidate['source']['page'] - 1]
             page.set_rotation(0)
             box = pymupdf.Rect(candidate['source']['bbox'])
-            clip = pymupdf.Rect(box.x0-30, box.y0-25, box.x1+30, box.y1+25) & page.rect
+            clip = (
+                pymupdf.Rect(box.x0 - 30, box.y0 - 25, box.x1 + 30, box.y1 + 25)
+                & page.rect
+            )
             if clip.is_empty:
                 continue
             filename = f'evidence-{index}.png'
             try:
-                page.get_pixmap(matrix=pymupdf.Matrix(3,3), clip=clip, alpha=False).save(str(directory / filename))
+                page.get_pixmap(
+                    matrix=pymupdf.Matrix(3, 3), clip=clip, alpha=False
+                ).save(str(directory / filename))
                 evidence[candidate['id']] = filename
             except (RuntimeError, ValueError) as exc:
-                record = next(r for r in result['pages'] if r['page'] == candidate['source']['page'])
-                record['issues'].append(f'Candidate preview could not be rendered: {exc}')
+                record = next(
+                    r
+                    for r in result['pages']
+                    if r['page'] == candidate['source']['page']
+                )
+                record['issues'].append(
+                    f'Candidate preview could not be rendered: {exc}'
+                )
             preview_warnings = pymupdf.TOOLS.mupdf_warnings()
             if preview_warnings:
-                record = next(r for r in result['pages'] if r['page'] == candidate['source']['page'])
-                record['issues'].append(f'MuPDF diagnostics while rendering evidence: {preview_warnings}')
-    (directory / 'extraction.json').write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding='utf-8')
+                record = next(
+                    r
+                    for r in result['pages']
+                    if r['page'] == candidate['source']['page']
+                )
+                record['issues'].append(
+                    f'MuPDF diagnostics while rendering evidence: {preview_warnings}'
+                )
+    (directory / 'extraction.json').write_text(
+        json.dumps(result, indent=2, ensure_ascii=False), encoding='utf-8'
+    )
     data = json.dumps(result, ensure_ascii=False).replace('<', '\\u003c')
     title = html.escape(result['part_number'])
-    template = '''<!doctype html><meta charset="utf-8"><title>PDF dimension review</title>
+    template = """<!doctype html><meta charset="utf-8"><title>PDF dimension review</title>
 <style>
 :root{color-scheme:light;--ink:#172b3a;--muted:#607486;--line:#dbe4ec;--paper:#fff;--canvas:#f3f6f9;--blue:#1769aa;--blue-soft:#e8f2fb;--amber:#9a5a08;--shadow:0 8px 24px #20364a12}
 *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}header{padding:24px clamp(18px,4vw,52px) 18px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 2px 8px #20364a08}h1{font-size:24px;line-height:1.25;margin:0 0 7px;letter-spacing:-.02em}header p{color:var(--muted);margin:0 0 17px;max-width:920px}.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}button,input,select{font:inherit}button,select,input:not([type=checkbox]){min-height:38px;border:1px solid #cbd7e1;border-radius:7px;background:#fff;color:var(--ink);padding:7px 10px}button{cursor:pointer;font-weight:600;transition:background .15s,border-color .15s}button:hover{border-color:var(--blue);background:var(--blue-soft)}button#download{color:white;background:var(--blue);border-color:var(--blue)}button#download:hover{background:#10578e}#search{width:min(340px,100%)}#page{min-width:170px}.toolbar label{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#f8fafc;color:#40586a}.toolbar label select{min-height:30px;padding:3px 8px}label input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin:0}main{display:grid;grid-template-columns:minmax(370px,1.05fr) minmax(350px,.95fr);gap:18px;padding:18px clamp(18px,4vw,52px);align-items:start}#list{max-height:calc(100vh - 210px);min-height:260px;overflow:auto;padding:2px 8px 2px 2px;scrollbar-color:#bdcbd7 transparent}.card{background:var(--paper);padding:15px 16px;margin:0 0 11px;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 6px #20364a08;cursor:pointer;transition:border-color .15s,box-shadow .15s}.card:hover{border-color:#a9c8e1;box-shadow:var(--shadow)}.card.active{border:1px solid var(--blue);box-shadow:0 0 0 3px #1769aa1a}.card>b{display:block;font-size:16px;margin-bottom:3px}.card small{display:block;color:var(--muted);margin:4px 0}.card input:not([type=checkbox]),.card select{margin:5px 6px 2px 0;max-width:100%}.card input[type=number]{width:112px}.card input[placeholder="Feature / applies to which part"]{width:min(360px,100%)}.card label{display:flex;align-items:center;gap:7px;color:#365369}.preview{position:sticky;top:16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow);min-height:260px}.preview p{margin:0 0 10px;color:var(--muted);font-size:13px}#crop{display:block;border-radius:6px;background:#f8fafc;margin-bottom:10px}svg{display:block;width:100%;max-height:calc(100vh - 300px);min-height:220px;background:#f8fafc;border:1px solid #e7edf2;border-radius:6px}#notice{color:var(--amber);margin:12px 0 0;font-size:13px}@media(max-width:900px){main{grid-template-columns:1fr}.preview{position:static}#list{max-height:55vh}svg{max-height:65vh}}@media(max-width:560px){header{padding:18px 14px}main{padding:14px;gap:12px}.toolbar{align-items:stretch}.toolbar>*{width:100%!important}h1{font-size:21px}}
@@ -276,7 +437,12 @@ $('reject').onclick=()=>{visibleIds.forEach(id=>{decisions[id]={...(decisions[id
  $('download').onclick=()=>{if($('coverage').checked&&items.some(c=>!decisions[c.id]||decisions[c.id].action==='pending')){alert('Resolve or reject every candidate before confirming coverage.');return}if(Object.values(decisions).some(d=>d.action==='accept'&&(!d.feature.trim()||(d.category!=='thread'&&(!d.unit||d.value===null||!Number.isFinite(d.value)))))){alert('Accepted candidates require a unit and feature description.');return}const payload={source_confirmation_version:1,sha256:data.source.sha256,extraction_id:data.extraction_id,selected_pages:data.selected_pages,coverage_confirmed:$('coverage').checked,decisions,extraction:data};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=node('a','');a.href=url;const partName=(data.part_number||'part').replace(/[<>:"\\/\\\\|?*]/g,'-').trim().replace(/[. ]+$/,'')||'part';a.download=`${partName}-reviewed.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  $('download').onclick=()=>{if($('coverage').checked&&items.some(c=>!decisions[c.id]||decisions[c.id].action==='pending')){alert('Resolve or reject every candidate before confirming coverage.');return}for(const c of items){const d=decisions[c.id];if(!d||d.action!=='accept')continue;const p=data.pages.find(p=>p.page===c.source.page),sourceUnit=c.unit||p?.declared_unit;const changed=(c.value!==null&&d.value!==c.value)||(sourceUnit&&d.unit!==sourceUnit)||d.category!==c.category||d.quantity!==(c.quantity||1);if(changed&&(d.source_verified!==true||!String(d.correction_reason||'').trim())){alert(`Page ${c.source.page}, ${c.display_value}: check the correction against the PDF crop and enter why it is correct. This acceptance cannot be imported until confirmed.`);return}}const payload={source_confirmation_version:1,sha256:data.source.sha256,extraction_id:data.extraction_id,selected_pages:data.selected_pages,coverage_confirmed:$('coverage').checked,decisions,manual_measurements:manualMeasurements,extraction:data};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=node('a','');a.href=url;const partName=(data.part_number||'part').replace(/[<>:"\/\\|?*]/g,'-').trim().replace(/[. ]+$/,'')||'part';a.download=`${partName}-reviewed.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  render();renderManual();if(items.length)preview(items[0]);
-</script>'''
+</script>"""
     target = directory / 'index.html'
-    target.write_text(template.replace('__TITLE__', title).replace('__DATA__', data).replace('__EVIDENCE__', json.dumps(evidence)), encoding='utf-8')
+    target.write_text(
+        template.replace('__TITLE__', title)
+        .replace('__DATA__', data)
+        .replace('__EVIDENCE__', json.dumps(evidence)),
+        encoding='utf-8',
+    )
     return target

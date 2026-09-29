@@ -5,8 +5,9 @@ from __future__ import annotations
 import math
 import re
 
-
-VIEW_LABEL = re.compile(r"^(MK\.\s*\d+|MACHINING\s+\S+|DETAIL\s+[A-Z0-9]+)$", re.I)
+VIEW_LABEL = re.compile(
+    r"^(MK\.\s*\d+|MACHINING\s+\S+|DETAIL\s+[A-Z0-9]+)$", re.I
+)
 PART_LABEL = re.compile(r"^MK\.\s*\d+$", re.I)
 
 
@@ -52,7 +53,9 @@ def detect_view_regions(layouts):
         for item in layout["texts"]:
             name = " ".join(item["text"].strip().upper().split())
             if VIEW_LABEL.fullmatch(name) and item.get("insert"):
-                labels.append((name.replace("MK. ", "MK."), _xy(item["insert"]), item))
+                labels.append(
+                    (name.replace("MK. ", "MK."), _xy(item["insert"]), item)
+                )
         if not labels:
             continue
         geometry_points = [
@@ -67,25 +70,31 @@ def detect_view_regions(layouts):
         all_points = geometry_points + [anchor for _, anchor, _ in labels]
         if all_points:
             span = max(
-                max(point[0] for point in all_points) - min(point[0] for point in all_points),
-                max(point[1] for point in all_points) - min(point[1] for point in all_points),
+                max(point[0] for point in all_points)
+                - min(point[0] for point in all_points),
+                max(point[1] for point in all_points)
+                - min(point[1] for point in all_points),
             )
             padding = max(span * 0.015, 0.01)
         else:
             padding = 0.01
         for name, anchor, item in labels:
-            kind = "part" if PART_LABEL.fullmatch(name) else (
-                "detail" if name.startswith("DETAIL") else "machining"
+            kind = (
+                "part"
+                if PART_LABEL.fullmatch(name)
+                else ("detail" if name.startswith("DETAIL") else "machining")
             )
-            regions.append({
-                "name": name,
-                "kind": kind,
-                "layout": layout["name"],
-                "part_instance": name if kind == "part" else None,
-                "parent_part": None,
-                "bbox": _bbox(clouds[name], padding),
-                "label_point": {"x": anchor[0], "y": anchor[1]},
-                "region_source": "nearest_label_geometry_cluster",
-                "source": item["source"],
-            })
+            regions.append(
+                {
+                    "name": name,
+                    "kind": kind,
+                    "layout": layout["name"],
+                    "part_instance": name if kind == "part" else None,
+                    "parent_part": None,
+                    "bbox": _bbox(clouds[name], padding),
+                    "label_point": {"x": anchor[0], "y": anchor[1]},
+                    "region_source": "nearest_label_geometry_cluster",
+                    "source": item["source"],
+                }
+            )
     return regions

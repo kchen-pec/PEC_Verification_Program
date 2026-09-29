@@ -2,13 +2,21 @@ import copy
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 import pymupdf
 
-from input.pdf_dimensions import extract_pdf_dimensions, select_pages, _merge_observation, _ocr_tiles
+from input.pdf_dimensions import (
+    PdfExtractionCancelled,
+    extract_pdf_dimensions,
+    select_pages,
+    _merge_observation,
+    _native,
+    _ocr_tiles,
+)
 from parsing.pdf_dimensions import parse_annotation
 from output.pdf_review import apply_pdf_review, write_pdf_review
 from input.part import load_part_json, ExtractionRequiredError
@@ -16,6 +24,7 @@ from comparison.detail_part import compare_detail_to_part
 
 
 class PdfDimensionTests(unittest.TestCase):
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -27,23 +36,39 @@ class PdfDimensionTests(unittest.TestCase):
             for lines in pages:
                 page = doc.new_page(width=400, height=500)
                 for i, text in enumerate(lines):
-                    page.insert_text((30, 40 + 22*i), text)
+                    page.insert_text((30, 40 + 22 * i), text)
             doc.save(self.pdf)
 
     def test_fraction_tolerance_quantity_and_thread(self):
         parsed = parse_annotation('4X \u00d8 1-3/16 inch +/- .005')
-        self.assertEqual((parsed['value'], parsed['quantity'], parsed['category']), (1.1875, 4, 'diameter'))
-        self.assertEqual(parsed['tolerance']['plus'], .005)
+        self.assertEqual(
+            (parsed['value'], parsed['quantity'], parsed['category']),
+            (1.1875, 4, 'diameter'),
+        )
+        self.assertEqual(parsed['tolerance']['plus'], 0.005)
         parsed = parse_annotation('.125 DIA., 2 HOLES', default_unit='inch')
-        self.assertEqual((parsed['value'], parsed['quantity'], parsed['category'], parsed['unit']),
-                         (.125, 2, 'diameter', 'inch'))
-        self.assertEqual(parse_annotation('.50 LETTERING', 'inch')['value'], .5)
-        self.assertEqual(parse_annotation('.06 THK SHT.', 'inch')['value'], .06)
+        self.assertEqual(
+            (
+                parsed['value'],
+                parsed['quantity'],
+                parsed['category'],
+                parsed['unit'],
+            ),
+            (0.125, 2, 'diameter', 'inch'),
+        )
+        self.assertEqual(
+            parse_annotation('.50 LETTERING', 'inch')['value'], 0.5
+        )
+        self.assertEqual(
+            parse_annotation('.06 THK SHT.', 'inch')['value'], 0.06
+        )
         self.assertEqual(parse_annotation('R .50 mm')['category'], 'radius')
         self.assertEqual(parse_annotation('M6 x 1')['category'], 'thread')
         self.assertEqual(parse_annotation('2X M6 x 1')['quantity'], 2)
         self.assertEqual(parse_annotation('1\u00bd inch')['value'], 1.5)
-        self.assertEqual(parse_annotation('4-40 UNC - 2B')['category'], 'thread')
+        self.assertEqual(
+            parse_annotation('4-40 UNC - 2B')['category'], 'thread'
+        )
         self.assertIsNone(parse_annotation('1/0'))
         self.assertIsNone(parse_annotation('DRAWING 73-454-027'))
         self.assertIsNone(parse_annotation('09/21/2026'))
@@ -54,17 +79,27 @@ class PdfDimensionTests(unittest.TestCase):
         self.assertEqual(parsed['value'], 1)
         self.assertEqual(parsed['alternate'], {'value': 25.4, 'unit': 'mm'})
         self.assertEqual(parse_annotation('10 +.2/-.1 mm'), None)
-        self.assertEqual(parse_annotation('10 mm +.2/-.1')['tolerance']['minus'], .1)
+        self.assertEqual(
+            parse_annotation('10 mm +.2/-.1')['tolerance']['minus'], 0.1
+        )
         self.assertEqual(parse_annotation('2-1/4\u201d')['value'], 2.25)
         self.assertIsNone(parse_annotation('10 +1/0/-1'))
 
     def test_all_pages_native_repeat_preservation(self):
-        self.make_pdf([['ALL DIMENSIONS IN INCHES', '.47', '.47'], ['1-3/16 inch'], ['NOTES']])
+        self.make_pdf(
+            [
+                ['ALL DIMENSIONS IN INCHES', '.47', '.47'],
+                ['1-3/16 inch'],
+                ['NOTES'],
+            ]
+        )
         result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
         self.assertEqual(result['selected_pages'], [1, 2, 3])
         candidates = result['unresolved_dimensions']
-        self.assertEqual([c['value'] for c in candidates], [.47, .47, 1.1875])
-        self.assertNotEqual(candidates[0]['source']['bbox'], candidates[1]['source']['bbox'])
+        self.assertEqual([c['value'] for c in candidates], [0.47, 0.47, 1.1875])
+        self.assertNotEqual(
+            candidates[0]['source']['bbox'], candidates[1]['source']['bbox']
+        )
         self.assertEqual(candidates[0]['unit'], 'inch')
         self.assertEqual(candidates[2]['source']['page'], 2)
         self.assertEqual(result['measurements'], [])
@@ -75,26 +110,82 @@ class PdfDimensionTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 select_pages(value, 4)
 
+    def test_extraction_rejects_invalid_modes_and_noninteger_or_out_of_range_dpi(
+        self,
+    ):
+        for mode, dpi in [
+            ('sometimes', 300),
+            ('auto', 149),
+            ('auto', 601),
+            ('auto', True),
+            ('auto', 300.5),
+            ('auto', '300'),
+            ('auto', None),
+        ]:
+            with self.subTest(mode=mode, dpi=dpi), self.assertRaisesRegex(
+                ValueError, 'DPI'
+            ):
+                extract_pdf_dimensions(self.pdf, 'P', ocr_mode=mode, dpi=dpi)
+
+    def test_password_protected_pdf_is_rejected_without_extraction(self):
+        with pymupdf.open() as document:
+            page = document.new_page()
+            page.insert_text((72, 72), '.47 inch')
+            document.save(
+                self.pdf,
+                encryption=pymupdf.PDF_ENCRYPT_AES_256,
+                owner_pw='owner-secret',
+                user_pw='user-secret',
+            )
+
+        with self.assertRaisesRegex(ValueError, 'requires a password'):
+            extract_pdf_dimensions(self.pdf, 'P', ocr_mode='never')
+
     def test_ocr_failure_preserves_native_and_page_issue(self):
         self.make_pdf([['.47 inch'], ['1.25 inch']])
+
         def fail(image):
             raise RuntimeError('model unavailable')
+
         result = extract_pdf_dimensions(self.pdf, 'P1', recognize=fail)
         self.assertEqual(len(result['unresolved_dimensions']), 2)
-        self.assertTrue(all('model unavailable' in p['issues'] for p in result['pages']))
+        self.assertTrue(
+            all('model unavailable' in p['issues'] for p in result['pages'])
+        )
 
     def test_sparse_native_triggers_ocr(self):
         self.make_pdf([['TITLE']])
+
         def recognize(image):
-            return [{'text': '2.50 mm', 'confidence': .8, 'bbox': {'x0': 40, 'y0': 40, 'x1': 100, 'y1': 60}}]
+            return [
+                {
+                    'text': '2.50 mm',
+                    'confidence': 0.8,
+                    'bbox': {'x0': 40, 'y0': 40, 'x1': 100, 'y1': 60},
+                }
+            ]
+
         result = extract_pdf_dimensions(self.pdf, 'P1', recognize=recognize)
         self.assertTrue(result['pages'][0]['ocr_attempted'])
-        self.assertTrue(any('Low OCR confidence' in c['review_reasons'] for c in result['unresolved_dimensions']))
+        self.assertTrue(
+            any(
+                'Low OCR confidence' in c['review_reasons']
+                for c in result['unresolved_dimensions']
+            )
+        )
 
     def test_tile_rotation_coordinates(self):
         self.make_pdf([[]])
+
         def recognize(image):
-            return [{'text': '1.0', 'confidence': .99, 'bbox': dict(x0=10,y0=20,x1=30,y1=40)}]
+            return [
+                {
+                    'text': '1.0',
+                    'confidence': 0.99,
+                    'bbox': dict(x0=10, y0=20, x1=30, y1=40),
+                }
+            ]
+
         with pymupdf.open(self.pdf) as doc:
             records = list(_ocr_tiles(doc[0], recognize, 150, tile_pixels=1800))
         self.assertAlmostEqual(records[0]['bbox'][0], 4.8)
@@ -102,26 +193,53 @@ class PdfDimensionTests(unittest.TestCase):
         self.assertGreater(records[1]['bbox'][0], 350)
 
     def test_overlap_dedup_does_not_remove_repeated_values(self):
-        items = [{'text':'1.0','bbox':[0,0,10,10],'method':'native_text'}]
-        _merge_observation(items, {'text':'1.0','bbox':[0,0,10,10],'method':'ocr_0'})
-        self.assertEqual(len(items),1)
-        _merge_observation(items, {'text':'1.0','bbox':[30,0,40,10],'method':'ocr_0'})
-        self.assertEqual(len(items),2)
-        _merge_observation(items, {'text':'7.0','bbox':[0,0,10,10],'method':'ocr_0'})
+        items = [
+            {'text': '1.0', 'bbox': [0, 0, 10, 10], 'method': 'native_text'}
+        ]
+        _merge_observation(
+            items, {'text': '1.0', 'bbox': [0, 0, 10, 10], 'method': 'ocr_0'}
+        )
+        self.assertEqual(len(items), 1)
+        _merge_observation(
+            items, {'text': '1.0', 'bbox': [30, 0, 40, 10], 'method': 'ocr_0'}
+        )
+        self.assertEqual(len(items), 2)
+        _merge_observation(
+            items, {'text': '7.0', 'bbox': [0, 0, 10, 10], 'method': 'ocr_0'}
+        )
         self.assertEqual(items[0]['conflicting_text'], ['7.0'])
 
     def test_review_identity_and_completion(self):
         self.make_pdf([['.47 inch']])
         result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
         identifier = result['unresolved_dimensions'][0]['id']
-        review = {'sha256': result['source']['sha256'], 'extraction_id':result['extraction_id'], 'selected_pages':[1], 'coverage_confirmed':True,
-                  'decisions':{identifier:{'action':'accept','feature':'mounting hole'}}}
+        review = {
+            'sha256': result['source']['sha256'],
+            'extraction_id': result['extraction_id'],
+            'selected_pages': [1],
+            'coverage_confirmed': True,
+            'decisions': {
+                identifier: {'action': 'accept', 'feature': 'mounting hole'}
+            },
+        }
         reviewed = apply_pdf_review(result, review)
         self.assertTrue(reviewed['measurements'][0]['verified'])
         self.assertEqual(reviewed['status'], 'EXTRACTED')
         self.assertEqual(result['measurements'], [])
-        for mutation in [{'sha256':'wrong'}, {'selected_pages':[2]}, {'decisions':{}},
-                         {'decisions':{identifier:{'action':'accept','feature':'hole','value':float('nan')}}}]:
+        for mutation in [
+            {'sha256': 'wrong'},
+            {'selected_pages': [2]},
+            {'decisions': {}},
+            {
+                'decisions': {
+                    identifier: {
+                        'action': 'accept',
+                        'feature': 'hole',
+                        'value': float('nan'),
+                    }
+                }
+            },
+        ]:
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 apply_pdf_review(result, dict(review, **mutation))
 
@@ -135,33 +253,61 @@ class PdfDimensionTests(unittest.TestCase):
         decisions_dir = self.root / 'Downloads'
         decisions_dir.mkdir()
         decisions = decisions_dir / 'review-decisions (2).json'
-        decisions.write_text(json.dumps({
-            'sha256': result['source']['sha256'], 'extraction_id': result['extraction_id'],
-            'selected_pages': [1], 'coverage_confirmed': False,
-            'decisions': {result['unresolved_dimensions'][0]['id']: {
-                'action': 'accept', 'feature': 'hole'}},
-        }), encoding='utf-8')
+        decisions.write_text(
+            json.dumps(
+                {
+                    'sha256': result['source']['sha256'],
+                    'extraction_id': result['extraction_id'],
+                    'selected_pages': [1],
+                    'coverage_confirmed': False,
+                    'decisions': {
+                        result['unresolved_dimensions'][0]['id']: {
+                            'action': 'accept',
+                            'feature': 'hole',
+                        }
+                    },
+                }
+            ),
+            encoding='utf-8',
+        )
         reviewed = load_part_json(decisions, search_root=self.root)
         self.assertEqual(len(reviewed['measurements']), 1)
         self.assertTrue(reviewed['measurements'][0]['verified'])
-        self.assertEqual(reviewed['review_import']['extraction_file'], str(extraction.resolve()))
+        self.assertEqual(
+            reviewed['review_import']['extraction_file'],
+            str(extraction.resolve()),
+        )
         self.assertEqual(len(result['measurements']), 0)
         self.assertEqual(load_part_json(extraction), result)
         with self.assertRaises(ExtractionRequiredError):
             load_part_json(decisions, search_root=decisions_dir)
 
-    def test_self_contained_review_decisions_json_loads_without_extraction_picker(self):
+    def test_self_contained_review_decisions_json_loads_without_extraction_picker(
+        self,
+    ):
         self.make_pdf([['.47 inch']])
         result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
         identifier = result['unresolved_dimensions'][0]['id']
         decisions = self.root / 'Downloads' / 'P1-reviewed.json'
         decisions.parent.mkdir()
-        decisions.write_text(json.dumps({
-            'sha256': result['source']['sha256'], 'extraction_id': result['extraction_id'],
-            'selected_pages': [1], 'coverage_confirmed': False,
-            'decisions': {identifier: {'action': 'accept', 'feature': 'mounting hole'}},
-            'extraction': result,
-        }), encoding='utf-8')
+        decisions.write_text(
+            json.dumps(
+                {
+                    'sha256': result['source']['sha256'],
+                    'extraction_id': result['extraction_id'],
+                    'selected_pages': [1],
+                    'coverage_confirmed': False,
+                    'decisions': {
+                        identifier: {
+                            'action': 'accept',
+                            'feature': 'mounting hole',
+                        }
+                    },
+                    'extraction': result,
+                }
+            ),
+            encoding='utf-8',
+        )
 
         reviewed = load_part_json(decisions)
 
@@ -173,12 +319,21 @@ class PdfDimensionTests(unittest.TestCase):
         self.make_pdf([['.47 inch']])
         result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
         original = self.root / 'extraction.json'
-        original.write_text(json.dumps(dict(result, extraction_id='other')), encoding='utf-8')
+        original.write_text(
+            json.dumps(dict(result, extraction_id='other')), encoding='utf-8'
+        )
         decisions = self.root / 'review-decisions.json'
-        decisions.write_text(json.dumps({
-            'sha256': result['source']['sha256'], 'extraction_id': result['extraction_id'],
-            'selected_pages': [1], 'decisions': {},
-        }), encoding='utf-8')
+        decisions.write_text(
+            json.dumps(
+                {
+                    'sha256': result['source']['sha256'],
+                    'extraction_id': result['extraction_id'],
+                    'selected_pages': [1],
+                    'decisions': {},
+                }
+            ),
+            encoding='utf-8',
+        )
         with self.assertRaises(ExtractionRequiredError):
             load_part_json(decisions, search_root=self.root)
         with self.assertRaisesRegex(ValueError, 'different extraction'):
@@ -186,7 +341,9 @@ class PdfDimensionTests(unittest.TestCase):
 
     def test_report_has_all_pages_and_escaped_document_text(self):
         self.make_pdf([['.47 inch'], ['1.25 inch']])
-        result = extract_pdf_dimensions(self.pdf, '</script><img>', ocr_mode='never')
+        result = extract_pdf_dimensions(
+            self.pdf, '</script><img>', ocr_mode='never'
+        )
         report = write_pdf_review(result, self.root / 'review')
         self.assertTrue(report.exists())
         self.assertTrue((report.parent / 'page-2.png').exists())
@@ -195,50 +352,196 @@ class PdfDimensionTests(unittest.TestCase):
             write_pdf_review(result, report.parent)
 
     def test_pdf_incomplete_cannot_fail_or_pass(self):
-        panel={'details':{'DETAIL A':{'measurements':[{'category':'linear','value':1,'unit':'inch','verified':True}]}}}
-        part={'purpose':'part_measurements','part_number':'P','source':{'format':'PDF'},'measurements':[]}
-        result=compare_detail_to_part(panel,part,'DETAIL A')
-        self.assertEqual(result['status'],'REVIEW')
-        part['measurements']=panel['details']['DETAIL A']['measurements']
-        self.assertEqual(compare_detail_to_part(panel,part,'DETAIL A')['status'],'REVIEW')
-        part['coverage_confirmed']=True
-        self.assertEqual(compare_detail_to_part(panel,part,'DETAIL A')['status'],'PASS')
+        panel = {
+            'details': {
+                'DETAIL A': {
+                    'measurements': [
+                        {
+                            'category': 'linear',
+                            'value': 1,
+                            'unit': 'inch',
+                            'verified': True,
+                        }
+                    ]
+                }
+            }
+        }
+        part = {
+            'purpose': 'part_measurements',
+            'part_number': 'P',
+            'source': {'format': 'PDF'},
+            'measurements': [],
+        }
+        result = compare_detail_to_part(panel, part, 'DETAIL A')
+        self.assertEqual(result['status'], 'REVIEW')
+        part['measurements'] = panel['details']['DETAIL A']['measurements']
+        self.assertEqual(
+            compare_detail_to_part(panel, part, 'DETAIL A')['status'], 'REVIEW'
+        )
+        part['coverage_confirmed'] = True
+        self.assertEqual(
+            compare_detail_to_part(panel, part, 'DETAIL A')['status'], 'PASS'
+        )
 
     def test_ocr_numpy_polygons_and_low_confidence_preserved(self):
         from ocr.engine import run_ocr
+
         class FakeOCR:
+
             def predict(self, image):
-                return [{'rec_texts':['.47'], 'rec_scores':[.2],
-                         'rec_polys':np.array([[[0,0],[10,0],[10,10],[0,10]]])}]
-        output=run_ocr(FakeOCR(),np.zeros((20,20,3),dtype=np.uint8),min_confidence=0)
-        self.assertEqual(output[0]['confidence'], .2)
+                return [
+                    {
+                        'rec_texts': ['.47'],
+                        'rec_scores': [0.2],
+                        'rec_polys': np.array(
+                            [[[0, 0], [10, 0], [10, 10], [0, 10]]]
+                        ),
+                    }
+                ]
+
+        output = run_ocr(
+            FakeOCR(), np.zeros((20, 20, 3), dtype=np.uint8), min_confidence=0
+        )
+        self.assertEqual(output[0]['confidence'], 0.2)
 
     def test_native_rotation_does_not_change_source_coordinates(self):
         with pymupdf.open() as doc:
-            page=doc.new_page(width=400,height=500)
-            page.insert_text((80,200),'1.25 inch',rotate=90)
+            page = doc.new_page(width=400, height=500)
+            page.insert_text((80, 200), '1.25 inch', rotate=90)
             page.set_rotation(90)
             doc.save(self.pdf)
-        result=extract_pdf_dimensions(self.pdf,'P',ocr_mode='never')
-        self.assertEqual(result['pages'][0]['rotation'],90)
-        self.assertEqual(result['unresolved_dimensions'][0]['value'],1.25)
-        self.assertLess(result['unresolved_dimensions'][0]['source']['bbox'][0],80)
+        result = extract_pdf_dimensions(self.pdf, 'P', ocr_mode='never')
+        self.assertEqual(result['pages'][0]['rotation'], 90)
+        self.assertEqual(result['unresolved_dimensions'][0]['value'], 1.25)
+        self.assertLess(
+            result['unresolved_dimensions'][0]['source']['bbox'][0], 80
+        )
 
     def test_cache_reuses_completed_page(self):
-        self.make_pdf([['ALL DIMENSIONS IN INCHES', '.47'] + ['NOTES '*8]*12])
-        cache=self.root/'cache'
-        first=extract_pdf_dimensions(self.pdf,'P',ocr_mode='never',cache_dir=cache)
-        with patch('input.pdf_dimensions._native',side_effect=AssertionError('should reuse cache')):
-            second=extract_pdf_dimensions(self.pdf,'P',ocr_mode='never',cache_dir=cache)
+        self.make_pdf(
+            [['ALL DIMENSIONS IN INCHES', '.47'] + ['NOTES ' * 8] * 12]
+        )
+        cache = self.root / 'cache'
+        first = extract_pdf_dimensions(
+            self.pdf, 'P', ocr_mode='never', cache_dir=cache
+        )
+        with patch(
+            'input.pdf_dimensions._native',
+            side_effect=AssertionError('should reuse cache'),
+        ):
+            second = extract_pdf_dimensions(
+                self.pdf, 'P', ocr_mode='never', cache_dir=cache
+            )
         self.assertTrue(second['pages'][0]['cache_hit'])
-        self.assertEqual(first['extraction_id'],second['extraction_id'])
+        self.assertEqual(first['extraction_id'], second['extraction_id'])
+
+    def test_corrupt_page_cache_is_recomputed(self):
+        self.make_pdf(
+            [['ALL DIMENSIONS IN INCHES', '.47'] + ['NOTES ' * 8] * 12]
+        )
+        cache = self.root / 'cache'
+        extract_pdf_dimensions(self.pdf, 'P', ocr_mode='never', cache_dir=cache)
+        cache_file = next(cache.glob('*/page-1.json'))
+        cache_file.write_text('{ incomplete json', encoding='utf-8')
+
+        with patch('input.pdf_dimensions._native', wraps=_native) as native:
+            result = extract_pdf_dimensions(
+                self.pdf, 'P', ocr_mode='never', cache_dir=cache
+            )
+
+        native.assert_called_once()
+        self.assertFalse(result['pages'][0].get('cache_hit', False))
+        self.assertEqual(
+            [
+                candidate['value']
+                for candidate in result['unresolved_dimensions']
+            ],
+            [0.47],
+        )
+
+    def test_cancellation_before_first_page_returns_no_partial_result(self):
+        self.make_pdf([['.47 inch'], ['1.25 inch']])
+        cancel = threading.Event()
+        cancel.set()
+        progress = []
+
+        with self.assertRaises(PdfExtractionCancelled):
+            extract_pdf_dimensions(
+                self.pdf,
+                'P',
+                ocr_mode='never',
+                progress=lambda page, total: progress.append((page, total)),
+                cache_dir=self.root / 'cache',
+                cancel_event=cancel,
+            )
+
+        self.assertEqual(progress, [])
+        self.assertFalse(list((self.root / 'cache').glob('*/page-*.json')))
+
+    def test_cancellation_requested_by_page_progress_stops_before_processing(
+        self,
+    ):
+        self.make_pdf([['.47 inch'], ['1.25 inch']])
+        cancel = threading.Event()
+        progress = []
+
+        def cancel_at_page_start(page, total):
+            progress.append((page, total))
+            cancel.set()
+
+        with self.assertRaises(PdfExtractionCancelled):
+            extract_pdf_dimensions(
+                self.pdf,
+                'P',
+                ocr_mode='never',
+                progress=cancel_at_page_start,
+                cancel_event=cancel,
+            )
+
+        self.assertEqual(progress, [(1, 2)])
+
+    def test_cancellation_during_ocr_discards_incomplete_page(self):
+        self.make_pdf([[]])
+        cancel = threading.Event()
+        calls = []
+
+        def recognize(_image):
+            calls.append(True)
+            cancel.set()
+            return [
+                {
+                    'text': '.47 inch',
+                    'confidence': 0.99,
+                    'bbox': {'x0': 1, 'y0': 1, 'x1': 30, 'y1': 12},
+                }
+            ]
+
+        with self.assertRaises(PdfExtractionCancelled):
+            extract_pdf_dimensions(
+                self.pdf,
+                'P',
+                ocr_mode='always',
+                recognize=recognize,
+                cancel_event=cancel,
+            )
+
+        self.assertTrue(calls)
 
     def test_exact_unit_conversion(self):
         from comparison.detail_part import measurement_key
-        self.assertEqual(measurement_key({'category':'linear','value':1,'unit':'inch'}),
-                         measurement_key({'category':'linear','value':25.4,'unit':'mm'}))
-        self.assertNotEqual(measurement_key({'category':'linear','value':1,'unit':'inch'}),
-                            measurement_key({'category':'linear','value':25.399,'unit':'mm'}))
+
+        self.assertEqual(
+            measurement_key({'category': 'linear', 'value': 1, 'unit': 'inch'}),
+            measurement_key(
+                {'category': 'linear', 'value': 25.4, 'unit': 'mm'}
+            ),
+        )
+        self.assertNotEqual(
+            measurement_key({'category': 'linear', 'value': 1, 'unit': 'inch'}),
+            measurement_key(
+                {'category': 'linear', 'value': 25.399, 'unit': 'mm'}
+            ),
+        )
 
 
 if __name__ == '__main__':

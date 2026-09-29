@@ -13,7 +13,9 @@ def restore_assignments(report, panel_path, panel, part_paths):
     if not mappings:
         return {}
     if report.get('panel_sha256') != file_digest(panel_path):
-        raise ValueError('Assignments must come from a saved report for this exact panel drawing')
+        raise ValueError(
+            'Assignments must come from a saved report for this exact panel drawing'
+        )
     paths = {str(Path(path).resolve()): path for path in part_paths}
     restored = {}
     for name, mapping in mappings.items():
@@ -28,5 +30,7 @@ def restore_assignments(report, panel_path, panel, part_paths):
             elif isinstance(owner, str) and str(Path(owner).resolve()) in paths:
                 restored[name][key] = paths[str(Path(owner).resolve())]
             else:
-                raise ValueError(f'Load the assigned part file before importing: {owner}')
+                raise ValueError(
+                    f'Load the assigned part file before importing: {owner}'
+                )
     return restored

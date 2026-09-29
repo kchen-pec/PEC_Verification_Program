@@ -1,0 +1,5 @@
+[tool.pyink]
+line-length = 80
+pyink = true
+pyink-use-majority-quotes = true
+required-version = "26.5.1"

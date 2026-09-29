@@ -21,27 +21,43 @@ def _tighten_to_visible_ink(png, padding=18):
         return png
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     mask = cv2.threshold(gray, 245, 255, cv2.THRESH_BINARY_INV)[1]
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    boxes = [cv2.boundingRect(contour) for contour in contours if cv2.contourArea(contour) >= 2]
+    contours, _ = cv2.findContours(
+        mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+    boxes = [
+        cv2.boundingRect(contour)
+        for contour in contours
+        if cv2.contourArea(contour) >= 2
+    ]
     if not boxes:
         return png
     x0 = max(min(x for x, _, _, _ in boxes) - padding, 0)
     y0 = max(min(y for _, y, _, _ in boxes) - padding, 0)
-    x1 = min(max(x + width for x, _, width, _ in boxes) + padding, image.shape[1])
-    y1 = min(max(y + height for _, y, _, height in boxes) + padding, image.shape[0])
+    x1 = min(
+        max(x + width for x, _, width, _ in boxes) + padding, image.shape[1]
+    )
+    y1 = min(
+        max(y + height for _, y, _, height in boxes) + padding, image.shape[0]
+    )
     if x1 <= x0 or y1 <= y0:
         return png
     success, cropped = cv2.imencode(".png", image[y0:y1, x0:x1])
     return cropped.tobytes() if success else png
 
 
-def _render_dxf(path, region=None, text_handles=None, entity_handles=None,
-                highlight_handles=None):
+def _render_dxf(
+    path,
+    region=None,
+    text_handles=None,
+    entity_handles=None,
+    highlight_handles=None,
+):
     cache = Path(tempfile.gettempdir()) / "pec-matplotlib-cache"
     cache.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MPLCONFIGDIR", str(cache))
     import ezdxf
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from ezdxf.addons.drawing import Frontend, RenderContext
@@ -66,37 +82,56 @@ def _render_dxf(path, region=None, text_handles=None, entity_handles=None,
     axes = figure.add_axes((0.02, 0.02, 0.96, 0.96))
     axes.set_facecolor("white")
     allowed_text = set(text_handles) if text_handles is not None else None
-    allowed_entities = set(entity_handles) if entity_handles is not None else None
+    allowed_entities = (
+        set(entity_handles) if entity_handles is not None else None
+    )
+
     def include_entity(entity):
-        handle = str(entity.dxf.get('handle', '')).upper()
+        handle = str(entity.dxf.get("handle", "")).upper()
         if allowed_entities is not None:
             return handle in allowed_entities or handle in highlights
-        if allowed_text is not None and entity.dxftype() in {'TEXT', 'MTEXT'}:
+        if allowed_text is not None and entity.dxftype() in {"TEXT", "MTEXT"}:
             return handle in allowed_text or handle in highlights
-        if region is None or entity.dxftype() not in {"DIMENSION", "TEXT", "MTEXT", "LEADER"}:
+        if region is None or entity.dxftype() not in {
+            "DIMENSION",
+            "TEXT",
+            "MTEXT",
+            "LEADER",
+        }:
             return True
         from input.dxf import _preview_bounds
+
         bounds = _preview_bounds(entity)
         if bounds is None:
             return True
         # An annotation belongs in a detail preview only when its complete
         # extent fits. Otherwise a neighboring sheet dimension can leave a
         # misleading fragment at the crop edge.
-        return (bounds["x0"] >= region["x0"] and bounds["x1"] <= region["x1"]
-                and bounds["y0"] >= region["y0"] and bounds["y1"] <= region["y1"])
+        return (
+            bounds["x0"] >= region["x0"]
+            and bounds["x1"] <= region["x1"]
+            and bounds["y0"] >= region["y0"]
+            and bounds["y1"] <= region["y1"]
+        )
+
     context = RenderContext(document)
     frontend = Frontend(
-        context, MatplotlibBackend(axes),
-        config=Configuration(background_policy=BackgroundPolicy.CUSTOM, custom_bg_color="#ffffff"),
+        context,
+        MatplotlibBackend(axes),
+        config=Configuration(
+            background_policy=BackgroundPolicy.CUSTOM, custom_bg_color="#ffffff"
+        ),
     )
-    frontend.draw_layout(model, finalize=not highlights, filter_func=include_entity)
+    frontend.draw_layout(
+        model, finalize=not highlights, filter_func=include_entity
+    )
     highlighted_entities = []
     if highlights:
         for entity in model:
-            if str(entity.dxf.get('handle', '')).upper() not in highlights:
+            if str(entity.dxf.get("handle", "")).upper() not in highlights:
                 continue
             properties = context.resolve_all(entity)
-            properties.color = '#ff1744'
+            properties.color = "#ff1744"
             properties.lineweight = 2.11
             frontend.draw_entity(entity, properties)
             highlighted_entities.append(entity)
@@ -123,15 +158,25 @@ def _render_dxf(path, region=None, text_handles=None, entity_handles=None,
                     continue
                 x0, y0 = bounds.extmin.x, bounds.extmin.y
                 x1, y1 = bounds.extmax.x, bounds.extmax.y
-                axes.add_patch(Rectangle(
-                    (x0 - pad, y0 - pad), max(x1 - x0, 0) + 2 * pad,
-                    max(y1 - y0, 0) + 2 * pad, facecolor='#ffeb3b',
-                    edgecolor='#ff1744', linewidth=3.5, alpha=0.32,
-                    zorder=1000, clip_on=True))
+                axes.add_patch(
+                    Rectangle(
+                        (x0 - pad, y0 - pad),
+                        max(x1 - x0, 0) + 2 * pad,
+                        max(y1 - y0, 0) + 2 * pad,
+                        facecolor="#ffeb3b",
+                        edgecolor="#ff1744",
+                        linewidth=3.5,
+                        alpha=0.32,
+                        zorder=1000,
+                        clip_on=True,
+                    )
+                )
             except (ArithmeticError, AttributeError, TypeError, ValueError):
                 continue
     output = BytesIO()
-    figure.savefig(output, format="png", dpi=180, bbox_inches="tight", facecolor="white")
+    figure.savefig(
+        output, format="png", dpi=180, bbox_inches="tight", facecolor="white"
+    )
     plt.close(figure)
     png = output.getvalue()
     return _tighten_to_visible_ink(png) if region else png
@@ -139,40 +184,81 @@ def _render_dxf(path, region=None, text_handles=None, entity_handles=None,
 
 def _render_pdf(path, page_number=1, highlight_bbox=None):
     import pymupdf
+
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
     pymupdf.TOOLS.mupdf_warnings()
     document = pymupdf.open(path)
     try:
-        if type(page_number) is not int or not 1 <= page_number <= len(document):
-            raise ValueError(f'PDF page must be between 1 and {len(document)}')
+        if type(page_number) is not int or not 1 <= page_number <= len(
+            document
+        ):
+            raise ValueError(f"PDF page must be between 1 and {len(document)}")
         page = document[page_number - 1]
         if highlight_bbox is not None:
-            if (not isinstance(highlight_bbox, (list, tuple)) or len(highlight_bbox) != 4
-                    or any(not isinstance(value, (int, float)) for value in highlight_bbox)):
-                raise ValueError('PDF highlight requires a four-value source bounding box')
+            if (
+                not isinstance(highlight_bbox, (list, tuple))
+                or len(highlight_bbox) != 4
+                or any(
+                    not isinstance(value, (int, float))
+                    for value in highlight_bbox
+                )
+            ):
+                raise ValueError(
+                    "PDF highlight requires a four-value source bounding box"
+                )
             page.set_rotation(0)
             rect = pymupdf.Rect(*highlight_bbox) & page.rect
             if not rect.is_empty:
-                page.draw_rect(rect, color=(1.0, 0.0, 0.18), fill=(1.0, 0.9, 0.0),
-                               fill_opacity=0.42, width=6.0, overlay=True)
+                page.draw_rect(
+                    rect,
+                    color=(1.0, 0.0, 0.18),
+                    fill=(1.0, 0.9, 0.0),
+                    fill_opacity=0.42,
+                    width=6.0,
+                    overlay=True,
+                )
         pixmap = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
         warnings = pymupdf.TOOLS.mupdf_warnings()
-        if warnings and any(word in warnings.lower() for word in
-                            ('cannot find object', 'expected object number', 'syntax error', 'format error')):
-            raise RuntimeError(f'PDF preview has missing objects: {warnings}')
+        if warnings and any(
+            word in warnings.lower()
+            for word in (
+                "cannot find object",
+                "expected object number",
+                "syntax error",
+                "format error",
+            )
+        ):
+            raise RuntimeError(f"PDF preview has missing objects: {warnings}")
         return pixmap.tobytes("png")
     finally:
         document.close()
 
 
-def render_drawing_png(path, region=None, text_handles=None, entity_handles=None, *,
-                       highlight_handles=None, page_number=1, highlight_bbox=None):
+def render_drawing_png(
+    path,
+    region=None,
+    text_handles=None,
+    entity_handles=None,
+    *,
+    highlight_handles=None,
+    page_number=1,
+    highlight_bbox=None,
+):
     path = Path(path)
     if path.suffix.lower() == ".dxf":
-        return _render_dxf(path, region, text_handles, entity_handles, highlight_handles)
+        return _render_dxf(
+            path, region, text_handles, entity_handles, highlight_handles
+        )
     if path.suffix.lower() == ".pdf":
-        if region is not None or text_handles is not None or entity_handles is not None or highlight_handles:
-            raise ValueError("CAD-coordinate region cropping is only available for DXF")
+        if (
+            region is not None
+            or text_handles is not None
+            or entity_handles is not None
+            or highlight_handles
+        ):
+            raise ValueError(
+                "CAD-coordinate region cropping is only available for DXF"
+            )
         return _render_pdf(path, page_number, highlight_bbox)
     raise ValueError("Preview rendering requires a DXF or PDF file")

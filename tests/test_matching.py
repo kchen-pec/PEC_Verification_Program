@@ -9,6 +9,7 @@ from test_comparison import measurement, project
 
 
 class ScopedMatchingTests(unittest.TestCase):
+
     def two_panels(self):
         data = project()
         data["bom"][0]["panel_mark"] = "MK.001"
@@ -46,7 +47,11 @@ class ScopedMatchingTests(unittest.TestCase):
     def test_materials_and_fabrication_numbers_do_not_collide(self):
         data = project()
         row = copy.deepcopy(data["bom"][0])
-        row.update(bom_scope="materials", in_scope=False, exclusion_reason="Fixture outside panel")
+        row.update(
+            bom_scope="materials",
+            in_scope=False,
+            exclusion_reason="Fixture outside panel",
+        )
         data["bom"].append(row)
         self.assertEqual(build_report(data)["status"], "PASS")
 
@@ -57,7 +62,9 @@ class ScopedMatchingTests(unittest.TestCase):
 
     def test_ambiguous_alias_is_review(self):
         data = project()
-        data["parts"].append({"part_number": "OTHER", "aliases": ["PART-A"], "measurements": []})
+        data["parts"].append(
+            {"part_number": "OTHER", "aliases": ["PART-A"], "measurements": []}
+        )
         self.assertEqual(build_report(data)["status"], "REVIEW")
 
     def test_hole_quantity_is_compared(self):
@@ -68,17 +75,28 @@ class ScopedMatchingTests(unittest.TestCase):
 
 
 class LinkingTests(unittest.TestCase):
+
     def inputs(self):
         data = project()
         catalog = {"schema_version": 1, "parts": copy.deepcopy(data["parts"])}
         data["parts"][0]["measurements"] = []
-        data["components"][0].update(instance_id="MK.001/detail-A", item_number=None, mapping_verified=False)
+        data["components"][0].update(
+            instance_id="MK.001/detail-A",
+            item_number=None,
+            mapping_verified=False,
+        )
         data["bom"][0]["panel_mark"] = "MK.001"
-        bindings = {"schema_version": 1, "bindings": [{
-            "instance_id": "MK.001/detail-A", "verified": True,
-            "bom": {"panel_mark": "MK.001", "item_number": "1"},
-            "source": {"pdf": "layout.pdf", "page": 12},
-        }]}
+        bindings = {
+            "schema_version": 1,
+            "bindings": [
+                {
+                    "instance_id": "MK.001/detail-A",
+                    "verified": True,
+                    "bom": {"panel_mark": "MK.001", "item_number": "1"},
+                    "source": {"pdf": "layout.pdf", "page": 12},
+                }
+            ],
+        }
         return data, catalog, bindings
 
     def test_binding_and_reference_population_preserve_original(self):
@@ -99,7 +117,10 @@ class LinkingTests(unittest.TestCase):
         data, catalog, bindings = self.inputs()
         bindings["bindings"][0]["verified"] = False
         data["components"][0]["measurements"][0]["value"] = "999"
-        self.assertEqual(build_report(link_measurements(data, catalog, bindings))["status"], "REVIEW")
+        self.assertEqual(
+            build_report(link_measurements(data, catalog, bindings))["status"],
+            "REVIEW",
+        )
 
     def test_binding_can_resolve_device_even_without_part_pdf(self):
         data, catalog, bindings = self.inputs()
@@ -107,28 +128,38 @@ class LinkingTests(unittest.TestCase):
         catalog["parts"] = []
         linked = link_measurements(data, catalog, bindings)
         self.assertTrue(linked["components"][0]["mapping_verified"])
-        self.assertEqual(build_report(linked)["components"][0]["part_number"], "PART-A")
+        self.assertEqual(
+            build_report(linked)["components"][0]["part_number"], "PART-A"
+        )
         self.assertEqual(build_report(linked)["status"], "REVIEW")
 
     def test_layout_expands_shared_detail_to_physical_instances(self):
         data, catalog, bindings = self.inputs()
         data["bom"][0]["quantity"] = 2
         bindings["layout_instances"] = [
-            {"template_instance_id": "MK.001/detail-A", "instance_id": f"MK.001/NP{i}",
-             "layout_source": {"pdf": "layout.pdf", "page": 12}} for i in (1, 2)
+            {
+                "template_instance_id": "MK.001/detail-A",
+                "instance_id": f"MK.001/NP{i}",
+                "layout_source": {"pdf": "layout.pdf", "page": 12},
+            }
+            for i in (1, 2)
         ]
         binding = bindings["bindings"][0]
-        bindings["bindings"] = [dict(binding, instance_id=f"MK.001/NP{i}") for i in (1, 2)]
+        bindings["bindings"] = [
+            dict(binding, instance_id=f"MK.001/NP{i}") for i in (1, 2)
+        ]
         linked = link_measurements(data, catalog, bindings)
         self.assertEqual(len(linked["detail_templates"]), 1)
         self.assertEqual(build_report(linked)["summary"]["PASS"], 2)
 
     def test_invalid_feature_map_is_not_partially_applied(self):
         data, catalog, bindings = self.inputs()
-        bindings["bindings"][0]["feature_map"] = [{
-            "from": {"category": "cutout_dimension", "feature": "missing"},
-            "to": {"category": "cutout_dimension", "feature": "shaft"},
-        }]
+        bindings["bindings"][0]["feature_map"] = [
+            {
+                "from": {"category": "cutout_dimension", "feature": "missing"},
+                "to": {"category": "cutout_dimension", "feature": "shaft"},
+            }
+        ]
         linked = link_measurements(data, catalog, bindings)
         self.assertFalse(linked["components"][0]["mapping_verified"])
         self.assertIsNone(linked["components"][0]["item_number"])
