@@ -213,3 +213,53 @@ def test_verification_restores_previous_component_assignments():
         'DETAIL A': {'measurements:1': 'part.json'}}
     app._apply_component_assignments.assert_called_once_with({'DETAIL A': {}})
     app._populate_results.assert_called_once_with()
+
+
+def test_report_row_value_and_model_can_be_approved(tmp_path):
+    from desktop_app import PanelPartApp
+    from comparison.report_verification import report_result_status
+
+    pdf = tmp_path / 'part.pdf'
+    make_pdf(pdf, ['ALL DIMENSIONS IN INCHES\n1.00 DIA.'])
+    reading = dict(id='c1', category='diameter', value=1.0, unit='inch',
+                   display_value='1.00 DIA.', status='REVIEW',
+                   source={'format': 'PDF', 'page': 1},
+                   reason='OCR transcription needs review')
+    part = dict(purpose='part_measurements', part_number='X-1',
+                source={'format': 'PDF'}, measurements=[],
+                unresolved_dimensions=[reading], thread_callouts=[])
+    row = dict(id='r1', bom={'part_number': 'X-1', 'description': 'CONTROLLER'},
+               reference_review_required=True,
+               reference_review_notes=['Reference PDF requires model or dimension review'])
+    first = dict(path=str(pdf), prepared_sha256=file_digest(pdf), error=None,
+                 part=part, report_row=row, comparison={})
+    second = deepcopy(first)  # another BOM row sharing the same PDF
+    second['report_row']['id'] = 'r2'
+    assignments = {assignment_key(r): ['DETAIL A'] for r in (first, second)}
+    app = object.__new__(PanelPartApp)
+    app.panel_data, app.comparison_mode, app.comparison_scope = panel_data(), 'displayed_values', 'all'
+    app.component_assignments, app.component_reports = {}, {}
+    app.manual_corrections, app._manual_snapshots = [], {'panel': {}, 'parts': {}}
+    app._apply_component_assignments = lambda mapping: None
+    with patch('detail_assignment_ui.validate_panel_sources'), patch(
+        'desktop_app.validate_panel_sources'
+    ):
+        app.results = compare_selected(app.panel_data, [first, second], assignments,
+                                       'displayed_values', 'all')
+        app._reviewed_detail_parts = dict(parts=assignments)
+        assert report_result_status(app.results[1], 'DETAIL A') != 'VALUES MATCH'
+        app._apply_manual_correction(
+            str(pdf), 'DETAIL A', 'Part', 'unresolved_dimensions', 0,
+            dict(value=1.0, unit='inch', category='diameter', quantity=1,
+                 feature='mounting hole'),
+            'Checked page 1 and model X-1', True,
+            result=app.results[1], model_confirmed=True,
+        )
+    untouched, approved = app.results
+    check = approved['comparison']['results']['DETAIL A']
+    assert check['status'] == 'PASS'
+    assert report_result_status(approved, 'DETAIL A') == 'VALUES MATCH'
+    assert approved['report_row']['reference_model_confirmation']['reason']
+    assert untouched['report_row']['reference_review_required']
+    assert untouched['part']['unresolved_dimensions'] == [reading]
+    assert app.manual_corrections and app._manual_snapshots['parts'] == {}

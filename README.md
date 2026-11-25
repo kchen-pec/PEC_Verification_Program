@@ -496,6 +496,8 @@ Use **Panel layout / spacing** for dimensions defined by the panel design rather
 
 Select a detail or part, then click **Manual Correction**. Choose a panel or part measurement, enter the corrected value, unit, type, quantity, and feature, and give a reason. Check the source-confirmation box and click **Confirm and recalculate**. You can also assign the selected panel measurement to a part in this dialog with **Apply assignment**.
 
+This also works for imported All Parts report rows. Select a **Possible PDF match** row on the Review tab first, and the dialog opens on that PDF reading. Confirming it approves the value. Also tick **I also checked the model and page in this report PDF** to clear the row's reference review, so a full match shows **VALUES MATCH**. Physical placement is still not checked. Approvals are kept in **Save JSON Report** and last until you prepare the drawings again.
+
 Corrections and assignments update the current comparison. They are recorded in the saved JSON report; the original DXF, PDF, and reviewed JSON files are not rewritten. Corrections remain available during the current session while their source files are unchanged.
 
 ## Python code style

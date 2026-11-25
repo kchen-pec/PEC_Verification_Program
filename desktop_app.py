@@ -2302,7 +2302,9 @@ class PanelPartApp(tk.Tk):
         )
         if 'report_row' in result:
             title += (
-                ' — report reference; model, pages and placement need review'
+                ' — report reference; model and pages confirmed, physical placement not checked'
+                if result['report_row'].get('reference_model_confirmation')
+                else ' — report reference; model, pages and placement need review'
             )
         self.detail_title.configure(text=title)
         layout = (
@@ -2465,13 +2467,6 @@ class PanelPartApp(tk.Tk):
                 text='Finish or cancel verification before editing measurements.'
             )
             return
-        if self.results and 'report_row' in self.results[0]:
-            messagebox.showinfo(
-                'Review report dimensions',
-                'Use Extract PDF Dimensions to review a source PDF, then add its review decisions as a part drawing. Report checks retain their original page and model context.',
-                parent=self,
-            )
-            return
         selection = self.result_tree.selection()
         selected = self.result_lookup.get(selection[0]) if selection else None
         if not selected or selected[0] is None or selected[0].get('error'):
@@ -2557,6 +2552,13 @@ class PanelPartApp(tk.Tk):
             text='I checked the source drawing and confirm this correction',
             variable=confirmed,
         ).grid(row=8, column=0, columnspan=2, sticky='w', padx=10, pady=8)
+        model_confirmed = tk.BooleanVar(value=False)
+        if 'report_row' in result:
+            ttk.Checkbutton(
+                window,
+                text='I also checked the model and page in this report PDF (clears its reference review)',
+                variable=model_confirmed,
+            ).grid(row=10, column=0, columnspan=2, sticky='w', padx=10)
 
         def assign_measure():
             try:
@@ -2639,6 +2641,16 @@ class PanelPartApp(tk.Tk):
         selector.bind('<<ComboboxSelected>>', choose)
         if choices:
             selector.current(0)
+            # Start on the PDF reading behind the pending row selected in Review.
+            picked = self.tables['review'].selection() if 'review' in self.tables else ()
+            source = self._table_rows.get('review', {}).get(picked[0]) if picked else None
+            wanted = {
+                c.get('id') for c in (source or {}).get('item', {}).get('candidates', [])
+            } - {None}
+            for position, (target, _, _, item) in enumerate(choices.values()):
+                if target == 'Part' and item.get('id') in wanted:
+                    selector.current(position)
+                    break
             choose()
 
         def apply():
@@ -2660,6 +2672,8 @@ class PanelPartApp(tk.Tk):
                     changes,
                     fields['reason'].get(),
                     confirmed.get(),
+                    result=result,
+                    model_confirmed=model_confirmed.get(),
                 )
             except (ValueError, KeyError) as exc:
                 messagebox.showerror(
@@ -2683,13 +2697,19 @@ class PanelPartApp(tk.Tk):
         changes,
         reason,
         confirmed,
+        *,
+        result=None,
+        model_confirmed=False,
     ):
         validate_panel_sources(self.panel_data)
-        result = next(
-            r
-            for r in self.results
-            if r['path'] == part_path and not r.get('error')
+        # Report rows can share one PDF, so prefer the exact selected result.
+        position = next(
+            i
+            for i, r in enumerate(self.results)
+            if (r is result if result is not None else r['path'] == part_path)
+            and not r.get('error')
         )
+        result = self.results[position]
         document = (
             self.panel_data['details'][name]
             if target == 'Panel'
@@ -2724,17 +2744,47 @@ class PanelPartApp(tk.Tk):
                         new_key = f'measurements:unlocated:{moved_index}'
                     assignments[name][new_key] = assignments[name].pop(old_key)
         else:
-            next(record for record in records if record['path'] == part_path)[
-                'part'
-            ] = corrected
-        for record in records:
-            if not record.get('error'):
-                record['comparison'] = compare_all_details(
-                    panel,
-                    record['part'],
-                    comparison_mode=self.comparison_mode,
-                    comparison_scope=self.comparison_scope,
-                )
+            records[position]['part'] = corrected
+        if model_confirmed:
+            row = records[position].get('report_row')
+            if row is None:
+                raise ValueError('Only report rows have a reference model to confirm')
+            if confirmed is not True or not reason.strip():
+                raise ValueError('Confirm the source and provide a reason')
+            # Checking the model and page is the page-coverage confirmation for this PDF.
+            records[position]['part'] = dict(
+                records[position]['part'], coverage_confirmed=True
+            )
+            records[position]['report_row'] = dict(
+                row,
+                reference_review_required=False,
+                reference_model_unconfirmed=False,
+                reference_review_notes=[],
+                reference_model_confirmation=dict(
+                    corrected['manual_corrections'][-1], kind='model_and_pages'
+                ),
+            )
+        verified = self.__dict__.get('_reviewed_detail_parts', {}).get('parts')
+        if verified and all(
+            'reviewed_detail_assignment' in r.get('comparison', {})
+            for r in records
+            if not r.get('error')
+        ):
+            from detail_assignment_ui import compare_selected
+
+            # Recompare exactly as "Verify assigned details" did: same links, same report rules.
+            records = compare_selected(
+                panel, records, verified, self.comparison_mode, self.comparison_scope
+            )
+        else:
+            for record in records:
+                if not record.get('error'):
+                    record['comparison'] = compare_all_details(
+                        panel,
+                        record['part'],
+                        comparison_mode=self.comparison_mode,
+                        comparison_scope=self.comparison_scope,
+                    )
         parts = {
             record['path']: record['part']
             for record in records
@@ -2771,7 +2821,13 @@ class PanelPartApp(tk.Tk):
                 'sha256': panel_digest(self._selected_panel_paths()),
                 'details': deepcopy(panel['details']),
             }
-        elif target == 'Part' and Path(part_path).is_file():
+        elif (
+            target == 'Part'
+            and 'report_row' not in result
+            and Path(part_path).is_file()
+        ):
+            # shortcut: report-row approvals last for the session and the saved JSON, not a re-prepare;
+            # snapshots are keyed by path and rows can share a PDF. Key by row id to keep them.
             snapshots['parts'][part_path] = {
                 'sha256': file_digest(part_path),
                 'data': deepcopy(corrected),
@@ -3230,9 +3286,8 @@ class PanelPartApp(tk.Tk):
             if self.__dict__.get('panel_data')
             else {},
             'nameplate_rule': self.nameplate_checks.report(),
-            'manual_corrections': []
-            if report_mode
-            else self.manual_corrections,
+            # Report rows can be approved too; keep the audit trail in both modes.
+            'manual_corrections': self.manual_corrections,
             'comparison_scope': 'all' if report_mode else self.comparison_scope,
             'panel_layout': {}
             if report_mode
