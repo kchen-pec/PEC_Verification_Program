@@ -224,3 +224,25 @@ def test_pdf_rows_display_each_pass_and_selected_pdf_evidence(plates):
         assert "DXF DETAIL A: PASS" in evidence
     finally:
         root.destroy()
+
+
+def test_ocr_value_confirmed_by_its_stacked_mm_twin():
+    # Annunciator cutout: "5.47" printed over "(139.0)", page has no native text.
+    def ocr(text, value, unit, box, **extra):
+        return dict(category="linear", display_value=text, value=value, unit=unit,
+                    source=dict(page=1, bbox=box, extraction="ocr_0"), **extra)
+
+    inch = ocr("5.47", 5.47, "inch", [398, 132, 415, 141])
+    mm = ocr("(139.0)", 139.0, "mm", [394, 141, 419, 151])
+    result, numeric = numeric_part({"unresolved_dimensions": [inch, mm]}, all_dimensions=True)
+    assert numeric and [m["value"] for m in result["measurements"]] == [5.47, 139.0]
+    assert all(m["unit_twin_confirmed"] for m in result["measurements"])
+
+    for twin in (dict(mm, value=141.0),                                  # disagrees
+                 dict(mm, source=dict(mm["source"], bbox=[394, 300, 419, 310])),  # not beside it
+                 dict(mm, source=dict(mm["source"], page=2))):           # other page
+        result, numeric = numeric_part({"unresolved_dimensions": [inch, twin]}, all_dimensions=True)
+        assert not numeric and len(result["unresolved_dimensions"]) == 2
+    result, _ = numeric_part({"unresolved_dimensions": [dict(inch, conflicting_text=["547"]), mm]},
+                             all_dimensions=True)
+    assert not result["measurements"]  # an unsure reading confirms nothing

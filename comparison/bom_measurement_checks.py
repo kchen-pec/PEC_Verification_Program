@@ -127,17 +127,71 @@ def next_action(item, check=None):
     }.get(status, "Check the extracted dimensions, units and DXF detail.")
 
 
+def _half_step(value):
+    """Half of the last printed digit: '5.47' -> 0.005, '(139.0)' -> 0.05."""
+    import re
+
+    match = re.search(r"[.,](\d+)", str(value.get("display_value") or ""))
+    return 0.5 * 10 ** -(len(match.group(1)) if match else 0)
+
+
+def _unit_twin_confirmed(value, others):
+    """An OCR reading is trusted when its separately read inch/mm twin is
+    stacked right beside it and the two agree to their printed precision,
+    e.g. 5.47 over (139.0). Two independent misreads that still convert
+    correctly are very unlikely."""
+    source = value.get("source", {})
+    box, unit = source.get("bbox"), value.get("unit")
+    other_unit = {"inch": "mm", "mm": "inch"}.get(unit)
+    if (
+        not str(source.get("extraction", "")).startswith("ocr")
+        or value.get("conflicting_text")
+        or value.get("value") is None
+        or not other_unit
+        or not box
+    ):
+        return False
+    height = box[3] - box[1]
+    for twin in others:
+        twin_box = twin.get("source", {}).get("bbox")
+        if (
+            twin is value
+            or twin.get("unit") != other_unit
+            or twin.get("value") is None
+            or twin.get("conflicting_text")
+            or twin.get("source", {}).get("page") != source.get("page")
+            or not twin_box
+            or min(box[2], twin_box[2]) <= max(box[0], twin_box[0])
+            or max(twin_box[1] - box[3], box[1] - twin_box[3]) > height
+        ):
+            continue
+        inch, mm = (value, twin) if unit == "inch" else (twin, value)
+        if abs(inch["value"] * 25.4 - mm["value"]) <= (
+            _half_step(inch) * 25.4 + _half_step(mm) + 1e-9
+        ):
+            return True
+    return False
+
+
 def numeric_part(part, *, all_dimensions=False):
     """Accept clear native drawing values for numeric checks, retaining review flags.
 
     The original extraction is never modified or marked verified. OCR, edited
-    evidence, uncertain numbers and unspecified units remain pending review.
+    evidence, uncertain numbers and unspecified units remain pending review,
+    except an OCR value confirmed by its printed inch/mm twin.
     """
     result = deepcopy(part)
     accepted, unresolved = [], []
-    for value in result.get("unresolved_dimensions", []):
+    pending = result.get("unresolved_dimensions", [])
+    for value in pending:
+        twin_confirmed = _unit_twin_confirmed(value, pending)
+        if twin_confirmed:
+            value["unit_twin_confirmed"] = True
         usable = (
-            value.get("source", {}).get("extraction") == "native_text"
+            (
+                value.get("source", {}).get("extraction") == "native_text"
+                or twin_confirmed
+            )
             and value.get("value") is not None
             and value.get("unit") in {"inch", "mm", "cm", "degree"}
             and value.get("feature_evidence", {}).get("extraction")
