@@ -599,3 +599,33 @@ def test_loading_inventory_revalidates_approval_and_rejection_before_refreshed_d
     assert all(
         'Approved:' not in pdf_choice_label(c) for c in item['candidates']
     )
+
+
+def test_linked_catalogue_is_suggested_for_siblings_printed_inside(tmp_path):
+    from comparison.all_parts import database_pdf, reference_candidates
+    from comparison.pdf_match_memory import review_identity
+
+    shared = tmp_path / 'qa' / 'catalogue.pdf'
+    shared.parent.mkdir()
+    make_pdf(shared, ['ABB pilot lights\nCL-100G green', 'CL-100L blue',
+                      'Lamps\nBA9S130 LED bulb'])
+    item = lambda part, model: dict(
+        bom=dict(part_number=part, manufacturer_info=model,
+                 description='PILOT LIGHT'), candidates=[])
+    green, blue, bulb, other = (item('W-654-942', 'ABB - CL-100G'),
+                                item('W-654-947', 'ABB - CL-100L'),
+                                item('W-654-944', 'ABB - BA9S130'),
+                                item('W-1', 'ABB - CL-200X'))
+    link = dict(identity=review_identity(green['bom'], 'project'),
+                drawing_number='', path=str(shared), pages=[1])
+    rows = [green, blue, bulb, other]
+    apply_drawing_links(deepcopy(rows), 'project', [link], [])
+    assert not blue['candidates']  # off by default: BOM search runs later
+    apply_drawing_links(rows, 'project', [link], [], siblings=True)
+    assert [c['pages_hint'] for c in blue['candidates']] == [[2]]
+    assert [c['pages_hint'] for c in bulb['candidates']] == [[3]]
+    assert other['candidates'] == []
+    found = blue['candidates'][0]
+    assert not found.get('manual') and 'catalogue_link' not in found
+    assert reference_candidates(blue) == [found]
+    assert database_pdf(found, [tmp_path / 'library'])  # outside search roots

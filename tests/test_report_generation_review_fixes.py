@@ -133,6 +133,9 @@ def test_destination_labels_and_notes_are_not_components():
     assert component_kind('TO FUTURE LCC 01 (-Q01-1)') == 'information'
     assert component_kind('7. THE NAMEPLATES OF THE GROUND AND HIGH SPEED SWITCHES SHALL BE ON A') == 'information'
     assert component_kind('VOLTAGE TRANSFORMER -BA9') != 'information'
+    # Pompano outline p. 12: an instruction that names equipment.
+    assert component_kind('PRIOR TO PLACING CIRCUIT BREAKER BACK INTO SERVICE') == 'warning'
+    assert component_kind('CIRCUIT BREAKER') == 'equipment:circuit_breaker'
 
 
 def test_callout_repeating_a_nameplate_is_not_listed_twice(monkeypatch):

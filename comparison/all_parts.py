@@ -410,6 +410,8 @@ def database_pdf(candidate, roots):
     from comparison.all_parts_report import reference_path
     from input.bom_lookup import _plain_windows_path
 
+    if candidate.get('linked_catalogue'):
+        return True  # The user linked this exact file to a sibling row.
     path = Path(
         os.path.abspath(_plain_windows_path(str(reference_path(candidate))))
     )
@@ -1164,7 +1166,8 @@ def search_staged_references(
 
         # Exact filename hits must not hide imported engineering references.
         apply_drawing_links(result['records'], file_digest(bom_path), drawing_links,
-                            list(dict.fromkeys(exact_paths)), cancel=cancel)
+                            list(dict.fromkeys(exact_paths)), cancel=cancel,
+                            siblings=True)
         inspection = []
         for record in result['records']:
             candidates = []
@@ -1334,7 +1337,12 @@ def _search_reference_stage(
         from comparison.drawing_catalogue import apply_drawing_links
 
         apply_drawing_links(
-            records, file_digest(bom_path), drawing_links, paths, cancel=cancel
+            records,
+            file_digest(bom_path),
+            drawing_links,
+            paths,
+            cancel=cancel,
+            siblings=True,
         )
         for record in records:
             for candidate in record['candidates']:

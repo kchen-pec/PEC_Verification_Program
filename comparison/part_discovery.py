@@ -749,7 +749,13 @@ def component_kind(text):
     text = text.upper()
     if re.search(r'\b(?:T["\s-]*HANDLE|QUARTER[ -]TURN|(?:1\s*/\s*4|0\.25)\s+TURN)\b', text):
         return 'latch'
-    if re.match(r"\s*(VERIFY|WARNING|CAUTION|DANGER)\b", text):
+    # Instructions ("PRIOR TO PLACING CIRCUIT BREAKER ...") name equipment
+    # but are drawing notes, not purchased components.
+    if re.match(
+        r"\s*(?:VERIFY|WARNING|CAUTION|DANGER|PRIOR\s+TO|BEFORE|AFTER|"
+        r"DO\s+NOT|ENSURE|NEVER)\b",
+        text,
+    ):
         return "warning"
     if "INFORMATION TAG" in text or "MESSAGE INDICATION" in text:
         return "information"

@@ -162,8 +162,16 @@ def validate_link(link):
         raise ValueError('Invalid saved drawing catalogue link')
 
 
-def apply_drawing_links(items, project_key, links, paths, *, cancel=None):
-    """Resolve exact links even when a filename gives no clue about its part."""
+def apply_drawing_links(
+    items, project_key, links, paths, *, cancel=None, siblings=False
+):
+    """Resolve exact links even when a filename gives no clue about its part.
+
+    With ``siblings``, linked PDFs are also read for rows still without a PDF:
+    a shared catalogue linked to one model often documents its variants.
+    Only call it after the library search, so it fills gaps instead of
+    pre-empting better individual PDFs.
+    """
     by_identity = {}
     for link in links:
         by_identity.setdefault(link['identity'], []).append(link)
@@ -225,6 +233,64 @@ def apply_drawing_links(items, project_key, links, paths, *, cancel=None):
                     availability='available' if found else 'not_accessible',
                 )
             )
+    if siblings:
+        _add_linked_catalogue_matches(
+            items, [path for path, ok in available.items() if ok], cancel
+        )
+
+
+def _add_linked_catalogue_matches(items, linked_paths, cancel):
+    """Suggest a linked PDF for another row only when its model is printed inside."""
+    import pymupdf
+    from input.pdf_search import _part_content_identity, _queries
+
+    waiting = [item for item in items if not item['candidates']]
+    queries = _queries(waiting) if linked_paths and waiting else []
+    for path in linked_paths:
+        if not queries:
+            return
+        check_search_cancel(cancel)
+        try:
+            with pymupdf.open(path) as document:
+                pages = [page.get_text().upper() for page in document]
+        except (OSError, RuntimeError, ValueError):
+            continue  # An unreadable link stays reported on its own row.
+        digest = file_digest(path)
+        remaining = []
+        for item, brands, keys in queries:
+            identifiers, numbers, rejection = _part_content_identity(
+                Path(path),
+                pages,
+                keys,
+                manufacturer_info=item['bom'].get('manufacturer_info', ''),
+            )
+            if not identifiers or rejection:
+                remaining.append((item, brands, keys))
+                continue
+            item['candidates'].append(
+                dict(
+                    path=path,
+                    score=0,
+                    reason=', '.join(identifiers)
+                    + ' found inside a PDF linked to another part; '
+                    'check model and revision',
+                    lookup_kind='linked_catalogue',
+                    linked_catalogue=True,
+                    pages_hint=numbers,
+                    matched_terms=identifiers,
+                    content_identifiers=identifiers,
+                    identity_pages=numbers,
+                    identity_in_content=True,
+                    identity_rejection='',
+                    content_sha256=digest,
+                    content_path=path,
+                    part_document=True,
+                    reference_only=True,
+                    comparison_eligible=False,
+                    verified=False,
+                )
+            )
+        queries = remaining
 
 
 def export_drawing_list(path, project, store):
