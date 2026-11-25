@@ -35,7 +35,6 @@ from detection.regions import (
     assign_measurements_to_regions,
     build_drawing_regions,
     crop_cutout_region,
-    crop_dimension_cluster,
     find_all_cutout_labels,
     find_cutout_label,
     find_detail_labels,
@@ -78,7 +77,6 @@ from utils.geometry import (
     item_center,
     items_in_bbox,
     merge_bboxes,
-    scale_bbox,
 )
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 import re
 
+from parsing.pdf_dimensions import parse_annotation
+
 NUMBER = r'(?:\d+(?:\.\d+)?|\.\d+)'
 VALUE = re.compile(
     rf'(?:(?P<prefix>[Ø∅⌀R])\s*)?(?P<number>{NUMBER})(?:\s*(?P<suffix>DIA\.?|DIAMETER|R))?(?:\s*TYP\.?)?',
@@ -20,14 +22,18 @@ def cutout_annotations(records, assigned_labels=None):
     Only a unique nearest numeric annotation is associated with each label.
     Bounds and text heights are drawing units, so this works across scales.
     """
-    marked = {
-        r['source']['handle']
-        for r in records
-        if re.search(r'\bCUTOUT\b', r['text'], re.I)
-        and VALUE.fullmatch(
-            re.sub(r'\bCUTOUT\b', '', r['text'], flags=re.I).strip()
-        )
-    }
+    marked = set()
+    for record in records:
+        if not re.search(r'\bCUTOUT\b', record['text'], re.I):
+            continue
+        text = re.sub(r'\bCUTOUT\b', '', record['text'], flags=re.I).strip()
+        parsed = parse_annotation(text)
+        if VALUE.fullmatch(text) or (
+            parsed
+            and parsed['category'] not in {'thread', 'angle'}
+            and not parsed.get('parse_incomplete')
+        ):
+            marked.add(record['source']['handle'])
     for label in records:
         if label['text'].strip().upper() != 'CUTOUT' or not label.get(
             'visual_bbox'
@@ -36,8 +42,14 @@ def cutout_annotations(records, assigned_labels=None):
         a = label['visual_bbox']
         candidates = []
         for record in records:
-            if not VALUE.fullmatch(record['text'].strip()) or not record.get(
-                'visual_bbox'
+            parsed = parse_annotation(record['text'].strip())
+            if not record.get('visual_bbox') or (
+                not VALUE.fullmatch(record['text'].strip())
+                and (
+                    not parsed
+                    or parsed['category'] in {'thread', 'angle'}
+                    or parsed.get('parse_incomplete')
+                )
             ):
                 continue
             b = record['visual_bbox']
@@ -90,11 +102,26 @@ def parse_annotations(records, unit):
             re.sub(r'\bCUTOUT\b', '', text, flags=re.I).strip()
         )
         thread = THREAD.fullmatch(text)
-        if not value and not thread:
+        parsed = parse_annotation(
+            re.sub(r'\bCUTOUT\b', '', text, flags=re.I).strip(), unit
+        )
+        if (
+            not value
+            and not thread
+            and (
+                not parsed
+                or parsed.get('parse_incomplete')
+                or parsed.get('reference')
+            )
+        ):
             continue
-        quantity = 1
+        quantity = parsed['quantity'] if parsed else 1
         box = record.get('visual_bbox')
-        if box and (thread or (value and (value['prefix'] or value['suffix']))):
+        if box and (
+            thread
+            or (value and (value['prefix'] or value['suffix']))
+            or (parsed and parsed['category'] in {'diameter', 'thread'})
+        ):
             nearby = []
             for other in records:
                 match = QUANTITY.fullmatch(other['text'].strip())
@@ -109,39 +136,67 @@ def parse_annotations(records, unit):
                 ):
                     nearby.append((abs(gap), other, int(match[1])))
             if nearby:
+                counts = {entry[2] for entry in nearby}
+                if (
+                    min(counts) < 1
+                    or len(counts) > 1
+                    or (
+                        (
+                            quantity != 1
+                            or (parsed and parsed.get('explicit_quantity'))
+                        )
+                        and quantity not in counts
+                    )
+                ):
+                    continue  # Conflicting counts remain unresolved below.
                 _, other, quantity = min(nearby, key=lambda x: x[0])
                 consumed.add(other['source']['handle'])
         source = dict(
             record['source'], type='DXF', extraction='displayed_annotation'
         )
         consumed.add(record['source']['handle'])
-        if thread:
+        if thread or (parsed and parsed['category'] == 'thread'):
             threads.append(
                 {
-                    'thread': re.sub(r'\s+', '', thread[1]).upper(),
+                    'thread': re.sub(
+                        r'\s+', '', thread[1] if thread else parsed['thread']
+                    ).upper(),
                     'quantity': quantity,
                     'status': 'REVIEW',
                     'source': source,
                 }
             )
         else:
-            marker = ((value['prefix'] or '') + (value['suffix'] or '')).upper()
+            marker = (
+                ((value['prefix'] or '') + (value['suffix'] or '')).upper()
+                if value
+                else ''
+            )
             category = (
-                'radius'
+                parsed['category']
+                if not value
+                else 'radius'
                 if marker == 'R'
                 else ('diameter' if marker else 'linear')
             )
             measurements.append(
                 {
+                    **{
+                        key: parsed[key]
+                        for key in ('tolerance', 'alternate', 'reference')
+                        if parsed and key in parsed
+                    },
                     'category': category,
                     'feature': 'cutout'
                     if record['source']['handle'] in cutouts
                     else None,
-                    'value': float(value['number']),
+                    'value': float(value['number'])
+                    if value
+                    else parsed['value'],
                     'display_value': text,
                     'calculated_value': None,
                     'display_matches_calculated': None,
-                    'unit': unit,
+                    'unit': parsed['unit'] if parsed else unit,
                     'quantity': quantity,
                     'verified': False,
                     'source': source,

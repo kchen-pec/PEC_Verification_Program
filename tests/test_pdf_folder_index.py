@@ -1,0 +1,265 @@
+"""Saved folder indexes avoid NAS walks until an explicit refresh."""
+
+import json
+import os
+import threading
+import tkinter as tk
+from unittest.mock import patch
+
+import pytest
+
+from input.pdf_folder_index import indexed_pdfs
+from input.pdf_dimensions import PdfExtractionCancelled
+from test_bom_workflow import workflow, connected_project
+from test_bom_pdf_inventory import project_files, make_pdf
+
+
+def library(tmp_path):
+    root = tmp_path / 'Parts'
+    (root / 'sub').mkdir(parents=True)
+    pdf = root / 'sub' / 'part.pdf'
+    pdf.write_bytes(b'fixture')
+    return root, pdf, tmp_path / 'index'
+
+
+def test_repeat_skips_walk_and_refresh_finds_new_or_deleted_files(tmp_path):
+    root, pdf, cache = library(tmp_path)
+    assert indexed_pdfs([root], cache) == ([pdf], [])
+    added = root / 'new.pdf'
+    added.write_bytes(b'fixture')
+    reports = []
+    with patch('input.bom_lookup.os.walk', side_effect=AssertionError('Unexpected NAS traversal')):
+        assert indexed_pdfs([root], cache, root_reports=reports)[0] == [pdf]
+    assert reports[0]['status'] == 'cached'
+    assert set(indexed_pdfs([root], cache, refresh=True)[0]) == {pdf, added}
+    pdf.unlink()
+    assert indexed_pdfs([root], cache, refresh=True)[0] == [added]
+
+
+def test_saved_coverage_with_a_trailing_separator_reuses_the_inventory(tmp_path):
+    root, pdf, cache = library(tmp_path)
+    indexed_pdfs([root], cache)
+    snapshot = next(cache.glob('*.json'))
+    saved = json.loads(snapshot.read_text())
+    saved['coverage'][0]['path'] = str(root) + os.sep
+    snapshot.write_text(json.dumps(saved))
+    with patch('input.pdf_folder_index.index_pdfs', side_effect=AssertionError('Unexpected NAS traversal')):
+        reports = []
+        assert indexed_pdfs([root], cache, root_reports=reports)[0] == [pdf]
+    assert reports[0]['status'] == 'cached'
+
+
+@pytest.mark.parametrize('age', [2 * 3600, 30 * 86400])
+def test_old_index_is_reused_until_refresh(tmp_path, age):
+    root, pdf, cache = library(tmp_path)
+    indexed_pdfs([root], cache)
+    saved = json.loads(next(cache.glob('*.json')).read_text())
+    added = root / 'new.pdf'
+    added.write_bytes(b'fixture')
+    reports, messages = [], []
+    with patch('input.pdf_folder_index.time.time', return_value=saved['created'] + age):
+        with patch('input.pdf_folder_index.index_pdfs', side_effect=AssertionError('Unexpected NAS traversal')):
+            assert indexed_pdfs([root], cache, root_reports=reports,
+                                progress=lambda count, message: messages.append(message))[0] == [pdf]
+        assert reports[0]['cache_age_seconds'] == age
+        assert 'Refresh folders for new PDFs' in messages[0]
+        assert set(indexed_pdfs([root], cache, refresh=True)[0]) == {pdf, added}
+
+
+@pytest.mark.parametrize('change', ['corrupt', 'outside', 'prefix', 'traversal', 'relative', 'other_drive', 'future', 'infinite', 'nan', 'oversized'])
+def test_invalid_snapshot_is_rebuilt(tmp_path, change):
+    root, pdf, cache = library(tmp_path)
+    indexed_pdfs([root], cache)
+    path = next(cache.glob('*.json'))
+    saved = json.loads(path.read_text())
+    if change == 'future':
+        saved['created'] += 60
+    elif change == 'outside':
+        saved['paths'] = [str(tmp_path / 'private.pdf')]
+    elif change == 'prefix':
+        saved['paths'] = [str(tmp_path / 'Parts-other' / 'private.pdf')]
+    elif change == 'traversal':
+        saved['paths'] = [str(root / '..' / 'private.pdf')]
+    elif change == 'relative':
+        saved['paths'] = ['part.pdf']
+    elif change == 'other_drive':
+        saved['paths'] = ['Z:\\private.pdf']
+    elif change == 'infinite':
+        saved['created'] = float('-inf')
+    elif change == 'nan':
+        saved['created'] = float('nan')
+    elif change == 'oversized':
+        saved['created'] = 10 ** 500
+    path.write_text('broken JSON' if change == 'corrupt' else json.dumps(saved))
+    from input.bom_lookup import index_pdfs
+    with patch('input.pdf_folder_index.index_pdfs', wraps=index_pdfs) as scan:
+        assert indexed_pdfs([root], cache)[0] == [pdf]
+    scan.assert_called_once()
+
+
+def test_partial_and_canceled_walks_never_publish_snapshot(tmp_path):
+    root, pdf, cache = library(tmp_path)
+    def partial(roots, **options):
+        options['root_reports'].append({'path': str(root), 'status': 'partial', 'pdfs_seen': 1, 'new_pdfs': 1})
+        return [pdf], ['Permission denied']
+    with patch('input.pdf_folder_index.index_pdfs', side_effect=partial):
+        assert indexed_pdfs([root], cache)[1] == ['Permission denied']
+    assert not list(cache.glob('*.json'))
+    cancel = threading.Event()
+    def canceled(roots, **options):
+        cancel.set()
+        return [pdf], []
+    with patch('input.pdf_folder_index.index_pdfs', side_effect=canceled):
+        with pytest.raises(PdfExtractionCancelled):
+            indexed_pdfs([root], cache, cancel=cancel)
+    assert not list(cache.glob('*.json'))
+
+
+def test_root_changes_are_isolated_and_offline_roots_do_not_reuse(tmp_path):
+    root, pdf, cache = library(tmp_path)
+    indexed_pdfs([root], cache)
+    other = tmp_path / 'Other'
+    other.mkdir()
+    assert indexed_pdfs([other], cache)[0] == []
+    from input.bom_lookup import index_pdfs
+    with patch('input.pdf_folder_index.Path.is_dir', return_value=False), patch('input.pdf_folder_index.index_pdfs', wraps=index_pdfs) as scan:
+        assert indexed_pdfs([root], cache)[1]
+    scan.assert_called_once()
+
+
+def test_ui_passes_refresh_flag_and_disables_refresh_while_busy(workflow):
+    _, frame = workflow
+    tab = frame.pdfs
+    with patch.object(tab, '_start') as start:
+        tab._find()
+        assert start.call_args.args[1]['refresh_folders'] is False
+        assert start.call_args.args[1]['folder_index_directory'].name == 'folder-index'
+        tab.refresh_folders_button.invoke()
+        assert start.call_args.args[1]['refresh_folders'] is True
+    tab.running = True
+    tab._buttons()
+    assert str(tab.refresh_folders_button['state']) == 'disabled'
+    tab.running = False
+    tab._buttons()
+
+
+def test_folder_cache_does_not_reuse_changed_pdf_content(project_files, tmp_path):
+    from comparison.bom_pdf_inventory import build_bom_inventory
+    from input.pdf_dimensions import file_digest
+    bom, root, pdf, _ = project_files
+    options = {'folder_index_directory': tmp_path / 'folders',
+               'cache_path': tmp_path / 'text.sqlite', 'pdf_discovery_only': True}
+    first = build_bom_inventory(bom, [root], **options)
+    old_hash = first['items'][0]['candidates'][0]['dimension_sha256']
+    make_pdf(pdf, ['ABB CL-100R ALL DIMENSIONS IN INCHES 1.250 DIA.'])
+    with patch('input.bom_lookup.os.walk', side_effect=AssertionError('Unexpected traversal')):
+        second = build_bom_inventory(bom, [root], **options)
+    assert second['search_coverage'][0]['status'] == 'cached'
+    candidate = second['items'][0]['candidates'][0]
+    assert candidate['dimension_sha256'] == file_digest(pdf) != old_hash
+
+
+def test_migrated_index_survives_temporary_cache_cleanup(tmp_path, monkeypatch):
+    from input.pdf_folder_index import default_index_directory
+    root, pdf, _ = library(tmp_path)
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'local'))
+    monkeypatch.setattr('input.pdf_folder_index.tempfile.gettempdir', lambda: str(tmp_path / 'temporary'))
+    legacy = tmp_path / 'temporary' / 'PanelPartVerification' / 'folder-index'
+    first_reports = []
+    indexed_pdfs([root], legacy, root_reports=first_reports)
+    created = first_reports[0]['indexed_at']
+    permanent = default_index_directory()
+    assert not permanent.is_relative_to(tmp_path / 'temporary')
+    reports = []
+    with patch('input.pdf_folder_index.index_pdfs', side_effect=AssertionError('Unexpected NAS traversal')):
+        assert indexed_pdfs([root], permanent, root_reports=reports)[0] == [pdf]
+        assert reports[0]['indexed_at'] == created
+        next(legacy.glob('*.json')).unlink()
+        assert indexed_pdfs([root], permanent)[0] == [pdf]
+    assert next(permanent.glob('*.json')).is_file()
+
+
+def test_failed_refresh_cannot_resurrect_old_temporary_snapshot(tmp_path, monkeypatch):
+    from input.pdf_folder_index import default_index_directory
+    root, pdf, _ = library(tmp_path)
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'local'))
+    monkeypatch.setattr('input.pdf_folder_index.tempfile.gettempdir', lambda: str(tmp_path / 'temporary'))
+    legacy = tmp_path / 'temporary' / 'PanelPartVerification' / 'folder-index'
+    indexed_pdfs([root], legacy)
+    def partial(roots, **options):
+        options['root_reports'].append({'path': str(root), 'status': 'partial', 'pdfs_seen': 1, 'new_pdfs': 1})
+        return [pdf], ['Permission denied']
+    with patch('input.pdf_folder_index.index_pdfs', side_effect=partial):
+        assert indexed_pdfs([root], default_index_directory(), refresh=True)[1]
+    assert not list(legacy.glob('*.json'))
+    from input.bom_lookup import index_pdfs
+    with patch('input.pdf_folder_index.index_pdfs', wraps=index_pdfs) as scan:
+        assert indexed_pdfs([root], default_index_directory())[0] == [pdf]
+    scan.assert_called_once()
+
+
+def test_saved_library_fallback_reuses_combined_snapshot_without_scanning(
+    tmp_path,
+):
+    from input.pdf_folder_index import saved_library_pdfs
+
+    root, pdf, cache = library(tmp_path)
+    phil = root / 'Phil PDFs'
+    phil.mkdir()
+    (phil / 'already-searched.pdf').write_bytes(b'fixture')
+    sibling = tmp_path / 'Parts-other'
+    sibling.mkdir()
+    (sibling / 'private.pdf').write_bytes(b'fixture')
+    indexed_pdfs([root, sibling], cache)
+    (cache / 'corrupt.json').write_text('[]')
+    with patch(
+        'input.pdf_folder_index.index_pdfs',
+        side_effect=AssertionError('Must not walk the NAS'),
+    ):
+        paths, errors, coverage = saved_library_pdfs(
+            root, cache, exclude_roots=[phil]
+        )
+    assert paths == [pdf]
+    assert not errors
+    assert coverage[0]['status'] == 'cached'
+    assert coverage[0]['pdfs_seen'] == 1
+    assert len(list(cache.glob('*.json'))) == 2
+
+
+def test_cached_only_missing_or_bad_index_never_scans_or_removes_files(
+    tmp_path,
+):
+    root, pdf, cache = library(tmp_path)
+    with patch(
+        'input.pdf_folder_index.index_pdfs',
+        side_effect=AssertionError('Must not scan'),
+    ):
+        assert indexed_pdfs([root], cache, cached_only=True)[1]
+    indexed_pdfs([root], cache)
+    snapshot = next(cache.glob('*.json'))
+    snapshot.write_text('broken')
+    with patch(
+        'input.pdf_folder_index.index_pdfs',
+        side_effect=AssertionError('Must not scan'),
+    ):
+        assert indexed_pdfs([root], cache, cached_only=True)[1]
+    assert snapshot.read_text() == 'broken'
+
+
+def test_saved_library_fallback_honors_cancellation(tmp_path):
+    from input.pdf_folder_index import saved_library_pdfs
+
+    root, _, cache = library(tmp_path)
+    indexed_pdfs([root], cache)
+    cancel = threading.Event()
+    cancel.set()
+    with pytest.raises(PdfExtractionCancelled):
+        saved_library_pdfs(root, cache, cancel=cancel)
+
+
+def test_empty_localappdata_falls_back_to_user_appdata(monkeypatch, tmp_path):
+    from input.pdf_folder_index import app_cache_root
+
+    monkeypatch.setenv('LOCALAPPDATA', '')
+    monkeypatch.setattr('input.pdf_folder_index.Path.home', lambda: tmp_path)
+    assert app_cache_root() == tmp_path / 'AppData' / 'Local'

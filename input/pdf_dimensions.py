@@ -8,19 +8,51 @@ import math
 import re
 from pathlib import Path
 
-from parsing.pdf_dimensions import declared_units, alternate_units, parse_annotation
+from parsing.pdf_dimensions import declared_units, alternate_units, parse_annotation, unit_name
+from parsing.pdf_dimensions import NUMBER
 
 
 class PdfExtractionCancelled(Exception):
     """Raised when an extraction cancellation is requested."""
 
 
+def _ocr_issues(issues):
+    return [
+        issue
+        for issue in issues
+        if not issue.startswith(
+            (
+                'MuPDF diagnostics:',
+                'MuPDF page diagnostics:',
+                'PDF required repair ',
+            )
+        )
+    ]
+
+
+def page_needs_ocr(page):
+    return bool(
+        page.get('needs_ocr')
+        and (
+            not page.get('ocr_attempted') or _ocr_issues(page.get('issues', []))
+        )
+    )
+
+
 def file_digest(path):
+    from input.bom_sources import verify_bundle
+
+    expected = verify_bundle(path)
     digest = hashlib.sha256()
     with Path(path).open('rb') as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
-    return digest.hexdigest()
+    value = digest.hexdigest()
+    if expected is not None and value != expected:
+        raise ValueError(
+            'Combined BOM cache changed. Add the original BOM PDFs again.'
+        )
+    return value
 
 
 def select_pages(value, count):
@@ -33,7 +65,10 @@ def select_pages(value, count):
             if len(pair) == 1:
                 pages.append(int(pair[0]))
             elif len(pair) == 2 and int(pair[0]) <= int(pair[1]):
-                pages.extend(range(int(pair[0]), int(pair[1]) + 1))
+                start, stop = map(int, pair)
+                if start < 1 or stop > count:
+                    raise ValueError(f'PDF pages must be between 1 and {count}')
+                pages.extend(range(start, stop + 1))
             else:
                 raise ValueError('Pages must be all or ranges such as 1-3,8,12')
     else:
@@ -43,6 +78,139 @@ def select_pages(value, count):
     ):
         raise ValueError(f'PDF pages must be between 1 and {count}')
     return sorted(set(pages))
+
+
+def _cutout_pairs(items):
+    """Keep both explicit sizes in a prose cutout specification."""
+    scalar = rf'({NUMBER})(?:\s*(?:\u00b1|\+/-)\s*({NUMBER}))?\s*(mm|inches|inch|in\b)'
+    pairs = []
+    for item in items:
+        if item.get('cutout_label') or not re.search(
+            r'\bCUTOUT\b', item['text'], re.I
+        ):
+            continue
+        match = re.search(
+            scalar + r'\s*[x\u00d7]\s*' + scalar, item['text'], re.I
+        )
+        if not match:
+            continue
+        for value, tolerance, unit in (match.groups()[:3], match.groups()[3:]):
+            text = value + ' ' + unit
+            if tolerance:
+                text += ' +/- ' + tolerance + ' ' + unit
+            pairs.append(
+                dict(
+                    item,
+                    text=text,
+                    cutout_label=dict(
+                        text=item['text'],
+                        bbox=item['bbox'],
+                        method=item['method'],
+                    ),
+                )
+            )
+    return pairs
+
+
+def _page_units(items):
+    """Read explicit captions and paired unit labels next to a drawing legend."""
+    text = '\n'.join(item['text'] for item in items)
+    unit, alternate = declared_units(text), alternate_units(text)
+    legends = set()
+    for label in items:
+        if not re.fullmatch(
+            r'\s*(?:LEGEND|DIMENSIONS)\s*', label['text'], re.I
+        ):
+            continue
+        x0, y0, x1, y1 = label['bbox']
+        height = max(1, y1 - y0)
+        nearby = [
+            item
+            for item in items
+            if abs((item['bbox'][0] + item['bbox'][2] - x0 - x1) / 2)
+            <= max(x1 - x0, 3 * height)
+            and y1 <= item['bbox'][1] <= y1 + 7 * height
+        ]
+        for primary in nearby:
+            if not re.fullmatch(
+                r'IN|INCH|INCHES|MM', primary['text'].strip(), re.I
+            ):
+                continue
+            for secondary in nearby:
+                match = re.fullmatch(
+                    r'\(\s*(IN|INCH|INCHES|MM)\s*\)',
+                    secondary['text'].strip(),
+                    re.I,
+                )
+                if (
+                    match
+                    and primary['bbox'][3]
+                    <= secondary['bbox'][1]
+                    <= primary['bbox'][3] + 3 * height
+                ):
+                    pair = (
+                        unit_name(primary['text'].strip()),
+                        unit_name(match[1]),
+                    )
+                    if pair[0] != pair[1]:
+                        legends.add(pair)
+    if len(legends) == 1:
+        primary, secondary = next(iter(legends))
+        if unit and unit != primary:
+            return None, None
+        return primary, secondary
+    return (None, None) if legends else (unit, alternate)
+
+
+def _cutout_labels(items, unit, alternate_unit):
+    """Associate a standalone CUTOUT with a unique number on the preceding line.
+
+    Coordinates are relative to text direction and size, including rotated
+    text. Ambiguous or distant labels stay unassigned; no table region is used.
+    """
+    parsed = [parse_annotation(i['text'], unit, alternate_unit) for i in items]
+    features = {}
+    for index, label in enumerate(items):
+        if label.get('cutout_label'):
+            features[index] = label['cutout_label']
+            continue
+        if not re.fullmatch(r'\s*CUTOUT\s*', label['text'], re.I):
+            if re.search(r'\bCUTOUT\b', label['text'], re.I) and parsed[index]:
+                features[index] = label
+            continue
+        dx, dy = label.get('direction', (1, 0))
+        box = label['bbox']
+        center = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+        along = abs(dx) * (box[2] - box[0]) + abs(dy) * (box[3] - box[1])
+        height = max(
+            1, abs(dy) * (box[2] - box[0]) + abs(dx) * (box[3] - box[1])
+        )
+        neighbors = []
+        for other, (item, value) in enumerate(zip(items, parsed)):
+            if (
+                not value
+                or value.get('value') is None
+                or value.get('bare_integer')
+                or value.get('parse_incomplete')
+            ):
+                continue
+            odx, ody = item.get('direction', (1, 0))
+            if dx * odx + dy * ody < 0.95:
+                continue
+            b = item['bbox']
+            offset = (
+                (b[0] + b[2]) / 2 - center[0],
+                (b[1] + b[3]) / 2 - center[1],
+            )
+            across = -dy * offset[0] + dx * offset[1]
+            if (
+                -3 * height <= across < -0.3 * height
+                and abs(dx * offset[0] + dy * offset[1]) <= along / 2
+            ):
+                neighbors.append(other)
+        if len(neighbors) == 1:
+            features[neighbors[0]] = label
+    return features
 
 
 def _native(page):
@@ -88,7 +256,66 @@ def _native(page):
                         'direction': list(direction),
                     },
                 )
+    items.extend(_cutout_pairs(items))
     return items
+
+
+def _quantity_labels(items, parsed):
+    """Attach a separate count only to a uniquely nearby hole/thread callout."""
+    associations, consumed = {}, set()
+    for label_index, label in enumerate(items):
+        match = re.fullmatch(
+            r'\s*(\d+)\s*(?:HOLES?|PL|PLCS?|PLACES)\.?\s*', label['text'], re.I
+        )
+        if not match:
+            continue
+        neighbors = []
+        for index, (item, annotation) in enumerate(zip(items, parsed)):
+            if not annotation or annotation['category'] not in {
+                'diameter',
+                'thread',
+            }:
+                continue
+            a, b = item['bbox'], label['bbox']
+            dx, dy = item.get('direction', (1, 0))
+            height = max(1, abs(dy) * (a[2] - a[0]) + abs(dx) * (a[3] - a[1]))
+            ox, oy = (b[0] + b[2] - a[0] - a[2]) / 2, (
+                b[1] + b[3] - a[1] - a[3]
+            ) / 2
+            along, across = abs(dx * ox + dy * oy), abs(-dy * ox + dx * oy)
+            width = abs(dx) * max(a[2] - a[0], b[2] - b[0]) + abs(dy) * max(
+                a[3] - a[1], b[3] - b[1]
+            )
+            if across <= 3 * height and along <= width / 2 + height:
+                neighbors.append(((along + across) / height, index))
+        neighbors.sort()
+        if not neighbors:
+            continue
+        nearest = [
+            index
+            for distance, index in neighbors
+            if distance <= neighbors[0][0] + 0.1
+        ]
+        for index in nearest:
+            associations.setdefault(index, []).append(label_index)
+            annotation = parsed[index]
+            quantity = int(match[1])
+            if (
+                len(nearest) != 1
+                or quantity < 1
+                or (
+                    annotation.get('explicit_quantity')
+                    and annotation['quantity'] != quantity
+                )
+                or label.get('conflicting_text')
+            ):
+                annotation['parse_incomplete'] = True
+            else:
+                annotation['quantity'] = quantity
+                annotation['explicit_quantity'] = True
+        if len(nearest) == 1:
+            consumed.add(label_index)
+    return associations, consumed
 
 
 def _overlap(a, b):
@@ -119,6 +346,8 @@ def _ocr_tiles(
     tile_pixels=1800,
     rotations=(0, 90, 270),
     cancel_event=None,
+    progress=None,
+    region=None,
 ):
     import numpy as np
     import pymupdf
@@ -130,15 +359,17 @@ def _ocr_tiles(
     scale = dpi / 72
     edge, overlap = tile_pixels / scale, 96 / scale
     step = edge - overlap
-    rect = page.rect
-    for y in range(max(1, math.ceil(max(0, rect.height - overlap) / step))):
-        for x in range(max(1, math.ceil(max(0, rect.width - overlap) / step))):
+    rect = page.rect if region is None else pymupdf.Rect(region) & page.rect
+    rows = max(1, math.ceil(max(0, rect.height - overlap) / step))
+    columns = max(1, math.ceil(max(0, rect.width - overlap) / step))
+    for y in range(rows):
+        for x in range(columns):
             check_cancelled()
             clip = pymupdf.Rect(
-                x * step,
-                y * step,
-                min(rect.width, x * step + edge),
-                min(rect.height, y * step + edge),
+                rect.x0 + x * step,
+                rect.y0 + y * step,
+                min(rect.x1, rect.x0 + x * step + edge),
+                min(rect.y1, rect.y0 + y * step + edge),
             )
             pix = page.get_pixmap(
                 matrix=pymupdf.Matrix(scale, scale),
@@ -153,6 +384,10 @@ def _ocr_tiles(
             )
             for rotation in rotations:
                 check_cancelled()
+                if progress:
+                    progress(
+                        f'OCR section {y * columns + x + 1}/{rows * columns}, rotation {rotation}'
+                    )
                 rotated = (
                     image
                     if rotation == 0
@@ -174,6 +409,7 @@ def _ocr_tiles(
                         'text': item['text'],
                         'confidence': item.get('confidence'),
                         'method': f'ocr_{rotation}',
+                        'direction': [1, 0] if rotation == 0 else [0, 1 if rotation == 90 else -1],
                         'bbox': [
                             (a + pix.x) / scale,
                             (b + pix.y) / scale,
@@ -194,8 +430,14 @@ def extract_pdf_dimensions(
     recognize=None,
     cache_dir=None,
     cancel_event=None,
+    ocr_progress=None,
+    ocr_engine=None,
+    mounting_area=None,
 ):
     import pymupdf
+    from input.pdf_mounting import validate_area
+
+    area = validate_area(mounting_area) if mounting_area is not None else None
     # MuPDF may recover a damaged page while printing repeated low-level
     # messages. Keep the diagnostic in the page record for review instead.
     pymupdf.TOOLS.mupdf_display_errors(False)
@@ -203,41 +445,119 @@ def extract_pdf_dimensions(
     pymupdf.TOOLS.mupdf_warnings()
     path = Path(path).resolve()
     if (
-        ocr_mode not in {'auto', 'always', 'never'}
+        ocr_mode not in {'auto', 'always', 'never', 'cached'}
         or type(dpi) is not int
         or not 150 <= dpi <= 600
     ):
         raise ValueError(
-            'OCR mode must be auto/always/never and DPI between 150 and 600'
+            'OCR mode must be auto/always/never/cached and DPI between 150 and 600'
         )
     if not part_number or not part_number.strip():
         raise ValueError('part_number is required')
+    from comparison.bom_check_cache import cache_key, rules_fingerprint
+
     digest = file_digest(path)
+    # The parser fingerprint makes fixed parsing rules re-read cached PDFs.
     cache = (
-        Path(cache_dir) / f'{digest}-v4-{ocr_mode}-{dpi}'
+        Path(cache_dir)
+        / f'{digest}-v8-{"auto" if ocr_mode == "cached" else ocr_mode}-{dpi}'
+        f'-{rules_fingerprint("extraction")[:12]}'
         if cache_dir and recognize is None
         else None
     )
+    if cache and area:
+
+        cache = Path(cache_dir) / (
+            'mounting-v1-'
+            + cache_key(
+                [
+                    digest,
+                    area,
+                    rules_fingerprint('extraction'),
+                    'auto' if ocr_mode == 'cached' else ocr_mode,
+                    dpi,
+                ]
+            )
+        )
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
-    model = None
+    model = ocr_engine[0] if ocr_engine else None
     model_error = None
+    tile_results = {}
+    ocr_step = ''
+
+    def report_ocr(message):
+        if cancel_event is not None and cancel_event.is_set():
+            raise PdfExtractionCancelled()
+        if ocr_progress:
+            ocr_progress(
+                f'page {number}/{len(document)}, {ocr_step}: {message}'
+            )
+        if cancel_event is not None and cancel_event.is_set():
+            raise PdfExtractionCancelled()
+
+    def section_progress(message):
+        nonlocal ocr_step
+        ocr_step = message
+        report_ocr('starting')
 
     def recognize_default(image):
         nonlocal model, model_error
+        key = hashlib.sha256(
+            str(image.shape).encode() + image.tobytes()
+        ).hexdigest()
+        target = None
+        items = tile_results.get(key)
+        if items is None and cache_dir:
+            from comparison.bom_check_cache import rules_fingerprint
+            from ocr.cache import read_cached_items
+
+            target = (
+                Path(cache_dir)
+                / 'ocr-tiles-v1'
+                / rules_fingerprint('extraction')
+                / f'{key}.json'
+            )
+            items = read_cached_items(target, key)
+        if items is not None:
+            report_ocr('using saved OCR')
+            tile_results[key] = items
+            return items
         if model_error:
             raise RuntimeError(model_error)
         try:
-            from ocr.engine import create_ocr, run_ocr
+            from ocr.engine import create_ocr, run_ocr, fix_vertical_dimensions
 
             if model is None:
+                report_ocr('loading OCR model')
                 model = create_ocr()
-            return run_ocr(model, image, min_confidence=0.0)
+                if ocr_engine is not None:
+                    ocr_engine.append(model)
+            report_ocr('recognizing text')
+            items = fix_vertical_dimensions(
+                model,
+                image,
+                run_ocr(model, image, min_confidence=0.0),
+                progress=report_ocr,
+            )
+        except PdfExtractionCancelled:
+            raise
         except Exception as exc:
+            if ocr_engine is not None:
+                ocr_engine.clear()
             model_error = f'OCR unavailable: {exc}'
             if exc.__cause__ is not None:
                 model_error += f' Details: {exc.__cause__}'
             raise RuntimeError(model_error) from exc
+        tile_results[key] = items
+        report_ocr('OCR step complete')
+        if target is not None:
+            from input.pdf_folder_index import _write_snapshot
+
+            _write_snapshot(
+                target, {'source_digest': key, 'items': items}, cancel_event
+            )
+        return items
 
     candidates, page_records = [], []
     with pymupdf.open(path) as document:
@@ -247,6 +567,12 @@ def extract_pdf_dimensions(
                 'PDF requires a password; provide an unlocked copy'
             )
         selected = select_pages(pages, len(document))
+        if area:
+            if area['page'] not in selected:
+                raise ValueError(
+                    'The mounting page is not in the selected PDF pages.'
+                )
+            selected = [area['page']]
         for number in selected:
             if cancel_event is not None and cancel_event.is_set():
                 raise PdfExtractionCancelled()
@@ -254,21 +580,111 @@ def extract_pdf_dimensions(
                 progress(number, len(document))
             if cancel_event is not None and cancel_event.is_set():
                 raise PdfExtractionCancelled()
+            page = document[number - 1]
+            rotation = page.rotation
+            # Crop and evidence coordinates share the original, unrotated page.
+            page.set_rotation(0)
+            if area:
+                validate_area(area, (page.rect.width, page.rect.height))
             cache_file = cache / f'page-{number}.json' if cache else None
             if cache_file and cache_file.exists():
                 try:
                     saved = json.loads(cache_file.read_text(encoding='utf-8'))
+                    if ocr_mode in {'auto', 'always'} and page_needs_ocr(
+                        saved['page']
+                    ):
+                        raise ValueError(
+                            'Cached native evidence still requires OCR.'
+                        )
+                    if area and saved['page'].get('mounting_area') != area:
+                        raise ValueError('Mounting cache scope changed.')
+                    for index, item in enumerate(
+                        _cutout_pairs(saved['page'].get('text', []))
+                    ):
+                        parsed = parse_annotation(item['text'])
+                        if not parsed or any(
+                            c.get('feature') == 'cutout'
+                            and c.get('value') == parsed['value']
+                            and c.get('unit') == parsed['unit']
+                            for c in saved['candidates']
+                        ):
+                            continue
+                        candidate_id = f'p{number}-cutout-pair-{index}'
+                        saved['candidates'].append(
+                            dict(
+                                parsed,
+                                id=candidate_id,
+                                feature='cutout',
+                                verified=False,
+                                status='REVIEW',
+                                reason='Explicit cutout pair; confirm source and applicability',
+                                review_reasons=[
+                                    'Feature identity and part applicability need confirmation'
+                                ],
+                                feature_evidence=dict(
+                                    item['cutout_label'],
+                                    association='explicit CUTOUT dimension pair',
+                                ),
+                                transcription_confidence=item.get('confidence'),
+                                source=dict(
+                                    type='PDF',
+                                    pdf_file=str(path),
+                                    sha256=digest,
+                                    page=number,
+                                    bbox=item['bbox'],
+                                    coordinate_system='unrotated_pdf_points',
+                                    extraction=item['method'],
+                                ),
+                            )
+                        )
+                        saved['page']['candidate_ids'].append(candidate_id)
+                    if saved['page'].get('text'):
+                        unit, alternate = _page_units(saved['page']['text'])
+                        if area and area['unit']:
+                            unit, alternate = area['unit'], None
+                        if (unit, alternate) != (
+                            saved['page'].get('declared_unit'),
+                            saved['page'].get('alternate_unit'),
+                        ):
+                            saved['page']['declared_unit'] = unit
+                            saved['page']['alternate_unit'] = alternate
+                            for candidate in saved['candidates']:
+                                parsed = parse_annotation(
+                                    candidate['display_value'], unit, alternate
+                                )
+                                if parsed:
+                                    if candidate.get('quantity_evidence'):
+                                        parsed['quantity'] = candidate[
+                                            'quantity'
+                                        ]
+                                        parsed['explicit_quantity'] = True
+                                    candidate.update(parsed)
+                                    candidate['review_reasons'] = [
+                                        reason
+                                        for reason in candidate[
+                                            'review_reasons'
+                                        ]
+                                        if reason != 'Unit is not established'
+                                        or not candidate.get('unit')
+                                    ]
+                                    if (
+                                        not candidate.get('unit')
+                                        and 'Unit is not established'
+                                        not in candidate['review_reasons']
+                                    ):
+                                        candidate['review_reasons'].append(
+                                            'Unit is not established'
+                                        )
+                                    candidate['reason'] = '; '.join(
+                                        candidate['review_reasons']
+                                    )
                     for candidate in saved['candidates']:
                         candidate['source']['pdf_file'] = str(path)
                     candidates.extend(saved['candidates'])
                     page_records.append(dict(saved['page'], cache_hit=True))
                     continue
-                except (ValueError, KeyError, TypeError):
+                except (OSError, ValueError, KeyError, TypeError):
                     pass  # Incomplete cache entries are recomputed.
-            page = document[number - 1]
-            rotation = page.rotation
-            # Use unrotated PDF points for native text, OCR, and evidence crops.
-            page.set_rotation(0)
             issues = []
             if number == selected[0] and (
                 open_warnings or document.is_repaired
@@ -278,13 +694,18 @@ def extract_pdf_dimensions(
                 )
                 if open_warnings:
                     issues.append(f'MuPDF diagnostics: {open_warnings}')
-            items = _native(page)
+            native = _native(page)
+            scope = pymupdf.Rect(area['bbox']) if area else page.rect
+            items = (
+                [i for i in native if scope.contains(pymupdf.Rect(i['bbox']))]
+                if area
+                else native
+            )
             if cancel_event is not None and cancel_event.is_set():
                 raise PdfExtractionCancelled()
             images = page.get_image_info()
             image_area = sum(
-                max(0, i['bbox'][2] - i['bbox'][0])
-                * max(0, i['bbox'][3] - i['bbox'][1])
+                max(0, (pymupdf.Rect(i['bbox']) & scope).get_area())
                 for i in images
             )
             native_chars = sum(len(i['text']) for i in items)
@@ -295,7 +716,7 @@ def extract_pdf_dimensions(
             needs_ocr = (
                 native_chars < 300
                 or not native_candidates
-                or image_area > page.rect.get_area() * 0.01
+                or image_area > scope.get_area() * 0.01
                 or any('\ufffd' in i['text'] for i in items)
             )
             ocr_attempted = ocr_mode == 'always' or (
@@ -303,13 +724,41 @@ def extract_pdf_dimensions(
             )
             if ocr_attempted:
                 try:
+                    region = scope if area else None
+                    if (
+                        area is None
+                        and ocr_mode != 'always'
+                        and images
+                        and native_chars >= 300
+                        and native_candidates
+                        and not any('\ufffd' in i['text'] for i in items)
+                    ):
+                        bounds = pymupdf.Rect(images[0]['bbox'])
+                        for image in images[1:]:
+                            bounds |= pymupdf.Rect(image['bbox'])
+                        bounds &= page.rect
+                        # Outlined lettering outside images needs the full page.
+                        if not bounds.is_empty and all(
+                            bounds.contains(d['rect'])
+                            for d in page.get_drawings()
+                        ):
+                            region = bounds
                     for observation in _ocr_tiles(
                         page,
                         recognize or recognize_default,
                         dpi,
                         cancel_event=cancel_event,
+                        **({'region': region} if region is not None else {}),
+                        **(
+                            {'progress': section_progress}
+                            if ocr_progress
+                            else {}
+                        ),
                     ):
-                        _merge_observation(items, observation)
+                        if area is None or scope.contains(
+                            pymupdf.Rect(observation['bbox'])
+                        ):
+                            _merge_observation(items, observation)
                 except PdfExtractionCancelled:
                     raise
                 except Exception as exc:
@@ -324,13 +773,54 @@ def extract_pdf_dimensions(
             if page_warnings:
                 issues.append(f'MuPDF page diagnostics: {page_warnings}')
             page_text = '\n'.join(i['text'] for i in items)
-            unit = declared_units(page_text)
-            alternate_unit = alternate_units(page_text)
+            unit, alternate_unit = _page_units(items)
+            if area and area['unit']:
+                unit, alternate_unit = area['unit'], None
+            cutout_labels = _cutout_labels(items, unit, alternate_unit)
+            parsed_items = [
+                parse_annotation(item['text'], unit, alternate_unit)
+                for item in items
+            ]
+            quantity_labels, consumed_counts = _quantity_labels(
+                items, parsed_items
+            )
             ids = []
             for index, item in enumerate(items):
                 if cancel_event is not None and cancel_event.is_set():
                     raise PdfExtractionCancelled()
-                parsed = parse_annotation(item['text'], unit, alternate_unit)
+                if index in consumed_counts:
+                    continue
+                parsed = parsed_items[index]
+                quantity_evidence = [
+                    items[label] for label in quantity_labels.get(index, [])
+                ]
+                if quantity_evidence:
+                    evidence = [item, *quantity_evidence]
+                    item = dict(
+                        item,
+                        bbox=[
+                            min(e['bbox'][0] for e in evidence),
+                            min(e['bbox'][1] for e in evidence),
+                            max(e['bbox'][2] for e in evidence),
+                            max(e['bbox'][3] for e in evidence),
+                        ],
+                        method=next(
+                            (
+                                e['method']
+                                for e in evidence
+                                if e['method'].startswith('ocr')
+                            ),
+                            item['method'],
+                        ),
+                        confidence=min(
+                            (
+                                e['confidence']
+                                for e in evidence
+                                if e.get('confidence') is not None
+                            ),
+                            default=None,
+                        ),
+                    )
                 if parsed is None:
                     # Retain compact dimension-like strings that cannot be parsed
                     # safely (limits, symbols, broken fractions); never guess a value.
@@ -339,13 +829,22 @@ def extract_pdf_dimensions(
                         len(text) > 70
                         or not re.search(r'\d', text)
                         or not re.search(
-                            r'\d/\d|[\u00d8\u2300\u2205\u00b1]|\d+\.\d+\s*[-+]',
+                            r'\d/\d|[\u00d8\u2300\u2205\u00b1]|\d+\.\d+\s*[-+]|\bM\s*\d|#\s*\d+\s*-|\d+\s*-\s*\d+\s*(?:UNC|UNF|NPT)|\b(?:HOLES?|TAPPED|THRU)\b',
                             text,
+                            re.I,
                         )
                     ):
                         continue
+                    is_thread = bool(
+                        re.search(
+                            r'\bM\s*\d|#\s*\d+\s*-|\b(?:UNC|UNF|NPT|TAP(?:PED)?)\b',
+                            text,
+                            re.I,
+                        )
+                    )
                     parsed = {
-                        'category': 'linear',
+                        'category': 'thread' if is_thread else 'linear',
+                        **({'thread': text} if is_thread else {}),
                         'value': None,
                         'unit': unit,
                         'quantity': 1,
@@ -387,7 +886,7 @@ def extract_pdf_dimensions(
                 candidate = dict(
                     parsed,
                     id=candidate_id,
-                    feature=None,
+                    feature='cutout' if index in cutout_labels else None,
                     verified=False,
                     status='REVIEW',
                     review_reasons=reasons,
@@ -404,10 +903,32 @@ def extract_pdf_dimensions(
                         'extraction': item['method'],
                     },
                 )
+                if quantity_evidence:
+                    candidate['quantity_evidence'] = quantity_evidence
+                if index in cutout_labels:
+                    label = cutout_labels[index]
+                    candidate['feature_evidence'] = {
+                        'text': label['text'],
+                        'bbox': label['bbox'],
+                        'extraction': label['method'],
+                        'association': 'adjacent CUTOUT label',
+                    }
                 candidates.append(candidate)
                 ids.append(candidate_id)
             page_records.append(
                 {
+                    **(
+                        dict(
+                            mounting_area=area,
+                            excluded_native_text=[
+                                i
+                                for i in native
+                                if not scope.contains(pymupdf.Rect(i['bbox']))
+                            ],
+                        )
+                        if area
+                        else {}
+                    ),
                     'page': number,
                     'rotation': rotation,
                     'width': page.rect.width,
@@ -416,6 +937,8 @@ def extract_pdf_dimensions(
                         i['method'] == 'native_text' for i in items
                     ),
                     'ocr_attempted': ocr_attempted,
+                    'needs_ocr': needs_ocr,
+                    'has_raster_content': image_area > scope.get_area() * 0.01,
                     'declared_unit': unit,
                     'alternate_unit': alternate_unit,
                     'candidate_ids': ids,
@@ -424,7 +947,9 @@ def extract_pdf_dimensions(
                     'text': items,
                 }
             )
-            if cache_file and not issues:
+            if cache_file and (
+                not _ocr_issues(issues) or ocr_mode in {'cached', 'never'}
+            ):
                 temporary = cache_file.with_suffix('.tmp')
                 temporary.write_text(
                     json.dumps(
@@ -447,6 +972,7 @@ def extract_pdf_dimensions(
                 'part_number': part_number.strip(),
                 'pages': selected,
                 'candidates': candidates,
+                **(dict(mounting_area=area) if area else {}),
             },
             sort_keys=True,
         ).encode('utf-8')
@@ -457,8 +983,10 @@ def extract_pdf_dimensions(
         'part_number': part_number.strip(),
         'extraction_id': extraction_id,
         'source': {'pdf_file': str(path), 'format': 'PDF', 'sha256': digest},
+        **(dict(mounting_area=area) if area else {}),
         'page_count': count,
         'selected_pages': selected,
+        'omitted_pages': sorted(set(range(1, count + 1)) - set(selected)),
         'pages': page_records,
         'measurements': [],
         'thread_callouts': [],
@@ -468,5 +996,12 @@ def extract_pdf_dimensions(
         'notes': [
             'Values are printed annotations, never measurements inferred from image scale.',
             'Pages may contain multiple products; confirm applicability before approving candidates.',
+            *(
+                [
+                    'Only the selected mounting area was read. Other areas and pages are unchecked; area selection does not approve the model, values or placement.'
+                ]
+                if area
+                else []
+            ),
         ],
     }

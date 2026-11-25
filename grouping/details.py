@@ -349,6 +349,8 @@ def _measurement(item):
         )
         else None,
         "value": item.get("display_numeric_value"),
+        "quantity": item.get("quantity", 1),
+        "quantity_unresolved": item.get("quantity_unresolved", False),
         "display_value": item["display_value"],
         "calculated_value": item["calculated_value"],
         "display_matches_calculated": item["display_matches_calculated"],
@@ -359,12 +361,17 @@ def _measurement(item):
 
 
 def _invalid_reason(item, view=None):
+    if item.get('quantity_unresolved'):
+        return 'hole/place quantity is missing or unreadable'
     value = item.get("display_numeric_value")
     if value is None:
         return "displayed numeric value could not be resolved"
     if value < 0:
         return "negative measurement"
-    if item.get("category") in {"diameter", "radius"} and value > 20:
+    # The limit is 20 inch; unknown units keep the old inch assumption.
+    mm_per_unit = {"inch": 25.4, "foot": 304.8, "mm": 1, "cm": 10, "m": 1000}
+    size_mm = value * mm_per_unit.get(item.get("unit"), 25.4)
+    if item.get("category") in {"diameter", "radius"} and size_mm > 508:
         return "diameter/radius exceeds expected detail range"
     return None
 
@@ -382,6 +389,7 @@ def _hole_callout(item):
         "display_value": item["display_value"],
         "unit": item["unit"],
         "quantity": item["quantity"],
+        "quantity_unresolved": item.get('quantity_unresolved', False),
         "typical": item["typical"],
         "status": "RESOLVED" if item["verified"] else "REVIEW",
         "source": {"type": "DXF", "handle": item["source"]["handle"]},
@@ -392,6 +400,7 @@ def _thread_callout(item):
     return {
         "thread": item["thread"],
         "quantity": item["quantity"],
+        "quantity_unresolved": item.get('quantity_unresolved', False),
         "status": "RESOLVED" if item["verified"] else "REVIEW",
         "source": {"type": "DXF", "handle": item["source"]["handle"]},
     }

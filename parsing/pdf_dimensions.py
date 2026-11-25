@@ -38,6 +38,23 @@ def declared_units(text):
         'mm' if m.upper().startswith(('MM', 'MILLI')) else 'inch'
         for m in matches
     }
+    captions = re.findall(
+        r'\bDIMENSIONS\s*[\[(]\s*(MM|INCHES|INCH|IN)\s*(?:[,;]\s*(?:MM|INCHES|INCH|IN)\s*)?[\])]',
+        text,
+        re.I,
+    )
+    units.update(
+        'mm' if value.upper() == 'MM' else 'inch' for value in captions
+    )
+    labels = re.findall(
+        r'\b(?:UNITS|DIMENSIONS)\s*[:=]\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH|IN)\b',
+        text,
+        re.I,
+    )
+    units.update(
+        'mm' if value.upper().startswith(('MM', 'MILLI')) else 'inch'
+        for value in labels
+    )
     return next(iter(units)) if len(units) == 1 else None
 
 
@@ -48,7 +65,19 @@ def alternate_units(text):
         text,
         re.I,
     )
-    return 'inch' if matches and declared_units(text) == 'mm' else None
+    ordered = re.findall(
+        r'\bDIMENSIONS\s*[\[(]\s*(MM|INCHES|INCH|IN)\s*[,;]\s*(MM|INCHES|INCH|IN)\s*[\])]',
+        text,
+        re.I,
+    )
+    alternatives = {
+        unit_name(second)
+        for first, second in ordered
+        if unit_name(first) == declared_units(text)
+    }
+    if matches and declared_units(text) == 'mm':
+        alternatives.add('inch')
+    return next(iter(alternatives)) if len(alternatives) == 1 else None
 
 
 def parse_annotation(text, default_unit=None, alternate_unit=None):
@@ -77,12 +106,20 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         # Parentheses alone do not establish a unit or conversion factor.
         default_unit = alternate_unit
     quantity = 1
-    q = re.match(r'^(\d+)\s*[Xx]\s*(?=[Ø⌀∅ΦRM#\d.])', text)
+    q = re.match(
+        r'^(?:(\d+)\s*(?:[Xx×]|HOLES?\b)|\((\d+)\))\s*(?=[Ø⌀∅ΦRM#\d.])',
+        text,
+        re.I,
+    )
     if q:
-        quantity, text = int(q[1]), text[q.end() :]
-    suffix = re.search(r'\s+(\d+)\s*(?:PLCS?|PLACES|HOLES)\.?$', text, re.I)
+        quantity, text = int(q[1] or q[2]), text[q.end() :]
+    suffix = re.search(r'\s+(\d+)\s*(?:PL|PLCS?|PLACES|HOLES?)\.?$', text, re.I)
     if suffix:
+        if q and quantity != int(suffix[1]):
+            return None
         quantity, text = int(suffix[1]), text[: suffix.start()].rstrip(' ,;')
+    if quantity < 1:
+        return None
     # Quantity notes commonly follow the diameter marker, for example
     # ".125 DIA., 2 HOLES". Remove the quantity before classifying the suffix.
     suffix_diameter = bool(re.search(r'\s+(?:DIA\.?|DIAMETER)$', text, re.I))
@@ -97,15 +134,19 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
     )
     text = re.sub(r'\s*(?:REF|TYP)\.?$', '', text, flags=re.I).strip()
     # Threads are never interpreted as a linear value or a tolerance.
+    thread = re.sub(
+        r'\s+(?:TAP(?:PED)?(?:\s+HOLE)?|THRU)\.?$', '', text, flags=re.I
+    )
     if re.fullmatch(
-        r'(?:M\d+(?:\.\d+)?\s*[xX]\s*\d+(?:\.\d+)?|(?:#\d+|\d+/\d+|\d+)-\d+\s*(?:UNC|UNF|UNEF))(?:\s*-?\s*\d[ABH])?',
-        text,
+        r'(?:M\d+(?:\.\d+)?(?:\s*[xX×]\s*\d+(?:\.\d+)?)?|(?:#\s*\d+|\d+/\d+|\d+)-\d+\s*(?:UNC|UNF|UNEF|NPTF?))(?:\s*-?\s*\d[ABH])?',
+        thread,
         re.I,
     ):
         return {
             'category': 'thread',
-            'thread': text.upper(),
+            'thread': thread.upper().replace('×', 'X'),
             'quantity': quantity,
+            'explicit_quantity': bool(q or suffix),
             'value': None,
             'unit': None,
             'display_value': raw,
@@ -161,6 +202,8 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         tolerance = {'unresolved': rest}
     elif rest and rest not in {'°', 'DEG'}:
         return None
+    # "10.5 ± 0.1 mm": a unit written once at the end applies to the value too.
+    value_unit = match['unit'] or (symmetric[2] if symmetric else None)
     prefix = (match['prefix'] or '').upper()
     category = (
         'angle'
@@ -174,18 +217,19 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
     unit = (
         'degree'
         if category == 'angle'
-        else unit_name(match['unit']) or default_unit
+        else unit_name(value_unit) or default_unit
     )
     return {
         'category': category,
         'value': value,
         'unit': unit,
         'quantity': quantity,
+        'explicit_quantity': bool(q or suffix),
         'display_value': raw,
         'tolerance': tolerance,
         'alternate': alternate,
         'reference': reference,
-        'explicit_unit': bool(match['unit']),
+        'explicit_unit': bool(value_unit),
         'parenthesized': parenthesized,
         **(
             {'parse_incomplete': True}

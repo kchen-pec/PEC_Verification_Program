@@ -1,0 +1,226 @@
+"""Mounting PDFs compare independently and PASS only on complete numeric evidence."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+import tkinter as tk
+from unittest.mock import Mock
+
+import pymupdf
+import pytest
+
+from bom_pdf_ui import BomPdfTab
+from comparison.bom_auto_compare import available_source, compare_available_bom_pdfs
+from comparison.bom_measurement_checks import numeric_part
+from comparison.bom_pdf_inventory import validate_inventory
+from input.part import extract_part
+from input.pdf_dimensions import _cutout_labels
+from test_bom_auto_compare import auto_project
+from test_bom_pdf_inventory import project_files
+from test_dxf_regression import drawing
+
+
+def make_plate(path, width="5.47", height="7.36", label=True):
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((30, 30), "DIMENSIONS ARE IN INCHES")
+        page.insert_text((100, 120), width)
+        page.insert_text((250, 220), height)
+        if label:
+            page.insert_text((93, 133), "CUTOUT")
+            page.insert_text((243, 233), "CUTOUT")
+        page.insert_text(
+            (400, 100), "5.75"
+        )  # Overall size cannot satisfy a cutout.
+        page.insert_text((400, 120), "7.63")
+        doc.save(path)
+
+
+@pytest.fixture
+def plates(auto_project, tmp_path):
+    project, panel = auto_project
+    drawing(panel, ["7.36 CUTOUT", "5.47 CUTOUT"])
+    paths = [
+        tmp_path / f"73-154-908-0{i} SEL-2411 PLATE (Pompano).pdf"
+        for i in (1, 2)
+    ]
+    for path in paths:
+        make_plate(path)
+    item = project["items"][0]
+    item["candidates"] = [
+        {"path": str(p), "score": 40, "reason": "Model family; check variant"}
+        for p in paths
+    ]
+    project["items"][1].update(required=False, scope_note="Other component")
+    return project, panel, paths
+
+
+def test_two_family_plate_pdfs_automatically_pass_same_complete_cutout(plates):
+    project, panel, paths = plates
+    original = deepcopy(project)
+    assert available_source(project["items"][0]) == (None, "CHECK MODEL")
+    result = compare_available_bom_pdfs(project, panel)
+    assert project == original
+    item = result["items"][0]
+    assert item["measurement_comparison"]["status"] == "PASS"
+    assert [c["status"] for c in item["candidate_comparisons"]] == [
+        "PASS",
+        "PASS",
+    ]
+    assert [
+        c["source_pdf"]["path"] for c in item["candidate_comparisons"]
+    ] == list(map(str, paths))
+    assert all(
+        c["matched_details"] == ["DETAIL A"] and c["quality_status"] == "REVIEW"
+        for c in item["candidate_comparisons"]
+    )
+    assert not item.get("auto_pdf") and not item["confirmed_pdf"]
+    assert result["automatic_comparison"]["compared"] == 1
+    assert result["automatic_comparison"]["pdfs_compared"] == 2
+    validate_inventory(json.loads(json.dumps(result)))
+    # Numeric PASS does not edit the underlying extraction's verification flags.
+    part = extract_part(paths[0], "fixture", ocr_mode="never")
+    cutouts = [
+        v for v in part["unresolved_dimensions"] if v.get("feature") == "cutout"
+    ]
+    assert {v["value"] for v in cutouts} == {5.47, 7.36}
+    assert all(
+        not v["verified"] and v["feature_evidence"]["text"] == "CUTOUT"
+        for v in cutouts
+    )
+
+
+def test_changed_axis_does_not_pass_and_other_pdf_still_passes(plates):
+    project, panel, paths = plates
+    make_plate(paths[1], height="7.40")
+    item = compare_available_bom_pdfs(project, panel)["items"][0]
+    first, second = item["candidate_comparisons"]
+    assert first["status"] == "PASS" and second["status"] != "PASS"
+    assert not second["matched_details"]
+    assert second["comparison"]["results"]["DETAIL A"]["missing_from_part"][
+        "measurements"
+    ]
+
+
+def test_overall_sizes_without_cutout_evidence_cannot_pass(plates):
+    project, panel, paths = plates
+    for path in paths:
+        make_plate(path, label=False)
+    assert (
+        compare_available_bom_pdfs(project, panel)["items"][0][
+            "measurement_comparison"
+        ]["status"]
+        != "PASS"
+    )
+
+
+def test_one_corrupt_candidate_does_not_hide_the_matching_drawing(plates):
+    project, panel, paths = plates
+    paths[0].write_bytes(b"corrupt")
+    item = compare_available_bom_pdfs(project, panel)["items"][0]
+    assert [c["status"] for c in item["candidate_comparisons"]] == [
+        "ERROR / REVIEW",
+        "PASS",
+    ]
+    assert item["measurement_comparison"]["status"] == "PASS"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"source": {"extraction": "ocr"}},
+        {"unit": None},
+        {"bare_integer": True},
+        {"parse_incomplete": True},
+        {"conflicting_text": ["7.38"]},
+        {"requires_source_confirmation": True},
+        {"feature_evidence": {"extraction": "ocr"}},
+    ],
+)
+def test_uncertain_or_edited_values_are_never_promoted_to_numeric_pass(change):
+    value = {
+        "category": "linear",
+        "value": 7.36,
+        "feature": "cutout",
+        "unit": "inch",
+        "source": {"extraction": "native_text"},
+        **change,
+    }
+    result, accepted = numeric_part({"unresolved_dimensions": [value]})
+    assert not accepted
+    assert not result["measurements"] and result["unresolved_dimensions"] == [
+        value
+    ]
+
+
+@pytest.mark.parametrize("angle", [(1, 0), (0, -1)])
+def test_cutout_label_association_uses_text_direction_not_fixed_page_region(
+    angle,
+):
+    dx, dy = angle
+    # A number 12 points above the label in its local reading direction.
+    cx, cy = 200 + 12 * dy, 200 - 12 * dx
+    label_box = [180, 195, 220, 205] if dx else [195, 180, 205, 220]
+    items = [
+        {"text": "CUTOUT", "bbox": label_box, "direction": angle},
+        {
+            "text": "5.47",
+            "bbox": [cx - 4, cy - 4, cx + 4, cy + 4],
+            "direction": angle,
+        },
+    ]
+    assert _cutout_labels(items, "inch", None) == {1: items[0]}
+
+
+def test_ambiguous_cutout_label_and_distant_number_stay_unassigned():
+    label = {"text": "CUTOUT", "bbox": [80, 100, 120, 110]}
+    first = {"text": "5.47", "bbox": [85, 86, 98, 96]}
+    second = {"text": "7.36", "bbox": [101, 86, 114, 96]}
+    assert _cutout_labels([label, first, second], "inch", None) == {}
+    assert (
+        _cutout_labels(
+            [label, {**first, "bbox": [85, 20, 98, 30]}], "inch", None
+        )
+        == {}
+    )
+
+
+def test_pdf_rows_display_each_pass_and_selected_pdf_evidence(plates):
+    project, panel, paths = plates
+    result = compare_available_bom_pdfs(project, panel)
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        tab = BomPdfTab(
+            root,
+            bom_path=tk.StringVar(value=project["bom"]["path"]),
+            panel_path=tk.StringVar(value=str(panel)),
+            roots=tk.StringVar(),
+            on_compare=Mock(),
+        )
+        tab.auto_compare.set(False)
+        tab.show_more_pdfs.set(False)
+        tab.project = result
+        tab._populate()
+        part_row = tab.tree.get_children()[0]
+        assert tab.tree.set(part_row, "status") == "Choose drawing"
+        children = tab.tree.get_children(f"{part_row}:choices")
+        assert len(children) == 2
+        assert all(
+            tab.tree.set(row, "status") == "Measurements match"
+            for row in children
+        )
+        assert all(
+            tab.tree.set(row, "comparison") == "DETAIL A" for row in children
+        )
+        tab.tree.selection_set(children[1])
+        tab._selected(None)
+        evidence = tab.details.get("1.0", "end")
+        assert (
+            str(paths[1]) in evidence
+            and "5.47 inch" in evidence
+            and "7.36 inch" in evidence
+        )
+        assert "DXF DETAIL A: PASS" in evidence
+    finally:
+        root.destroy()

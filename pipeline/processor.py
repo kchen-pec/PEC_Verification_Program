@@ -23,6 +23,7 @@ from parsing.dimensions import (
     extract_quantity,
     extract_value,
     looks_like_dimension,
+    stated_unit,
 )
 from pdf.rendering import render_page
 from utils.geometry import item_center, items_in_bbox
@@ -120,7 +121,7 @@ def extract_dimensions_from_ocr(ocr_items):
                 "raw_text": text,
                 "type": classify_dimension(text),
                 "value": value,
-                "unit": "inch",
+                "unit": stated_unit(text),
                 "quantity": extract_quantity(text),
                 "confidence": (
                     round(item["confidence"], 4)
@@ -141,7 +142,12 @@ def process_pdf(pdf_path, output_path):
     fitz.TOOLS.mupdf_display_errors(False)
     fitz.TOOLS.mupdf_display_warnings(False)
     fitz.TOOLS.mupdf_warnings()
-    doc = fitz.open(pdf_path)
+    # Close the PDF even when OCR or a page fails, so Windows does not keep it locked.
+    with fitz.open(pdf_path) as doc:
+        return _process_document(doc, pdf_path, output_path)
+
+
+def _process_document(doc, pdf_path, output_path):
     opening_diagnostics = fitz.TOOLS.mupdf_warnings()
 
     ocr = create_ocr()
@@ -369,7 +375,5 @@ def process_pdf(pdf_path, output_path):
         save_progress(result, output_path)
 
         print(f"Progress saved after page " f"{page_number}")
-
-    doc.close()
 
     return result

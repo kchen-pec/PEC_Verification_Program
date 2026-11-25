@@ -90,13 +90,3 @@ def items_in_bbox(ocr_items, bbox):
             selected.append(item)
 
     return selected
-
-
-def scale_bbox(bbox, scale):
-
-    return {
-        "x0": int(bbox["x0"] * scale),
-        "y0": int(bbox["y0"] * scale),
-        "x1": int(bbox["x1"] * scale),
-        "y1": int(bbox["y1"] * scale),
-    }

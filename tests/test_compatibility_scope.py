@@ -60,7 +60,13 @@ class CompatibilityScopeTests(unittest.TestCase):
             dimension(0.14, 'diameter', handle='EXTRA'),
         ]
         report = self.compare(required, required[:2])
-        self.assertEqual(report['status'], 'PASS')
+        # The cutout matches, but the unassigned hole beside it is unchecked.
+        self.assertEqual(report['status'], 'REVIEW')
+        self.assertFalse(report['requirements_satisfied'])
+        self.assertIn(
+            'panel holes beside the cutout are not checked against this part',
+            report['review_reasons'],
+        )
         self.assertFalse(report['missing_from_part']['measurements'])
         self.assertEqual(report['layout_requirements'][0]['value'], 0.14)
         self.assertIn(

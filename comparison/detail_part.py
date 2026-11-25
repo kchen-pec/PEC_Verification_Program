@@ -55,6 +55,166 @@ def measurement_key(item):
     return (category, numeric, unit)
 
 
+# Default fit band when the part drawing prints no tolerance: +/-0.01 in.
+FIT_TOLERANCE_MM = 0.254
+OUTSIDE_FIT = ':outside_fit'
+_NON_MOUNTING = re.compile(r'\b(?:OVERALL|BODY|DEPTH|BEZEL|HOUSING|THICKNESS)\b', re.I)
+_MOUNTING = re.compile(r'CUT[- ]?OUT|HOLE|MOUNT|DRILL|PANEL', re.I)
+
+
+def non_mounting_feature(item):
+    """Overall/body/bezel sizes describe the part, not the panel opening."""
+    feature = str(item.get('feature') or '')
+    return bool(_NON_MOUNTING.search(feature)) and not _MOUNTING.search(feature)
+
+
+def _to_mm(value, unit):
+    factor = {'inch': 25.4, 'mm': 1.0, 'cm': 10.0}.get(_unit(unit))
+    if factor is None or isinstance(value, bool):
+        return None
+    return float(value) * factor
+
+
+def panel_actual_mm(item):
+    """Panel size in mm, using CAD geometry when it rounds to the printed value."""
+    value = item['value']
+    calculated = item.get('calculated_value')
+    if isinstance(calculated, (int, float)) and not isinstance(calculated, bool):
+        half_step = float(Decimal(1).scaleb(Decimal(str(value)).as_tuple().exponent)) / 2
+        if abs(calculated - float(value)) <= half_step + 1e-9:
+            value = calculated
+    return _to_mm(value, item.get('unit'))
+
+
+def part_range_mm(item):
+    """Allowed panel size in mm: printed tolerance, MIN, or the default band."""
+    nominal = _to_mm(item['value'], item.get('unit'))
+    if nominal is None:
+        return None
+    tolerance = item.get('tolerance') or {}
+    if tolerance.get('unresolved'):
+        return None  # The lost symbol may be a minus sign; never assume a band.
+    plus, minus = tolerance.get('plus'), tolerance.get('minus')
+    if isinstance(plus, (int, float)) and isinstance(minus, (int, float)):
+        unit = tolerance.get('unit') or item.get('unit')
+        plus, minus = _to_mm(plus, unit), _to_mm(minus, unit)
+        if plus is not None and minus is not None:
+            return nominal - abs(minus), nominal + abs(plus)
+    text = str(item.get('display_value') or item.get('text') or '')
+    if re.search(r'\bMIN\b', text, re.I):
+        return nominal, nominal + FIT_TOLERANCE_MM
+    return nominal - FIT_TOLERANCE_MM, nominal + FIT_TOLERANCE_MM
+
+
+def mark_stacked_minus_zero(items, pool=None):
+    """Read 'Ø22.3' with a lone '0' just right of it as a stacked +x/-0 tolerance.
+
+    PDF text often splits a stacked tolerance into separate items and drops
+    the '+x' line; the remaining lower '0' still means the size is a minimum.
+    ``pool`` holds every reading of the part, so a value moved to another
+    list still finds its tolerance on the page.
+    """
+
+    def box(item):
+        source = item.get('source') or {}
+        bbox = source.get('bbox')
+        if isinstance(bbox, dict):
+            bbox = [bbox.get(k) for k in ('x0', 'y0', 'x1', 'y1')]
+        if (
+            isinstance(bbox, (list, tuple)) and len(bbox) == 4
+            and all(isinstance(v, (int, float)) for v in bbox)
+        ):
+            return source.get('page'), bbox
+        return None
+
+    zeros = [
+        box(item)
+        for item in (pool if pool is not None else items)
+        if item.get('value') == 0
+        and str(item.get('display_value', '')).strip() == '0'
+        and box(item)
+    ]
+
+    def stacked(item):
+        located = box(item)
+        if not located or not item.get('value') or item.get('tolerance'):
+            return False
+        page, (x0, y0, x1, y1) = located
+        height = max(y1 - y0, 1e-6)
+        return any(
+            zero_page == page
+            and 0 <= zx0 - x1 <= 1.5 * height
+            and zy0 < y1 and zy1 > y0  # same line
+            and zy0 > y0               # lower half: the minus line
+            for zero_page, (zx0, zy0, zx1, zy1) in zeros
+        )
+
+    return [
+        dict(
+            item,
+            tolerance=dict(plus=FIT_TOLERANCE_MM, minus=0, unit='mm'),
+            tolerance_inferred='stacked minus-zero',
+        )
+        if stacked(item)
+        else item
+        for item in items
+    ]
+
+
+def part_fits_panel(part_item, panel_item):
+    """Same kind of feature, and the panel size lies within the part's range."""
+    if part_item.get('category') != panel_item.get('category'):
+        return False
+    actual, allowed = panel_actual_mm(panel_item), part_range_mm(part_item)
+    if actual is None or allowed is None:
+        return False
+    return allowed[0] - 1e-6 <= actual <= allowed[1] + 1e-6
+
+
+def _fit_to_panel(panel_items, part_items, counter):
+    """Re-key each part value onto the panel value it fits; others never match.
+
+    Counter keys stay exact, so a part value that only coincides with a panel
+    key after rounding (but is outside the allowed range) is moved aside.
+    """
+    targets = []
+    for item in panel_items:
+        try:
+            key = measurement_key(item)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if key[2] == 'mm':
+            targets.append((key, item))
+    fitted = Counter(counter)
+    for item in part_items:
+        try:
+            key = measurement_key(item)
+            amount = _quantity(item.get('quantity', 1))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if key[2] != 'mm' or fitted[key] < amount:
+            continue
+        matches = [
+            (abs(panel_actual_mm(panel) - key[1]), target)
+            for target, panel in targets
+            if target[0] == key[0] and part_fits_panel(item, panel)
+        ]
+        if matches:
+            target = min(matches)[1]
+        elif any(target == key for target, _ in targets):
+            # Equal after rounding but outside the allowed range: not a match.
+            target = (key[0] + OUTSIDE_FIT,) + key[1:]
+        else:
+            continue
+        if target == key:
+            continue
+        fitted[key] -= amount
+        if not fitted[key]:
+            del fitted[key]
+        fitted[target] += amount
+    return fitted
+
+
 def _quantity(value):
     try:
         quantity = Decimal(str(value))
@@ -89,39 +249,43 @@ def _thread_counter(items):
 
 def _difference(left, right, source_items=(), evidence_items=()):
     """Compare canonical keys but display the original drawing's values/units."""
+    difference = left - right
+    if not difference:
+        return []
+    sources, evidence = {}, {}
+    for item in source_items:
+        try:
+            sources.setdefault(measurement_key(item), item)
+        except (ValueError, TypeError, KeyError):
+            continue
+    for item in evidence_items:
+        try:
+            key = (
+                thread_key(item) if 'thread' in item else measurement_key(item)
+            )
+            evidence.setdefault(key, []).append(item)
+        except (ValueError, TypeError, KeyError):
+            continue
     rows = []
-    for key, count in sorted(
-        (left - right).items(), key=lambda pair: str(pair[0])
-    ):
+    for key, count in sorted(difference.items(), key=lambda pair: str(pair[0])):
         row = {'key': list(key), 'count': count}
-        for item in source_items:
-            try:
-                if measurement_key(item) == key:
-                    row['display_key'] = [
-                        item['category'],
-                        item['value'],
-                        item.get('unit'),
-                    ]
-                    row['display_value'] = item.get('display_value')
-                    if item.get('_comparison_feature'):
-                        row['feature'] = item['_comparison_feature']
-                    break
-            except (ValueError, TypeError, KeyError):
-                continue
-        evidence = []
-        for item in evidence_items:
-            try:
-                candidate_key = (
-                    thread_key(item)
-                    if 'thread' in item
-                    else measurement_key(item)
-                )
-                if candidate_key == key:
-                    evidence.append(item)
-            except (ValueError, TypeError, KeyError):
-                continue
-        if evidence:
-            row['candidates'] = evidence[:count]
+        base = (
+            (key[0][: -len(OUTSIDE_FIT)],) + tuple(key[1:])
+            if str(key[0]).endswith(OUTSIDE_FIT)
+            else key
+        )
+        item = sources.get(base)
+        if item is not None:
+            row['display_key'] = [
+                item['category'],
+                item['value'],
+                item.get('unit'),
+            ]
+            row['display_value'] = item.get('display_value')
+            if item.get('_comparison_feature'):
+                row['feature'] = item['_comparison_feature']
+        if key in evidence:
+            row['candidates'] = evidence[key][:count]
         rows.append(row)
     return rows
 
@@ -243,8 +407,23 @@ def compare_detail_to_part(
         and comparison_scope == 'all'
         and any(is_cutout(item) for item in part_items)
     ):
-        part_items = [item for item in part_items if is_cutout(item)]
+        part_items = [
+            item for item in part_items
+            if is_cutout(item) or item.get('category') == 'diameter'
+        ]
+    readings = [
+        *part.get('measurements', []),
+        *part.get('unresolved_dimensions', []),
+    ]
+    part_items = [
+        item
+        for item in mark_stacked_minus_zero(part_items, readings)
+        if not non_mounting_feature(item)
+    ]
     part_measurements, invalid_part = _measurement_counter(part_items)
+    part_measurements = _fit_to_panel(
+        detail.get('measurements', []), part_items, part_measurements
+    )
     comparison_part_measurements = part_measurements.copy()
     consumed_cutout_lines = Counter()
     # A reviewed PDF cutout callout may omit the diameter glyph from extracted
@@ -309,6 +488,7 @@ def compare_detail_to_part(
     threads_match = not missing_threads
     pending_measurements, pending_threads = Counter(), Counter()
     numeric_candidates, thread_candidates = [], []
+    glyph_leads_used = False
     pdf_candidates = part.get('unresolved_dimensions', []) if is_pdf else []
     if pdf_candidates:
         # Possible matches remain unapproved, in their own report section.
@@ -320,9 +500,33 @@ def compare_detail_to_part(
             and not c.get('parse_incomplete')
             and _unit(c.get('unit')) in {'inch', 'mm', 'cm', 'degree'}
         ]
-        pending_measurements = (
-            missing_measurements & _measurement_counter(numeric_candidates)[0]
-        )
+        numeric_candidates = [
+            c
+            for c in mark_stacked_minus_zero(numeric_candidates, readings)
+            if not non_mounting_feature(c)
+        ]
+        # Scans often lose the diameter glyph; such a length is only ever
+        # offered as a pending hole lead here, never as a match.
+        def pending_for(candidates):
+            return missing_measurements & _fit_to_panel(
+                detail.get('measurements', []),
+                candidates,
+                _measurement_counter(candidates)[0],
+            )
+
+        without_leads = pending_for(numeric_candidates)
+        numeric_candidates += [
+            dict(
+                c,
+                category='diameter',
+                diameter_symbol_missing=True,
+                **({'id': f"{c['id']}:diameter"} if c.get('id') else {}),
+            )
+            for c in numeric_candidates
+            if c.get('category') == 'linear'
+        ]
+        pending_measurements = pending_for(numeric_candidates)
+        glyph_leads_used = pending_measurements != without_leads
         candidate_threads = Counter()
         for candidate in pdf_candidates:
             if candidate.get('category') == 'thread':
@@ -384,26 +588,44 @@ def compare_detail_to_part(
     unknown_units = any(
         item.get('unit') is None for item in detail.get('measurements', [])
     )
-    if unknown_units and (
-        comparison_mode != 'displayed_values'
-        or any(
-            item.get('unit') is not None
-            for item in part.get('measurements', [])
-        )
-    ):
+    if unknown_units:
         review_reasons.append('drawing measurement units are unspecified')
     if any(
         item.get('status') == 'REVIEW' and not accepted_annotation(item)
         for item in detail.get('thread_callouts', [])
     ):
         review_reasons.append('panel thread callouts require review')
-    verified_part, _ = _measurement_counter(
-        [
-            item
-            for item in part_items
-            if item.get('verified', False) or accepted_annotation(item)
-        ]
+    verified_items = [
+        item
+        for item in part_items
+        if item.get('verified', False) or accepted_annotation(item)
+    ]
+    verified_part = _fit_to_panel(
+        detail.get('measurements', []),
+        verified_items,
+        _measurement_counter(verified_items)[0],
     )
+    # Holes beside a labelled cutout are not part of the cutout comparison;
+    # unless this part accounts for them, the result cannot be a clean PASS.
+    side_holes = [
+        item
+        for item in [
+            *context_requirements.get('measurements', []),
+            *(
+                item for item in layout_requirements
+                if item.get('section') == 'measurements'
+            ),
+        ]
+        if item.get('category') == 'diameter'
+    ]
+    unchecked_holes = any(
+        not any(part_fits_panel(part_item, hole) for part_item in part_items)
+        for hole in side_holes
+    )
+    if unchecked_holes:
+        review_reasons.append(
+            'panel holes beside the cutout are not checked against this part'
+        )
     for key, count in consumed_cutout_lines.items():
         verified_part[key] -= count
         if not verified_part[key]:
@@ -441,6 +663,10 @@ def compare_detail_to_part(
             review_reasons.append(
                 'Possible PDF matches are listed under Pending Review; they are not approved matches'
             )
+        if glyph_leads_used:
+            review_reasons.append(
+                'A PDF length without a diameter symbol is listed as a possible hole size; confirm it on the drawing'
+            )
     status = (
         'REVIEW'
         if review_reasons
@@ -460,6 +686,7 @@ def compare_detail_to_part(
         and not invalid_panel
         and not invalid_panel_threads
         and (comparison_mode == 'displayed_values' or not requirement_review)
+        and not unchecked_holes
     )
     if comparison_mode == 'displayed_values' and requirements_satisfied:
         status = 'PASS'

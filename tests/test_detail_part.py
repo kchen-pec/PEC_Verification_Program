@@ -414,8 +414,9 @@ class DetailPartComparisonTests(unittest.TestCase):
             'part_number': 'P',
             'source': {'format': 'PDF'},
             'coverage_confirmed': True,
-            'measurements': [measurement(0.221, 'P1')],
+            'measurements': [measurement(0.235, 'P1')],
         }
+        # Outside the +/-0.01 in fit band; within it (0.221) would fit.
         report = compare_detail_to_part(panel, part, 'DETAIL A')
         self.assertEqual(report['status'], 'FAIL')
         self.assertEqual(
@@ -454,6 +455,16 @@ class DetailPartComparisonTests(unittest.TestCase):
             report['review_reasons'],
             ['PDF part page coverage and applicability require review'],
         )
+
+
+class UnresolvedToleranceTests(unittest.TestCase):
+    def test_unreadable_tolerance_symbol_never_counts_as_a_fit(self):
+        from comparison.detail_part import part_fits_panel
+
+        part = {'category': 'diameter', 'value': 22.3, 'unit': 'mm',
+                'tolerance': {'unresolved': '�0.1'}}
+        panel = {'category': 'diameter', 'value': 22.5, 'unit': 'mm'}
+        self.assertFalse(part_fits_panel(part, panel))
 
 
 if __name__ == '__main__':

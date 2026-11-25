@@ -191,6 +191,7 @@ class PdfDimensionTests(unittest.TestCase):
         self.assertAlmostEqual(records[0]['bbox'][0], 4.8)
         self.assertAlmostEqual(records[1]['bbox'][1], 4.8)
         self.assertGreater(records[1]['bbox'][0], 350)
+        self.assertEqual([record['direction'] for record in records[:3]], [[1, 0], [0, 1], [0, -1]])
 
     def test_overlap_dedup_does_not_remove_repeated_values(self):
         items = [
@@ -347,7 +348,11 @@ class PdfDimensionTests(unittest.TestCase):
         report = write_pdf_review(result, self.root / 'review')
         self.assertTrue(report.exists())
         self.assertTrue((report.parent / 'page-2.png').exists())
-        self.assertNotIn('</script><img>', report.read_text(encoding='utf-8'))
+        page_html = report.read_text(encoding='utf-8')
+        self.assertNotIn('</script><img>', page_html)
+        # A second assignment would silently replace the first handler's checks.
+        self.assertEqual(page_html.count("$('download').onclick"), 1)
+        self.assertIn('Accepted candidates require a unit and feature', page_html)
         with self.assertRaises(ValueError):
             write_pdf_review(result, report.parent)
 

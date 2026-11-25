@@ -1,8 +1,10 @@
 pymupdf>=1.24
-opencv-python>=4.10
+# PaddleX OCR pins this build; opencv-python would overwrite the same cv2 files.
+opencv-contrib-python==4.10.0.84
 numpy>=1.26
-paddleocr
+paddleocr==3.7.0
 paddlepaddle==3.2.2
 ezdxf>=1.4,<2
 matplotlib>=3.9,<4
 Pillow>=10
+shapely>=2,<3

@@ -471,8 +471,7 @@ class DesktopComparisonTests(unittest.TestCase):
         self.assertEqual(
             app.component_reports['A']['panel_layout']['status'], 'REVIEW'
         )
-        # Removing the matching evidence must update both the part result and
-        # the detail heading, even while the assembly review note remains.
+        # Removing the part assignment hides the heading but retains its review.
         part['measurements'] = []
         app._apply_component_assignments(
             {'A': {'measurements:A1': None, 'measurements:S1': 'assembly'}}
@@ -481,12 +480,10 @@ class DesktopComparisonTests(unittest.TestCase):
         app._populate_results()
         self.assertEqual(app.results[0]['comparison']['status'], 'MISSING')
         self.assertEqual(app.component_reports['A']['status'], 'MISSING')
-        self.assertEqual(
-            app.result_tree.insert.call_args_list[0].kwargs['values'],
-            ('MISSING', 'REVIEW'),
-        )
+        app.result_tree.insert.assert_not_called()
+        self.assertIn('A', app.panel_data['details'])
 
-    def test_results_group_parts_under_detail_labels_and_preserve_filters(self):
+    def test_results_group_only_related_parts_under_detail_labels(self):
         class Tree:
 
             def __init__(self):
@@ -533,6 +530,9 @@ class DesktopComparisonTests(unittest.TestCase):
             result('P2', {'DETAIL A': 'FAIL', 'DETAIL B': 'REVIEW'}),
             result('P3', {'DETAIL A': 'FAIL', 'DETAIL B': 'FAIL'}),
         ]
+        app.results[1]['comparison']['results']['DETAIL B']['pending_review'] = {
+            'measurements': [{'key': ['diameter', 1, 'mm'], 'count': 1}]
+        }
         app._populate_results()
         rows = app.result_tree.rows
         roots = {
@@ -553,7 +553,7 @@ class DesktopComparisonTests(unittest.TestCase):
                 for row in rows.values()
                 if row['parent'] == roots['DETAIL B']
             ],
-            ['P2', 'P3'],
+            ['P2'],
         )
         for label, root in roots.items():
             for key, row in rows.items():
@@ -562,7 +562,7 @@ class DesktopComparisonTests(unittest.TestCase):
                     self.assertEqual(selected_label, label)
                     self.assertEqual(record['part']['part_number'], row['text'])
         app._populate_results()
-        self.assertEqual(len(app.result_tree.rows), 5)
+        self.assertEqual(len(app.result_tree.rows), 4)
 
     def test_assignment_apply_preserves_untouched_pass_and_repeated_apply(self):
         app = object.__new__(PanelPartApp)
@@ -614,24 +614,37 @@ class DesktopComparisonTests(unittest.TestCase):
             self.assertEqual(compare.call_count, 4)
             self.assertEqual(comparison['results']['A']['status'], 'PASS')
 
-    def test_completed_details_hidden_from_other_parts(self):
-        comparison = {
-            'results': {'A': {'status': 'FAIL'}, 'B': {'status': 'REVIEW'}}
+    def test_review_status_alone_does_not_associate_a_part(self):
+        from comparison.detail_matches import related_to_detail
+
+        result = {
+            'path': 'part.pdf',
+            'comparison': {'results': {'A': {'status': 'REVIEW'}}},
         }
-        self.assertEqual(
-            PanelPartApp._visible_detail_names(comparison, {'A'}), ['B']
-        )
-        self.assertEqual(
-            PanelPartApp._visible_detail_names(comparison, {'A', 'B'}), []
+        self.assertFalse(related_to_detail(result, 'A'))
+        self.assertTrue(
+            related_to_detail(result, 'A', {'measurements:1': 'part.pdf'})
         )
 
-    def test_passing_results_remain_visible_in_multiple_parts(self):
-        comparison = {
-            'results': {'A': {'status': 'PASS'}, 'B': {'status': 'REVIEW'}}
+    def test_partial_match_remains_related_when_part_passes_another_detail(
+        self,
+    ):
+        from comparison.detail_matches import related_to_detail
+
+        result = {
+            'path': 'part.pdf',
+            'comparison': {
+                'results': {
+                    'A': {'status': 'PASS'},
+                    'B': {
+                        'status': 'REVIEW',
+                        'matched': {'measurements': [{'count': 1}]},
+                    },
+                }
+            },
         }
-        self.assertEqual(
-            PanelPartApp._visible_detail_names(comparison, {'A'}), ['A']
-        )
+        self.assertTrue(related_to_detail(result, 'A'))
+        self.assertTrue(related_to_detail(result, 'B'))
 
     def test_stale_selection_during_tree_rebuild_is_ignored(self):
         class Tree:

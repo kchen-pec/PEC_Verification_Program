@@ -32,7 +32,13 @@ class RealFileWorkflowTests(unittest.TestCase):
             comparison_mode='displayed_values',
             comparison_scope='cutout_diameter',
         )
-        self.assertEqual(report['status'], 'PASS')
+        # The cutout matches, but the reviewed data omits the drawing's
+        # 0.138 (2X) holes, so the Ø0.14 panel holes stay unchecked.
+        self.assertEqual(report['status'], 'REVIEW')
+        self.assertIn(
+            'panel holes beside the cutout are not checked against this part',
+            report['review_reasons'],
+        )
         self.assertEqual(
             [r['display_key'][1] for r in report['matched']['measurements']],
             [1.01, 1.46],
@@ -44,6 +50,31 @@ class RealFileWorkflowTests(unittest.TestCase):
                 for item in report['layout_requirements']
             )
         )
+        with_holes = compare_detail_to_part(
+            self.panel,
+            self.trumeter_with_holes(),
+            'DETAIL C',
+            comparison_mode='displayed_values',
+            comparison_scope='cutout_diameter',
+        )
+        self.assertEqual(with_holes['status'], 'PASS')
+
+    def trumeter_with_holes(self):
+        # Printed on the Trumeter drawing: Ø 0.138 (3.5), 2X.
+        part = deepcopy(self.parts['trumeter'])
+        part['measurements'].append(
+            dict(
+                id='holes-0.138',
+                category='diameter',
+                value=0.138,
+                unit='inch',
+                quantity=2,
+                feature='mounting hole',
+                verified=True,
+                source=dict(part['measurements'][0]['source'], handle=None),
+            )
+        )
+        return part
 
     @classmethod
     def setUpClass(cls):
@@ -88,7 +119,7 @@ class RealFileWorkflowTests(unittest.TestCase):
     def test_trumeter_cutout_matches_detail_c_only(self):
         report = compare_all_details(
             self.panel,
-            self.parts['trumeter'],
+            self.trumeter_with_holes(),
             comparison_mode='displayed_values',
         )
         self.assertEqual(report['matching_details'], ['DETAIL C'])
@@ -186,7 +217,11 @@ class RealFileWorkflowTests(unittest.TestCase):
     def test_metric_equivalents_of_reviewed_cutout_pass(self):
         for name, detail in [('trumeter', 'DETAIL C'), ('sel2411', 'DETAIL A')]:
             with self.subTest(part=name):
-                part = deepcopy(self.parts[name])
+                part = (
+                    self.trumeter_with_holes()
+                    if name == 'trumeter'
+                    else deepcopy(self.parts[name])
+                )
                 for item in part['measurements']:
                     item['value'] = float(
                         Decimal(str(item['value'])) * Decimal('25.4')

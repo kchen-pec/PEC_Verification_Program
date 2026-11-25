@@ -11,6 +11,7 @@ __pycache__/
 # Generated extraction and review output
 artifacts/
 Pdf Dim/
+examples/
 
 # Local tooling
 .coverage
@@ -19,3 +20,12 @@ Pdf Dim/
 .idea/
 .vscode/
 .env
+
+graphify-out/
+
+
+# Generated run output, browser-automation logs and release archives
+/output/*/
+.playwright-cli/
+*.zip
+verify_pompano_all_parts_4.bat

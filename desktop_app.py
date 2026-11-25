@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from drawing_preview import ZoomablePreview
+
 import json
 import os
 from pathlib import Path
 import queue
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from io import BytesIO
 import tempfile
 from copy import deepcopy
@@ -23,6 +25,7 @@ from PIL import Image, ImageTk
 
 from comparison.detail_part import (
     compare_all_details,
+    compare_detail_to_part,
     summarize_detail_matches,
     measurement_key,
     thread_key,
@@ -31,10 +34,11 @@ from comparison.detail_matches import (
     combine_detail_matches,
     combine_detail_missing,
     combine_assigned_detail_missing,
+    related_to_detail,
 )
 from comparison.assignment_review import restore_assignments
-from input.pdf_dimensions import PdfExtractionCancelled as _PdfExtractionCancelled, file_digest
-from comparison.compatibility_scope import panel_layout
+from input.pdf_dimensions import PdfExtractionCancelled as _PdfExtractionCancelled, file_digest, page_needs_ocr, select_pages
+from comparison.compatibility_scope import panel_layout, cutout_requirement
 from comparison.manual_review import correct_measurement
 from comparison.component_assignment import (
     compare_assigned_detail,
@@ -44,6 +48,8 @@ from comparison.component_assignment import (
 )
 from grouping.details import extract_detail_measurements
 from input.dxf import extract_dxf
+from input.pdf_folder_index import app_cache_root
+from input.panels import combine_panel_details, panel_digest, validate_panel_sources, detail_sort_key
 from input.part import extract_part, load_part_json, ExtractionRequiredError
 from rendering.drawing import render_drawing_png
 
@@ -52,15 +58,22 @@ class PanelPartApp(tk.Tk):
 
     def __init__(self):
         super().__init__()
-        self.title('Panel Part Verification')
+        self.title('Panel Part Verification | Report Matching 2026-11-03')
         self.geometry('1320x820')
         self.minsize(1050, 680)
         self.panel_path = None
+        self.panel_paths = []
         self.part_paths = []
+        self.discovered_part_specs = {}
+        self.verification_report_path = None
+        self.discovery_tree = None
+        self.bom_pdf_inventory = None
+        self.comparison_running = False
         self.pdf_review_sources = {}
         self.results = []
         self.component_assignments = {}
         self.component_reports = {}
+        self._unreviewed_assignments = set()
         self.result_lookup = {}
         self.image_refs = []
         self.worker_messages = queue.Queue()
@@ -73,13 +86,21 @@ class PanelPartApp(tk.Tk):
 
     def _build_ui(self):
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(1, weight=1)
-        controls = ttk.LabelFrame(self, text='Drawing Files', padding=12)
+        self.rowconfigure(0, weight=1)
+        self.workflow_tabs = ttk.Notebook(self)
+        self.workflow_tabs.grid(row=0, column=0, sticky='nsew')
+        verification = ttk.Frame(self.workflow_tabs)
+        verification.columnconfigure(0, weight=1)
+        verification.rowconfigure(1, weight=1)
+        self.workflow_tabs.add(verification, text='Verification')
+        controls = ttk.LabelFrame(
+            verification, text='Drawing Files', padding=12
+        )
         controls.grid(row=0, column=0, sticky='ew', padx=12, pady=10)
         controls.columnconfigure(1, weight=1)
 
         ttk.Button(
-            controls, text='Choose Panel DXF', command=self.choose_panel
+            controls, text='Choose Panel DXFs', command=self.choose_panel
         ).grid(row=0, column=0, padx=(0, 8))
         self.panel_label = ttk.Label(controls, text='No panel selected')
         self.panel_label.grid(row=0, column=1, sticky='w')
@@ -93,7 +114,7 @@ class PanelPartApp(tk.Tk):
         )
         self.compare_button = ttk.Button(
             controls,
-            text='Compare Parts',
+            text='Prepare and Assign Parts',
             command=self.start_comparison,
             state='disabled',
         )
@@ -129,8 +150,42 @@ class PanelPartApp(tk.Tk):
             controls,
             text='PDF: extract pages, review highlighted values, then add the downloaded decisions as a part drawing.',
         ).grid(row=3, column=0, columnspan=3, sticky='w', pady=(8, 0))
+        self.verification_import_button = ttk.Button(
+            controls,
+            text='Import All Parts PDF',
+            command=self.import_verification_report,
+        )
+        self.verification_import_button.grid(
+            row=3, column=3, padx=(8, 0), pady=(8, 0)
+        )
+        self.fast_report_pages = tk.BooleanVar(value=True)
+        ttk.Checkbutton(
+            controls,
+            text='Use report mounting/model pages',
+            variable=self.fast_report_pages,
+        ).grid(row=4, column=3, sticky='w', pady=(4, 0))
+        ttk.Button(
+            controls,
+            text='Review selected PDF pages',
+            command=self.review_pdf_pages,
+        ).grid(row=5, column=3, sticky='w', pady=(4, 0))
+        ttk.Button(
+            controls, text='Mounting area...', command=self.review_mounting_area
+        ).grid(row=5, column=2, sticky='w', padx=(8, 0), pady=(4, 0))
+        self.read_scanned_pdfs = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            controls,
+            text='Read scanned PDFs (slower)',
+            variable=self.read_scanned_pdfs,
+        ).grid(row=4, column=1, sticky='w', pady=(4, 0))
 
-        body = ttk.Panedwindow(self, orient=tk.HORIZONTAL)
+        self.verification_views = ttk.Notebook(verification)
+        self.verification_views.grid(row=1, column=0, sticky='nsew')
+        comparison_view = ttk.Frame(self.verification_views)
+        comparison_view.columnconfigure(0, weight=1)
+        comparison_view.rowconfigure(1, weight=1)
+        self.verification_views.add(comparison_view, text='Detail Comparison')
+        body = ttk.Panedwindow(comparison_view, orient=tk.HORIZONTAL)
         body.grid(row=1, column=0, sticky='nsew', padx=12, pady=(0, 8))
         left = ttk.Frame(body, padding=(0, 0, 8, 0))
         right = ttk.Frame(body)
@@ -138,7 +193,7 @@ class PanelPartApp(tk.Tk):
         body.add(right, weight=3)
         left.rowconfigure(1, weight=1)
         left.columnconfigure(0, weight=1)
-        ttk.Label(left, text='Results', font=('Segoe UI', 13, 'bold')).grid(
+        ttk.Label(left, text='Details', font=('Segoe UI', 13, 'bold')).grid(
             row=0, column=0, sticky='w', pady=(0, 6)
         )
         self.result_tree = ttk.Treeview(
@@ -171,9 +226,9 @@ class PanelPartApp(tk.Tk):
         self.panel_preview_title.grid(row=0, column=0)
         self.part_preview_title = ttk.Label(previews, text='Part drawing')
         self.part_preview_title.grid(row=0, column=1)
-        self.panel_image_label = ttk.Label(previews, anchor='center')
+        self.panel_image_label = ZoomablePreview(previews)
         self.panel_image_label.grid(row=1, column=0, sticky='nsew', padx=(0, 4))
-        self.part_image_label = ttk.Label(previews, anchor='center')
+        self.part_image_label = ZoomablePreview(previews)
         self.part_image_label.grid(row=1, column=1, sticky='nsew', padx=(4, 0))
         detail_pane.add(previews, weight=2)
 
@@ -253,10 +308,10 @@ class PanelPartApp(tk.Tk):
             self._table_rows[name.lower()] = {}
         detail_pane.add(self.tabs, weight=1)
 
-        footer = ttk.Frame(self, padding=(12, 0, 12, 10))
+        footer = ttk.Frame(verification, padding=(12, 0, 12, 10))
         footer.grid(row=2, column=0, sticky='ew')
         footer.columnconfigure(0, weight=1)
-        self.status_label = ttk.Label(footer, text='Ready')
+        self.status_label = ttk.Label(footer, text='Ready', wraplength=800)
         self.status_label.grid(row=0, column=0, sticky='w')
         self.progress = ttk.Progressbar(
             footer, mode='indeterminate', length=180
@@ -277,22 +332,227 @@ class PanelPartApp(tk.Tk):
         )
         self.abort_pdf_button.grid(row=0, column=3, padx=(8, 0))
 
-    def choose_panel(self):
-        path = filedialog.askopenfilename(
-            title='Choose main panel DXF',
-            filetypes=(('DXF drawings', '*.dxf'),),
+        from bom_workflow_ui import BomWorkflowFrame
+
+        self.bom_workflow = BomWorkflowFrame(self.workflow_tabs)
+        self.bom_tabs = self.bom_workflow.tabs
+        self.material_bom_tab = self.bom_workflow.material
+        self.part_discovery_tab = self.bom_workflow.parts
+        self.bom_pdf_tab = self.bom_workflow.pdfs
+        self.workflow_tabs.add(self.bom_workflow, text='BOM Verification')
+        from nameplate_checks_ui import NameplateChecksFrame
+
+        self.nameplate_checks = NameplateChecksFrame(
+            self.verification_views, panel_path=lambda: self.panel_path
         )
-        if path:
-            if Path(path) != self.panel_path:
+        self.verification_views.add(
+            self.nameplate_checks, text='Nameplate Rule'
+        )
+
+    def _selected_panel_paths(self):
+        return self.__dict__.get('panel_paths') or [self.panel_path]
+
+    def review_pdf_pages(self):
+        if self.__dict__.get('comparison_running'):
+            return
+        selection = self.result_tree.selection()
+        selected = self.result_lookup.get(selection[0]) if selection else None
+        result = selected[0] if selected else None
+        if (
+            not result
+            or result.get('error')
+            or 'report_row' not in result
+            or not result.get('part', {}).get('page_count')
+        ):
+            messagebox.showinfo(
+                'Review PDF pages',
+                'Select a PDF result from the imported All Parts report first.',
+                parent=self,
+            )
+            return
+        part = result['part']
+        count = part['page_count']
+        pages = part['selected_pages']
+        answer = simpledialog.askstring(
+            'Review PDF pages',
+            f"{Path(result['path']).name} — {part['part_number']}\n"
+            f'Checked {len(pages)} of {count} pages. Omitted pages have not been checked.\n'
+            'Enter all to check the complete PDF, or page ranges such as 1-3,8.\n'
+            + (
+                "Changing pages removes this part's saved mounting area.\n"
+                if part.get('mounting_area')
+                else ''
+            )
+            + 'This reviews the page selection; measurements still require source review.',
+            initialvalue='all'
+            if len(pages) == count
+            else ','.join(map(str, pages)),
+            parent=self,
+        )
+        if answer is None:
+            return
+        try:
+            pages = select_pages(answer.strip().lower(), count)
+        except (ValueError, TypeError) as error:
+            messagebox.showerror('Invalid PDF pages', str(error), parent=self)
+            return
+        key = (
+            result['report_sha256'],
+            result['report_row']['id'],
+            result['path'],
+            part['source']['sha256'],
+        )
+        if part.get('mounting_area'):
+            from input.pdf_mounting import part_identity, save_area
+
+            try:
+                save_area(
+                    part['source']['sha256'],
+                    part_identity(result['report_row']),
+                    None,
+                )
+            except OSError as error:
+                messagebox.showerror(
+                    'Cannot change PDF pages', str(error), parent=self
+                )
+                return
+        self.__dict__.setdefault('_pdf_page_selections', {})[key] = pages
+        self.start_comparison()
+
+    def review_mounting_area(self):
+        if self.__dict__.get('comparison_running'):
+            return
+        selection = self.result_tree.selection()
+        chosen = self.result_lookup.get(selection[0]) if selection else None
+        result = chosen[0] if chosen else None
+        if (
+            not result
+            or result.get('error')
+            or 'report_row' not in result
+            or not result.get('part', {}).get('page_count')
+        ):
+            messagebox.showinfo(
+                'Mounting area',
+                'Select a PDF part row from the imported All Parts report first.',
+                parent=self,
+            )
+            return
+        try:
+            from input.pdf_mounting import load_area, part_identity
+            from mounting_area_ui import MountingAreaDialog
+
+            digest = file_digest(result['path'])
+            if digest != result['part']['source']['sha256']:
+                raise ValueError(
+                    'The PDF changed; import the current report again.'
+                )
+            MountingAreaDialog(
+                self,
+                result,
+                load_area(digest, part_identity(result['report_row'])),
+                lambda area: self._apply_mounting_area(result, area),
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            messagebox.showerror(
+                'Cannot open mounting area', str(error), parent=self
+            )
+
+    def _apply_mounting_area(self, result, area):
+        from input.pdf_mounting import part_identity, save_area
+
+        if self.__dict__.get('comparison_running') or not any(
+            r is result for r in self.results
+        ):
+            raise ValueError(
+                'Verification results changed; reopen Mounting area after the current check finishes.'
+            )
+        digest = file_digest(result['path'])
+        if digest != result['part']['source']['sha256']:
+            raise ValueError(
+                'The PDF changed; import the current report again.'
+            )
+        save_area(digest, part_identity(result['report_row']), area)
+        key = (
+            result['report_sha256'],
+            result['report_row']['id'],
+            result['path'],
+            digest,
+        )
+        self.__dict__.get('_pdf_page_selections', {}).pop(key, None)
+        if area is not None:
+            self.read_scanned_pdfs.set(True)
+        self.start_comparison()
+
+    def _update_panel_label(self):
+        paths = self._selected_panel_paths()
+        self.panel_label.configure(
+            text=str(paths[0])
+            if len(paths) == 1
+            else f'{len(paths)} panel DXFs: '
+            + '; '.join(p.name for p in paths),
+            wraplength=720,
+        )
+
+    def choose_panel(self, paths=None):
+        if self.comparison_running:
+            return
+        if paths is None:
+            paths = filedialog.askopenfilenames(
+                title='Choose panel DXFs (select all sheets)',
+                filetypes=(('DXF drawings', '*.dxf'),),
+            )
+        if paths:
+            panels = list(dict.fromkeys(Path(path) for path in paths))
+            if panels != self._selected_panel_paths():
                 self.component_assignments = {}
                 self.component_reports = {}
                 self.manual_corrections = []
                 self._manual_snapshots = {'panel': {}, 'parts': {}}
-            self.panel_path = Path(path)
-            self.panel_label.configure(text=str(self.panel_path))
+                self.results = []
+                self.result_lookup.clear()
+                self.result_tree.delete(*self.result_tree.get_children())
+                self.assign_button.configure(state='disabled')
+                self.save_button.configure(state='disabled')
+            self.panel_paths = panels
+            self.panel_path = panels[0]
+            self._update_panel_label()
+            self.nameplate_checks.load_path_async(self.panel_path)
             self._update_compare_state()
 
+    def import_verification_report(self, path=None):
+        if (
+            self.__dict__.get('comparison_running')
+            or self.__dict__.get('pdf_cancel_event') is not None
+        ):
+            self.status_label.configure(
+                text='Finish or cancel the current operation before importing a report.'
+            )
+            return
+        if path is None:
+            path = filedialog.askopenfilename(
+                parent=self,
+                title='Choose the All Parts report to verify',
+                filetypes=(('All Parts PDF', '*.pdf'),),
+            )
+        if not path:
+            return
+        if not self.panel_path:
+            self.choose_panel()
+        if not self.panel_path:
+            return
+        self.verification_report_path = Path(path)
+        self.fast_report_pages.set(True)
+        self.read_scanned_pdfs.set(True)
+        self.parts_label.configure(
+            text=f'Report: {Path(path).name} — all listed part PDFs'
+        )
+        self.workflow_tabs.select(0)
+        self._update_compare_state()
+        self.start_comparison()
+
     def add_parts(self):
+        if self.__dict__.get('comparison_running'):
+            return
         paths = filedialog.askopenfilenames(
             parent=self,
             title='Choose part drawings or PDF review decisions',
@@ -304,6 +564,25 @@ class PanelPartApp(tk.Tk):
                 ('All files', '*.*'),
             ),
         )
+        from comparison.report_verification import is_parts_report
+
+        reports = [Path(path) for path in paths if is_parts_report(path)]
+        if reports:
+            if len(paths) != 1:
+                messagebox.showinfo(
+                    'Choose one All Parts report',
+                    'Add the All Parts report on its own. Its individual part drawings will be loaded for assignment.',
+                    parent=self,
+                )
+                return
+            self.verification_report_path = reports[0]
+            self.fast_report_pages.set(True)
+            self.read_scanned_pdfs.set(True)
+            self.parts_label.configure(text=f'Report: {reports[0].name} — individual part drawings')
+            self._update_compare_state()
+            return
+        if paths:
+            self.verification_report_path = None
         for value in paths:
             path = Path(value)
             if path.suffix.lower() == '.json':
@@ -349,8 +628,13 @@ class PanelPartApp(tk.Tk):
         self._update_compare_state()
 
     def clear_parts(self):
+        if self.__dict__.get('comparison_running'):
+            return
+        self.verification_report_path = None
         self.part_paths.clear()
+        self.bom_pdf_inventory = None
         self.pdf_review_sources.clear()
+        self.discovered_part_specs.clear()
         self.parts_label.configure(text='No parts selected')
         self._update_compare_state()
 
@@ -410,9 +694,7 @@ class PanelPartApp(tk.Tk):
                     break
                 path = Path(value)
                 try:
-                    cache_root = Path(
-                        os.environ.get('LOCALAPPDATA', Path.home())
-                    )
+                    cache_root = app_cache_root()
                     cache_dir = (
                         cache_root / 'PanelPartVerification' / 'pdf-cache'
                     )
@@ -529,17 +811,47 @@ class PanelPartApp(tk.Tk):
             self.pdf_cancel_event.set()
             self.abort_pdf_button.configure(state='disabled')
             self.status_label.configure(
-                text='Stopping extraction; waiting for the current OCR step...'
+                text='Stopping verification; waiting for the current drawing/OCR step...'
+                if self.__dict__.get('comparison_running')
+                else 'Stopping extraction; waiting for the current OCR step...'
             )
 
     def _update_compare_state(self):
         self.compare_button.configure(
             state='normal'
-            if self.panel_path and self.part_paths
+            if self.panel_path
+            and (
+                self.part_paths or self.__dict__.get('verification_report_path')
+            )
+            and not self.__dict__.get('comparison_running')
+            and self.__dict__.get('pdf_cancel_event') is None
             else 'disabled'
         )
 
     def start_comparison(self):
+        if (
+            self.__dict__.get('comparison_running')
+            or self.__dict__.get('pdf_cancel_event') is not None
+        ):
+            return
+        self._prepare_only = True
+        self.comparison_running = True
+        self.pdf_cancel_event = threading.Event()
+        fast_pages = self.__dict__.get('fast_report_pages')
+        self._report_model_pages = (
+            bool(fast_pages.get()) if fast_pages is not None else False
+        )
+        scans = self.__dict__.get('read_scanned_pdfs')
+        self._verification_read_scans = (
+            bool(scans.get()) if scans is not None else False
+        )
+        self._verification_has_partial = False
+        self.pdf_button.configure(state='disabled')
+        if self.__dict__.get('verification_import_button') is not None:
+            self.verification_import_button.configure(state='disabled')
+        self.abort_pdf_button.configure(
+            state='normal', text='Cancel verification'
+        )
         self.comparison_mode = (
             'displayed_values'
             if self.mode_choice.get() == 'Displayed values'
@@ -551,36 +863,194 @@ class PanelPartApp(tk.Tk):
         self.status_label.configure(text='Processing drawings…')
         self.progress.start(10)
         self.result_tree.selection_remove(self.result_tree.selection())
-        self.result_lookup.clear()
-        for item in self.result_tree.get_children():
-            self.result_tree.delete(item)
+        if not self.__dict__.get('verification_report_path'):
+            self.result_lookup.clear()
+            for item in self.result_tree.get_children():
+                self.result_tree.delete(item)
         threading.Thread(target=self._run_comparison, daemon=True).start()
         self.after(100, self._poll_worker)
 
     def _run_comparison(self):
+        cancel_event = self.__dict__.get('pdf_cancel_event')
+
+        def progress(text):
+            if cancel_event is not None and cancel_event.is_set():
+                raise _PdfExtractionCancelled()
+            self.worker_messages.put(('progress', text))
+
+        previous_panels = self.__dict__.get('_verification_panels', {})
+        previous_native = self.__dict__.get('_verification_native_panels', {})
+        native_panels = {}
+        previous_previews = self.__dict__.get('_verification_previews', {})
+        prepared_panels, rendered_previews = {}, {}
+
+        def cached_preview(path, digest, *args, **options):
+            key = (str(path), digest, repr((args, options)))
+            if key not in rendered_previews:
+                rendered_previews[key] = (
+                    previous_previews[key]
+                    if key in previous_previews
+                    else render_drawing_png(path, *args, **options)
+                )
+            return rendered_previews[key]
+
         try:
-            panel_data = extract_detail_measurements(
-                extract_dxf(self.panel_path)
-            )
+            report_path = self.__dict__.get('verification_report_path')
+            if not report_path:
+                from comparison.report_verification import is_parts_report
+
+                reports = [path for path in self.part_paths if is_parts_report(path)]
+                if reports:
+                    if len(self.part_paths) != 1:
+                        raise ValueError('Load one All Parts report on its own to prepare its individual part drawings.')
+                    report_path = reports[0]
+                    self.verification_report_path = Path(report_path)
+            if report_path:
+                from comparison.report_verification import report_jobs
+
+                requests = report_jobs(
+                    report_path,
+                    app_cache_root()
+                    / 'PanelPartVerification'
+                    / 'imported-reports',
+                    progress=progress,
+                    cancel=cancel_event,
+                    model_pages=self.__dict__.get('_report_model_pages', False),
+                    read_scanned=self.__dict__.get(
+                        '_verification_read_scans', False
+                    ),
+                )
+            else:
+                requests = [dict(path=str(path)) for path in self.part_paths]
+            panel_paths = list(self._selected_panel_paths())
+            drawings = []
+            for index, path in enumerate(panel_paths, 1):
+                progress(
+                    f'Reading panel DXF {index}/{len(panel_paths)}: {path.name}'
+                )
+                digest = file_digest(path)
+                panel_key = (str(path), digest)
+                drawing = previous_panels.get(panel_key)
+                if drawing is None:
+                    native_panels[panel_key] = extract_dxf(path)
+                    drawing = extract_detail_measurements(native_panels[panel_key])
+                    if file_digest(path) != digest:
+                        raise ValueError(
+                            'Panel DXF changed during verification; run comparison again'
+                        )
+                else:
+                    progress(f'Using prepared panel DXF: {path.name}')
+                    if panel_key in previous_native:
+                        native_panels[panel_key] = previous_native[panel_key]
+                drawing['source'] = dict(
+                    drawing.get('source', {}), cad_file=str(path), sha256=digest
+                )
+                prepared_panels[panel_key] = drawing
+                drawings.append(drawing)
+            panel_data = combine_panel_details(drawings)
+            if report_path and not panel_data['details']:
+                raise ValueError(
+                    'No dimensioned DXF details were found; choose the panel detail sheets.'
+                )
             snapshots = self.__dict__.get('_manual_snapshots', {})
             panel_snapshot = snapshots.get('panel', {})
-            if panel_snapshot.get('sha256') == file_digest(self.panel_path):
+            if panel_snapshot and panel_snapshot.get('sha256') == panel_digest(
+                panel_paths
+            ):
                 panel_data['details'].update(
                     deepcopy(panel_snapshot['details'])
                 )
-            panel_images = {
-                name: render_drawing_png(
-                    self.panel_path,
+            panel_images = {}
+            for index, (name, detail) in enumerate(
+                panel_data['details'].items(), 1
+            ):
+                progress(
+                    f'Preparing panel preview {index}/{len(panel_data["details"])}: {name}'
+                )
+                panel_images[name] = cached_preview(
+                    Path(
+                        detail.get('source', {}).get(
+                            'cad_file', self.panel_path
+                        )
+                    ),
+                    detail.get('source', {}).get('sha256'),
                     detail.get('screenshot_region', detail['region']),
                     text_handles=detail.get('screenshot_text_handles'),
                     entity_handles=detail.get('screenshot_entity_handles'),
                 )
-                for name, detail in panel_data['details'].items()
-            }
-            results = []
-            for part_path in self.part_paths:
+            results, ocr_engine = [], []
+            report_extractions, report_digests, report_comparisons = {}, {}, {}
+            partial_digests = set()
+            work = [
+                (index, request, 'cached')
+                for index, request in enumerate(requests, 1)
+            ]
+            for index, request, ocr_mode in work:
+                part_path = Path(request['path'])
+                mounting_area = None
                 try:
-                    if part_path.suffix.lower() == '.json':
+                    if request.get('error'):
+                        raise ValueError(request['error'])
+                    progress(
+                        f'{"Reading scanned PDF" if ocr_mode == "auto" else "Reading part"} {index}/{len(requests)}: {part_path.name}'
+                    )
+                    part_digest = (
+                        report_digests.get(part_path) if report_path else None
+                    )
+                    if part_digest is None:
+                        part_digest = file_digest(part_path)
+                    if report_path:
+                        report_digests[part_path] = part_digest
+                    saved_part = (
+                        {}
+                        if report_path
+                        else snapshots.get('parts', {}).get(str(part_path), {})
+                    )
+                    discovered = request.get('spec') or self.__dict__.get(
+                        'discovered_part_specs', {}
+                    ).get(str(part_path), {})
+                    page_key = (
+                        request.get('report_sha256'),
+                        request.get('report_row', {}).get('id'),
+                        str(part_path),
+                        part_digest,
+                    )
+                    reviewed_pages = self.__dict__.get(
+                        '_pdf_page_selections', {}
+                    ).get(page_key)
+                    if report_path and reviewed_pages is not None:
+                        discovered = dict(discovered, pages=reviewed_pages)
+                    if report_path:
+                        from input.pdf_mounting import load_area, part_identity
+
+                        mounting_area = load_area(
+                            part_digest, part_identity(request['report_row'])
+                        )
+                        if mounting_area:
+                            discovered = dict(
+                                discovered, pages=[mounting_area['page']]
+                            )
+                            request['report_row'] = dict(
+                                request['report_row'],
+                                mounting_area=mounting_area,
+                                reference_review_required=True,
+                            )
+                    if (
+                        part_path.suffix.lower() == '.pdf'
+                        and discovered.get('sha256')
+                        and part_digest != discovered['sha256']
+                    ):
+                        raise ValueError(
+                            'Linked part PDF changed; reload its report or prepare the BOM comparison again'
+                        )
+                    saved_valid = saved_part.get('sha256') == part_digest
+                    if saved_valid and part_path.suffix.lower() in {
+                        '.pdf',
+                        '.dxf',
+                    }:
+                        part = deepcopy(saved_part['data'])
+                        preview_path = part_path
+                    elif part_path.suffix.lower() == '.json':
                         part = load_part_json(
                             part_path,
                             extraction_path=self.pdf_review_sources.get(
@@ -591,27 +1061,196 @@ class PanelPartApp(tk.Tk):
                             part.get('source', {}).get('pdf_file', '')
                         )
                     else:
-                        part = extract_part(part_path, part_path.stem)
+                        options = {}
+                        if part_path.suffix.lower() == '.pdf':
+                            options = {
+                                'ocr_mode': ocr_mode,
+                                'cache_dir': app_cache_root()
+                                / 'PanelPartVerification'
+                                / 'pdf-cache',
+                                'cancel_event': cancel_event,
+                                'ocr_engine': ocr_engine,
+                                'progress': lambda page, total: progress(
+                                    f'Reading PDF {index}/{len(requests)}, page {page}/{total}: {part_path.name}'
+                                ),
+                                'ocr_progress': lambda message: progress(
+                                    f'Reading PDF {index}/{len(requests)}, {message}: {part_path.name}'
+                                ),
+                            }
+                            if discovered:
+                                options['pages'] = discovered['pages']
+                            if mounting_area:
+                                options['mounting_area'] = mounting_area
+                                options['dpi'] = 450
+                        extraction_key = (
+                            str(part_path),
+                            part_digest,
+                            repr(discovered.get('pages')),
+                            ocr_mode,
+                            repr(mounting_area),
+                        )
+                        if report_path and extraction_key in report_extractions:
+                            part = deepcopy(report_extractions[extraction_key])
+                        else:
+                            part = extract_part(
+                                part_path,
+                                discovered['part_number']
+                                if discovered
+                                else part_path.stem,
+                                **options,
+                            )
+                            if report_path:
+                                report_extractions[extraction_key] = deepcopy(
+                                    part
+                                )
+                        if report_path:
+                            part['part_number'] = discovered['part_number']
                         preview_path = part_path
-                    saved_part = snapshots.get('parts', {}).get(
-                        str(part_path), {}
-                    )
-                    if saved_part.get('sha256') == file_digest(part_path):
+                    if saved_valid:
                         part = deepcopy(saved_part['data'])
-                    comparison = compare_all_details(
-                        panel_data,
-                        part,
-                        comparison_mode=getattr(
-                            self, 'comparison_mode', 'displayed_values'
-                        ),
-                        comparison_scope=self.__dict__.get(
-                            'comparison_scope', 'cutout_diameter'
-                        ),
+                    if (
+                        not report_path
+                        and file_digest(part_path) != part_digest
+                    ):
+                        raise ValueError(
+                            'Part drawing changed during verification; run comparison again'
+                        )
+                    progress(
+                        f'Comparing measurements {index}/{len(requests)}: {part_path.name}'
                     )
+                    row = request.get('report_row', {})
+                    comparison_key = (
+                        extraction_key
+                        + (
+                            json.dumps(
+                                [
+                                    row.get('detail_links'),
+                                    row.get('component_type')
+                                    or row.get('bom', {}).get('component_type'),
+                                    row.get('bom', {}).get('description'),
+                                    row.get('verification_excluded_reason'),
+                                ],
+                                sort_keys=True,
+                            ),
+                        )
+                        if report_path
+                        else None
+                    )
+                    if self.__dict__.get('_prepare_only'):
+                        comparison = dict(results={}, matching_details=[], status='REVIEW')
+                    elif report_path and comparison_key in report_comparisons:
+                        comparison = deepcopy(
+                            report_comparisons[comparison_key]
+                        )
+                        comparison['part_number'] = part['part_number']
+                        for check in comparison['results'].values():
+                            check['part_number'] = part['part_number']
+                    else:
+                        if report_path:
+                            from comparison.bom_measurement_checks import numeric_part
+                            from comparison.report_verification import compare_report_part
+
+                            numeric, numeric_values = numeric_part(
+                                part, all_dimensions=True
+                            )
+                            comparison = compare_report_part(
+                                panel_data,
+                                numeric,
+                                request['report_row'],
+                                comparison_mode='displayed_values'
+                                if numeric_values
+                                else 'verified',
+                            )
+                            report_comparisons[comparison_key] = comparison
+                        else:
+                            comparison = compare_all_details(
+                                panel_data,
+                                part,
+                                comparison_mode=getattr(
+                                    self, 'comparison_mode', 'displayed_values'
+                                ),
+                                comparison_scope=self.__dict__.get(
+                                    'comparison_scope', 'cutout_diameter'
+                                ),
+                            )
+                    if report_path or part.get('source', {}).get('format') == 'PDF':
+                        comparison = deepcopy(comparison)
+                        comparison['pdf_pages'] = part.get(
+                            'selected_pages', discovered.get('pages')
+                        )
+                        comparison['page_selection'] = (
+                            'reviewed mounting area'
+                            if mounting_area
+                            else 'part extraction pages'
+                            if not report_path
+                            else 'reviewed page selection'
+                            if reviewed_pages is not None
+                            else 'report/model pages'
+                            if self.__dict__.get('_report_model_pages')
+                            else 'report pages or complete PDF'
+                        )
+                        selected_pages = part.get('selected_pages', [])
+                        count = part.get('page_count', 0)
+                        omitted_pages = sorted(
+                            set(range(1, count + 1)) - set(selected_pages)
+                        )
+                        comparison['page_coverage'] = dict(
+                            selected_pages=selected_pages,
+                            omitted_pages=omitted_pages,
+                            selection_reviewed=reviewed_pages is not None,
+                            coverage_confirmed=part.get(
+                                'coverage_confirmed', False
+                            ),
+                        )
+                        if mounting_area:
+                            comparison['mounting_area'] = mounting_area
+                            comparison.setdefault('notes', []).append(
+                                'Only the saved mounting area was read. The rest of its page and other pages are unchecked. Area selection does not confirm values, model or placement.'
+                            )
+                        comparison.setdefault('notes', []).append(
+                            f'PDF pages checked: {selected_pages}; unchecked: {omitted_pages}. '
+                            'For imported reports, use Review selected PDF pages to inspect or expand the selection; otherwise extract the required PDF pages again. Page selection does not approve measurements or model applicability.'
+                        )
                     preview_error = None
                     part_detail_images = {}
                     try:
-                        part_image = render_drawing_png(preview_path)
+                        progress(
+                            f'Preparing part preview {index}/{len(requests)}: {part_path.name}'
+                        )
+                        preview_page = (
+                            discovered['pages'][0]
+                            if report_path and discovered.get('pages')
+                            else 1
+                        )
+                        if report_path and not mounting_area:
+                            preview_page = next(
+                                (
+                                    item['source']['page']
+                                    for section in ('measurements', 'unresolved_dimensions', 'thread_callouts')
+                                    for item in part.get(section, [])
+                                    if item.get('source', {}).get('page') in part.get('selected_pages', [])
+                                    and (item.get('category') == 'diameter' or cutout_requirement(item))
+                                ),
+                                preview_page,
+                            )
+                        part_image = (
+                            cached_preview(
+                                preview_path,
+                                part_digest,
+                                page_number=preview_page,
+                                **(
+                                    dict(
+                                        highlight_bbox=mounting_area['bbox'],
+                                        focus=True,
+                                        highlight_space='unrotated',
+                                    )
+                                    if mounting_area
+                                    else {}
+                                ),
+                            )
+                            if report_path
+                            else render_drawing_png(preview_path)
+                        )
                         if part_path.suffix.lower() == '.dxf':
                             part_details = extract_detail_measurements(
                                 extract_dxf(part_path)
@@ -633,41 +1272,315 @@ class PanelPartApp(tk.Tk):
                                     'details'
                                 ].items()
                             }
+                    except _PdfExtractionCancelled:
+                        raise
                     except Exception as exc:
                         part_image = None
                         preview_error = str(exc)
-                    results.append(
-                        {
-                            'path': str(part_path),
-                            'part': part,
-                            'comparison': comparison,
-                            'part_image': part_image,
-                            'part_detail_images': part_detail_images,
-                            'preview_error': preview_error,
-                            'error': None,
-                        }
+                    result = {
+                        'path': str(part_path),
+                        'prepared_sha256': part_digest,
+                        'part': part,
+                        'comparison': comparison,
+                        'part_image': part_image,
+                        'part_detail_images': part_detail_images,
+                        'preview_error': preview_error,
+                        'error': None,
+                        **(
+                            {
+                                k: request[k]
+                                for k in (
+                                    'report_row',
+                                    'report_path',
+                                    'report_sha256',
+                                )
+                            }
+                            if report_path
+                            else {}
+                        ),
+                    }
+                    needs_ocr = any(
+                        page_needs_ocr(page) for page in part.get('pages', [])
                     )
+                    comparison['needs_ocr'] = (
+                        needs_ocr and comparison.get('source_details') != []
+                    )
+                    if (
+                        report_path
+                        and needs_ocr
+                        and not discovered.get('pages')
+                        and part.get('page_count', 0) > 1
+                    ):
+                        comparison['ocr_scope_required'] = True
+                        comparison.setdefault('notes', []).append(
+                            'Automatic OCR paused: no mounting/model pages were identified. '
+                            'Use Review selected PDF pages or Mounting area before reading scanned pages. '
+                            'Unselected pages remain unchecked.'
+                        )
+                    if ocr_mode == 'auto':
+                        results[index - 1] = result
+                    else:
+                        results.append(result)
+                        if (
+                            needs_ocr
+                            and part_path.suffix.lower() == '.pdf'
+                            and not saved_valid
+                            and comparison.get('source_details') != []
+                            and not request.get('report_row', {}).get(
+                                'reference_model_unconfirmed'
+                            )
+                            and self.__dict__.get('_verification_read_scans')
+                            and not comparison.get('ocr_scope_required')
+                        ):
+                            work.append((index, request, 'auto'))
+                except _PdfExtractionCancelled:
+                    raise
                 except Exception as exc:
-                    results.append({'path': str(part_path), 'error': str(exc)})
+                    if ocr_mode == 'auto':
+                        previous = results[index - 1]
+                        results[index - 1] = dict(
+                            previous,
+                            comparison=dict(
+                                previous['comparison'], ocr_error=str(exc)
+                            ),
+                        )
+                    else:
+                        failed = dict(
+                            request, path=str(part_path), error=str(exc)
+                        )
+                        if not self.__dict__.get('_prepare_only') and report_path and (
+                            'detail_links' in request['report_row']
+                            or request['report_row'].get('component_type')
+                            or request['report_row']['bom'].get(
+                                'component_type'
+                            )
+                        ):
+                            from comparison.report_verification import compare_report_part
+
+                            empty = {
+                                'purpose': 'part_measurements',
+                                'source': {'format': 'PDF'},
+                                'part_number': request['report_row']['bom'].get(
+                                    'part_number'
+                                )
+                                or request['report_row']['bom'].get(
+                                    'manufacturer_info'
+                                )
+                                or request['report_row']['id'],
+                            }
+                            try:
+                                failed.update(
+                                    part=empty,
+                                    comparison=compare_report_part(
+                                        panel_data, empty, request['report_row']
+                                    ),
+                                )
+                            except ValueError:
+                                pass
+                        results.append(failed)
+                if report_path:
+                    validate_panel_sources(panel_data)
+                    validation_key = (part_path, ocr_mode)
+                    if (
+                        not results[index - 1].get('error')
+                        and validation_key not in partial_digests
+                    ):
+                        try:
+                            if (
+                                file_digest(part_path)
+                                != report_digests[part_path]
+                            ):
+                                raise ValueError(
+                                    'Linked PDF changed during verification; import the report again.'
+                                )
+                            partial_digests.add(validation_key)
+                        except (OSError, ValueError, RuntimeError) as exc:
+                            results[index - 1] = dict(
+                                results[index - 1],
+                                error=str(exc),
+                                report_status='PDF UNAVAILABLE',
+                            )
+                    if not self.__dict__.get('_prepare_only'):
+                        self.worker_messages.put(
+                            ('partial', panel_data, panel_images, list(results))
+                        )
+            progress('Finishing measurement comparison...')
+            valid_preview_sources = set(prepared_panels)
+            for path, expected in report_digests.items():
+                progress(f'Validating report reference: {path.name}')
+                try:
+                    if file_digest(path) != expected:
+                        raise ValueError(
+                            'Linked PDF changed during report verification; import the report again.'
+                        )
+                    valid_preview_sources.add((str(path), expected))
+                except (OSError, ValueError, RuntimeError) as error:
+                    for result in results:
+                        if Path(result['path']) == path:
+                            result.update(
+                                error=str(error),
+                                report_status='PDF UNAVAILABLE',
+                            )
+            if (
+                report_path
+                and file_digest(report_path) != requests[0]['report_sha256']
+            ):
+                raise ValueError(
+                    'All Parts report changed during verification; import it again.'
+                )
+            validate_panel_sources(panel_data)
+            # Commit only the current batch's validated source data and images.
+            self._verification_panels = prepared_panels
+            self._verification_native_panels = native_panels
+            self._verification_previews = {
+                key: png
+                for key, png in rendered_previews.items()
+                if key[:2] in valid_preview_sources
+            }
             self.worker_messages.put(
                 ('done', panel_data, panel_images, results)
             )
+        except _PdfExtractionCancelled:
+            self.worker_messages.put(('cancelled',))
         except Exception as exc:
             self.worker_messages.put(('fatal', str(exc)))
 
     def _poll_worker(self):
-        try:
-            message = self.worker_messages.get_nowait()
-        except queue.Empty:
+        message, latest, partial = None, None, None
+        for _ in range(64):
+            try:
+                update = self.worker_messages.get_nowait()
+            except queue.Empty:
+                break
+            if update[0] == 'progress':
+                latest = update[1]
+            elif update[0] == 'partial':
+                partial = update
+            else:
+                message = update
+                break
+        if latest is not None:
+            self.status_label.configure(text=latest)
+        if message is None:
+            if partial is not None:
+                selection = self.result_tree.selection()
+                selected = (
+                    self.result_lookup.get(selection[0]) if selection else None
+                )
+                overview = bool(selection and selection[0] in self.detail_nodes)
+                _, self.panel_data, self.panel_images, self.results = partial
+                self._verification_has_partial = True
+                self._populate_results()
+                if selected is not None:
+                    old_result, old_name = selected
+                    for node, (result, name) in self.result_lookup.items():
+                        if (
+                            name != old_name
+                            or (node in self.detail_nodes) != overview
+                        ):
+                            continue
+                        if not overview and (
+                            result is None
+                            or old_result is None
+                            or result['path'] != old_result['path']
+                            or result.get('report_row', {}).get('id')
+                            != old_result.get('report_row', {}).get('id')
+                            or result.get('comparison', {}).get('pdf_pages')
+                            != old_result.get('comparison', {}).get('pdf_pages')
+                        ):
+                            continue
+                        self.result_tree.selection_set(node)
+                        self.show_selected()
+                        break
+                self.save_button.configure(state='disabled')
+                self.status_label.configure(
+                    text=f'{latest or "Checking PDFs"} — {len(self.results)} checks available; scan OCR runs only when enabled.'
+                )
             self.after(100, self._poll_worker)
             return
         self.progress.stop()
+        self.comparison_running = False
+        self.pdf_cancel_event = None
+        if self.__dict__.get('verification_import_button') is not None:
+            self.verification_import_button.configure(state='normal')
+        if self.__dict__.get('pdf_button') is not None:
+            self.pdf_button.configure(state='normal')
+        if self.__dict__.get('abort_pdf_button') is not None:
+            self.abort_pdf_button.configure(
+                state='disabled', text='Abort PDF extraction'
+            )
         self.compare_button.configure(state='normal')
+        if message[0] == 'cancelled':
+            if (
+                self.__dict__.get('verification_report_path')
+                and self.results
+                and not self.__dict__.get('_verification_has_partial')
+            ):
+                self.save_button.configure(state='normal')
+            self.assign_button.configure(state='disabled')
+            self.status_label.configure(
+                text='Verification canceled; completed PDF cache entries remain available for retry.'
+            )
+            return
         if message[0] == 'fatal':
+            if (
+                self.__dict__.get('verification_report_path')
+                and self.results
+                and not self.__dict__.get('_verification_has_partial')
+            ):
+                self.save_button.configure(state='normal')
             self.status_label.configure(text='Failed')
             messagebox.showerror('Comparison failed', message[1])
             return
         _, self.panel_data, self.panel_images, self.results = message
+        self._verification_has_partial = False
+        if self.__dict__.get('_prepare_only'):
+            self._prepare_only = False
+            # Keep component_assignments: restored after verification if the drawings are unchanged.
+            self.component_reports = {}
+            self.result_lookup.clear()
+            for item in self.result_tree.get_children():
+                self.result_tree.delete(item)
+            self.save_button.configure(state='disabled')
+            self.status_label.configure(text='Drawings prepared. Assign parts to details before verification.')
+            from detail_assignment_ui import assign_before_verification
+            try:
+                assign_before_verification(self)
+            except (OSError, ValueError) as error:
+                messagebox.showerror('Cannot assign parts to details', str(error), parent=self)
+            return
+        if any('reviewed_detail_assignment' in r.get('comparison', {}) for r in self.results):
+            previous = self.component_assignments
+            self.component_assignments = {}
+            self.component_reports = {}
+            if previous:
+                try:
+                    self._apply_component_assignments(
+                        restore_assignments(
+                            {
+                                'component_assignments': previous,
+                                'panel_sha256': self.__dict__.get(
+                                    '_assignment_panel_sha256'
+                                ),
+                            },
+                            self._selected_panel_paths(),
+                            self.panel_data,
+                            [r['path'] for r in self.results if not r.get('error')],
+                        )
+                    )
+                except ValueError:
+                    previous = None  # Changed drawings or unloaded parts require a fresh assignment.
+            self.assign_button.configure(state='normal' if self.results and 'report_row' not in self.results[0] else 'disabled')
+            self._populate_results()
+            if previous is None:
+                self.status_label.configure(
+                    text='Verification finished; previous component assignments no longer match these inputs. Reassign components.'
+                )
+            return
+        if self.results and 'report_row' in self.results[0]:
+            self.assign_button.configure(state='disabled')
+            self._populate_results()
+            return
         previous = self.component_assignments
         self.component_assignments = {}
         self.component_reports = {}
@@ -682,7 +1595,7 @@ class PanelPartApp(tk.Tk):
                             '_assignment_panel_sha256'
                         ),
                     },
-                    self.panel_path,
+                    self._selected_panel_paths(),
                     self.panel_data,
                     [r['path'] for r in self.results if not r.get('error')],
                 )
@@ -704,7 +1617,7 @@ class PanelPartApp(tk.Tk):
                 if any(owner is not None for owner in mapping.values())
             }
             if useful:
-                self._apply_component_assignments(useful)
+                self._apply_component_assignments(useful, reviewed=False)
                 restored = True
                 auto_assigned = True
         self.assign_button.configure(
@@ -715,11 +1628,19 @@ class PanelPartApp(tk.Tk):
         self._populate_results()
         if auto_assigned:
             self.status_label.configure(
-                text='Comparison finished; exact matches were assigned automatically. Review assignments if needed.'
+                text=f"{self.status_label.cget('text')} Automatic ownership suggestions need review in Assign Detail Components. Matching values do not confirm the component owner."
             )
         if previous and not restored:
             self.status_label.configure(
                 text='Comparison finished; previous assignments no longer match these inputs. Reassign components.'
+            )
+        inventory = self.__dict__.get('bom_pdf_inventory')
+        if inventory and not inventory.get('coverage', {}).get(
+            'complete', True
+        ):
+            coverage = inventory['coverage']
+            self.status_label.configure(
+                text=f"{self.status_label.cget('text')} Compared {coverage['ready']} reviewed BOM item(s); {coverage['required'] - coverage['ready']} included item(s) still need PDF review."
             )
 
     def assign_components(self):
@@ -742,7 +1663,7 @@ class PanelPartApp(tk.Tk):
         window.rowconfigure(1, weight=1)
         ttk.Label(
             window,
-            text='Exact matches are assigned automatically. Correct any wrong owner here. Choose Panel layout / spacing for panel-designed spacing and offsets; these are reviewed separately and do not count as missing from the part.',
+            text='Exact matches suggest an owner; confirm each suggestion against the drawing. Choose Panel layout / spacing for panel-designed spacing and offsets; these are reviewed separately and do not count as missing from the part.',
             wraplength=740,
         ).grid(row=0, column=0, sticky='w', padx=12, pady=10)
         canvas = tk.Canvas(window)
@@ -767,6 +1688,13 @@ class PanelPartApp(tk.Tk):
         widgets = {}
         row = 0
         for detail_name, detail in self.panel_data['details'].items():
+            eligible = {
+                r['path'] for r in valid
+                if 'reviewed_detail_assignment' not in r.get('comparison', {})
+                or detail_name in r['comparison']['reviewed_detail_assignment']
+            }
+            choices = {label: value for label, value in labels.items()
+                       if value in (None, 'assembly') or value in eligible}
             ttk.Label(
                 content, text=detail_name, font=('Segoe UI', 11, 'bold')
             ).grid(row=row, column=0, sticky='w', pady=(10, 4))
@@ -782,7 +1710,7 @@ class PanelPartApp(tk.Tk):
                     row=row, column=0, sticky='w'
                 )
                 combo = ttk.Combobox(
-                    content, values=list(labels), state='readonly', width=42
+                    content, values=list(choices), state='readonly', width=42
                 )
                 prior = self.component_assignments.get(detail_name, {}).get(key)
                 combo.set(
@@ -807,7 +1735,7 @@ class PanelPartApp(tk.Tk):
                         combo.get()
                     ]
                 recalculated = self._apply_component_assignments(
-                    assignments, force=True
+                    assignments, force=True, reviewed=True
                 )
             except (ValueError, KeyError) as exc:
                 messagebox.showerror(
@@ -828,7 +1756,12 @@ class PanelPartApp(tk.Tk):
             window, text='Apply reviewed assignments', command=apply
         ).grid(row=2, column=0, sticky='e', padx=12, pady=10)
 
-    def _apply_component_assignments(self, assignments, *, force=False):
+    def _apply_component_assignments(
+        self, assignments, *, force=False, reviewed=None
+    ):
+        validate_panel_sources(self.panel_data)
+        unreviewed = self.__dict__.get('_unreviewed_assignments', set())
+
         def explicit(mapping):
             return {
                 key: value
@@ -841,6 +1774,7 @@ class PanelPartApp(tk.Tk):
             for name, mapping in assignments.items()
             if explicit(mapping)
             != explicit(self.component_assignments.get(name, {}))
+            or (reviewed is True and name in unreviewed)
         }
         # A user pressing Apply expects a fresh comparison even if the selected
         # owner did not change. Avoid recalculating unrelated details when the
@@ -859,13 +1793,23 @@ class PanelPartApp(tk.Tk):
                 mapping,
                 comparison_mode=self.comparison_mode,
                 comparison_scope=self.__dict__.get('comparison_scope', 'all'),
+                assignments_reviewed=reviewed is True
+                or (reviewed is None and name not in unreviewed),
             )
             for name, mapping in changed.items()
         }
         self.component_assignments.update(changed)
         self.component_reports.update(reports)
+        self._unreviewed_assignments = set(unreviewed)
+        for name in changed:
+            if reviewed is False:
+                self._unreviewed_assignments.add(name)
+            elif reviewed is True:
+                self._unreviewed_assignments.discard(name)
         if self.__dict__.get('panel_path') and Path(self.panel_path).is_file():
-            self._assignment_panel_sha256 = file_digest(self.panel_path)
+            self._assignment_panel_sha256 = panel_digest(
+                self._selected_panel_paths()
+            )
         for result in valid:
             comparison = result['comparison']
             for name, report in reports.items():
@@ -925,112 +1869,238 @@ class PanelPartApp(tk.Tk):
         return statuses
 
     def _populate_results(self, select_detail=None):
-        # Rebuilding the tree emits selection events while old item IDs are
-        # still selected. Clear those IDs before replacing the lookup.
+        from comparison.report_verification import MATCH_STATUSES, report_result_status
+
         self.result_tree.selection_remove(self.result_tree.selection())
         for item in self.result_tree.get_children():
             self.result_tree.delete(item)
         self.result_lookup.clear()
         self.detail_nodes = set()
+        report_mode = bool(self.results and 'report_row' in self.results[0])
         detail_statuses = self._detail_statuses()
-        passed_details = {
-            name
-            for result in self.results
-            if not result['error']
-            for name, detail in result['comparison']['results'].items()
-            if detail['status'] == 'PASS'
-            and self.component_reports.get(name, {}).get('status', 'PASS')
-            == 'PASS'
-        }
-        groups = {}
+        names = self.__dict__.get('panel_data', {}).get(
+            'details', detail_statuses
+        )
+        self.detail_results = {}
         detail_items = {}
-        for result in self.results:
-            if result['error']:
-                parent = self.result_tree.insert(
-                    '', 'end', text=Path(result['path']).name, values=('ERROR',)
-                )
-                self.result_lookup[parent] = (result, None)
-                continue
-            comparison = result['comparison']
-            visible = self._visible_detail_names(comparison, passed_details)
-            # Every contributing source remains selectable beside the combined
-            # list, even if that part fully matches a different detail.
-            visible = list(
-                dict.fromkeys(
-                    visible
-                    + [
-                        name
-                        for name, detail in comparison['results'].items()
-                        if any(detail.get('matched', {}).values())
-                    ]
+        for name in sorted(names, key=detail_sort_key):
+            assignments = (
+                {}
+                if report_mode
+                else self.__dict__.get('component_assignments', {}).get(
+                    name, {}
                 )
             )
-            if not visible:
+            parts = [
+                r
+                for r in self.results
+                if related_to_detail(r, name, assignments)
+            ]
+            if not parts:
                 continue
-            for detail_name in visible:
-                groups.setdefault(detail_name, []).append(result)
-        for detail_name in detail_statuses:
-            if detail_name not in groups:
-                groups[detail_name] = [
-                    result
-                    for result in self.results
-                    if not result.get('error')
-                    and detail_name in result['comparison']['results']
-                ]
-        for detail_name, parts in sorted(groups.items()):
-
-            def rank(result):
-                detail = result['comparison']['results'][detail_name]
-                count = sum(
-                    row['count']
-                    for rows in detail.get('matched', {}).values()
-                    for row in rows
-                )
-                return (
-                    {'PASS': 0, 'REVIEW': 1, 'MISSING': 2, 'FAIL': 3}.get(
-                        detail['status'], 4
+            parts.sort(
+                key=lambda r: (
+                    not r['comparison']['results'][name].get(
+                        'requirements_satisfied',
+                        r['comparison']['results'][name]['status'] == 'PASS',
                     ),
-                    -count,
+                    -sum(
+                        row['count']
+                        for rows in r['comparison']['results'][name]
+                        .get('matched', {})
+                        .values()
+                        for row in rows
+                    ),
                 )
-
-            parts.sort(key=rank)
-            status = detail_statuses[detail_name]
+            )
+            self.detail_results[name] = parts
+            source_name = (
+                self.__dict__.get('panel_data', {})
+                .get('details', {})
+                .get(name, {})
+                .get('detail_name', name)
+            )
+            roles = list(
+                dict.fromkeys(
+                    r.get('report_row', {})
+                    .get('detail_links', {})
+                    .get('details', {})
+                    .get(source_name, {})
+                    .get('role', '')
+                    or r.get('comparison', {})
+                    .get('results', {})
+                    .get(name, {})
+                    .get('component_role', '')
+                    for r in parts
+                )
+            )
+            role_label = ', '.join(role for role in roles if role)
+            if report_mode:
+                statuses = [report_result_status(r, name) for r in parts]
+                status = next(
+                    (
+                        s
+                        for s in (
+                            'VALUES MATCH',
+                            'VALUES MATCH / REVIEW',
+                            'PARTIAL MATCH',
+                            'POSSIBLE MATCH',
+                        )
+                        if s in statuses
+                    ),
+                    'REVIEW',
+                )
+                if any(
+                    'source_details' in r.get('comparison', {}) for r in parts
+                ):
+                    status = 'REVIEW'
+                layout_status = 'Needs review'
+            else:
+                status = detail_statuses.get(name, 'REVIEW')
+                layout_status = (
+                    'REVIEW'
+                    if self._panel_layout(name).get('status') == 'REVIEW'
+                    else '—'
+                )
             has_cutout = any(
-                result['comparison']['results'][detail_name].get(
-                    'requirement_scope'
-                )
+                r['comparison']['results'][name].get('requirement_scope')
                 == 'cutout'
-                for result in parts
+                for r in parts
             )
-            section_title = (
-                f'{detail_name} - Cutout' if has_cutout else detail_name
-            )
-            layout = self._panel_layout(detail_name)
-            layout_status = layout.get('status', 'NOT_APPLICABLE')
             parent = self.result_tree.insert(
                 '',
                 'end',
-                text=section_title,
-                values=(status, 'REVIEW' if layout_status == 'REVIEW' else '—'),
+                text=(f'{name} - Cutout' if has_cutout else name)
+                + (f' | {role_label}' if role_label else ''),
+                values=(status, layout_status),
                 open=True,
             )
-            detail_items[detail_name] = parent
+            detail_items[name] = parent
             self.detail_nodes.add(parent)
-            # Selecting the label previews its strongest visible part match.
-            self.result_lookup[parent] = (parts[0], detail_name)
+            self.result_lookup[parent] = (parts[0], name)
+            row_nodes = {}
             for result in parts:
-                detail = result['comparison']['results'][detail_name]
-                if detail['status'] in {'MISSING', 'NOT_APPLICABLE'}:
-                    continue
+                check = result['comparison']['results'][name]
+                if report_mode:
+                    row = result['report_row']
+                    bom = row['bom']
+                    child_status = report_result_status(result, name)
+                    if row.get('source_conflicts') and not child_status.startswith(
+                        'SOURCE CONFLICT'
+                    ):
+                        child_status = 'SOURCE CONFLICT' + (
+                            f' / {child_status}'
+                            if child_status in MATCH_STATUSES
+                            else ''
+                        )
+                    if row['id'] not in row_nodes:
+                        child = self.result_tree.insert(
+                            parent,
+                            'end',
+                            text=(
+                                (', '.join(row['outline_tags']) + ' | ')
+                                if row.get('outline_tags')
+                                else ''
+                            )
+                            + f"{bom.get('part_number') or bom.get('description', '')} | Item {bom.get('item', '')} | {bom.get('location', '')}",
+                            values=(child_status, 'Needs review'),
+                            open=True,
+                        )
+                        row_nodes[row['id']] = child
+                        self.result_lookup[child] = (result, name)
+                    leaf = self.result_tree.insert(
+                        row_nodes[row['id']],
+                        'end',
+                        text=result.get('report_status', 'PDF unavailable')
+                        if result.get('error')
+                        else Path(result['path']).name,
+                        values=(child_status,),
+                    )
+                    self.result_lookup[leaf] = (result, name)
+                else:
+                    child = self.result_tree.insert(
+                        parent,
+                        'end',
+                        text=result['part']['part_number'],
+                        values=(check['status'],),
+                    )
+                    self.result_lookup[child] = (result, name)
+        failed = sum(bool(r.get('error')) for r in self.results)
+        shown = {id(r) for parts in self.detail_results.values() for r in parts}
+        unlinked = [r for r in self.results if id(r) not in shown]
+        if report_mode and unlinked:
+            parent = self.result_tree.insert(
+                '',
+                'end',
+                text='Parts without a detail match',
+                values=('Needs review', 'Needs review'),
+                open=True,
+            )
+            for result in unlinked:
+                bom = result['report_row']['bom']
                 child = self.result_tree.insert(
                     parent,
                     'end',
-                    text=result['part']['part_number'],
-                    values=(detail['status'],),
+                    text=(
+                        (
+                            ', '.join(result['report_row']['outline_tags'])
+                            + ' | '
+                        )
+                        if result['report_row'].get('outline_tags')
+                        else ''
+                    )
+                    + f"{bom.get('part_number') or bom.get('manufacturer_info') or bom.get('description', '')} | Item {bom.get('item', '')} | {bom.get('location', '')}",
+                    values=(report_result_status(result), 'Needs review'),
                 )
-                self.result_lookup[child] = (result, detail_name)
+                self.result_lookup[child] = (result, None)
+        hidden = sum(
+            not r.get('error') and id(r) not in shown for r in self.results
+        )
+        needs_ocr = sum(
+            not r.get('error')
+            and r.get('comparison', {}).get('needs_ocr', False)
+            and not r.get('report_row', {}).get('reference_model_unconfirmed')
+            for r in self.results
+        )
+        if report_mode:
+            rows = len({r['report_row']['id'] for r in self.results})
+            text = f'Report verification: {len(detail_items)} details with parts; {rows} part rows; {len(self.results) - failed} PDF checks. Model, pages and placement need review.'
+            missing_sources = {
+                path
+                for result in self.results
+                for path in result['report_row'].get(
+                    'unrepresented_sources', []
+                )
+            }
+            if missing_sources:
+                text += f' This report omits {len(missing_sources)} source list(s); regenerate All Parts PDF with the updated program.'
+        else:
+            text = f'Finished: {len(detail_items)} details with parts; {len(self.results)} part drawing(s).'
+        coverage = self.__dict__.get('panel_data', {}).get('coverage', {})
+        if coverage:
+            text += f" Checked {len(coverage['loaded_sources'])} loaded DXF sheet(s)."
+            if coverage['unchecked_sources']:
+                text += (
+                    ' Unchecked sibling sheets: '
+                    + '; '.join(
+                        Path(p).name for p in coverage['unchecked_sources']
+                    )
+                    + '. Use Choose Panel DXFs to include them.'
+                )
+        scan_note = (
+            'No scan OCR pending.'
+            if not needs_ocr
+            else f'{needs_ocr} scan checks remain incomplete; inspect their review notes or retry.'
+            if self.__dict__.get('_verification_read_scans')
+            else f'{needs_ocr} PDF checks need scan OCR; enable Read scanned PDFs to include them.'
+        )
+        visibility = (
+            f'{len(unlinked)} references listed without a detail match'
+            if report_mode
+            else f'{hidden} references without a related footprint hidden'
+        )
         self.status_label.configure(
-            text=f'Finished: {len(self.results)} part drawing(s)'
+            text=f'{text} {visibility}; {failed} missing or failed. {scan_note} All references remain in Save JSON Report.'
         )
         self.save_button.configure(state='normal')
         if select_detail in detail_items:
@@ -1040,19 +2110,110 @@ class PanelPartApp(tk.Tk):
             self.result_tree.see(item)
             self.show_selected()
 
-    @staticmethod
-    def _visible_detail_names(comparison, passed_details):
-        results = comparison['results']
-        passes = [
-            name
-            for name, detail in results.items()
-            if detail['status'] == 'PASS'
+    def _show_unmatched_detail(self, name):
+        part = {
+            'purpose': 'part_measurements',
+            'part_number': 'No related parts',
+        }
+        check = compare_detail_to_part(
+            self.panel_data,
+            part,
+            name,
+            comparison_mode=self.comparison_mode,
+            comparison_scope='all'
+            if self.results and 'report_row' in self.results[0]
+            else self.comparison_scope,
+        )
+        self._preview_context = None
+        self.open_pdf_report_button.configure(state='disabled')
+        known = bool(self.__dict__.get('detail_results', {}).get(name))
+        self.detail_title.configure(
+            text=f'{name}: {"Related parts need a readable drawing" if known else "No related parts found"}'
+        )
+        self.panel_preview_title.configure(text='Panel detail')
+        self.part_preview_title.configure(text='Part drawing')
+        self._base_panel_preview = self.panel_images[name]
+        self._base_part_preview = None
+        self._show_png(self.panel_image_label, self.panel_images[name])
+        self.part_image_label.set_message('No related part drawing found')
+        self._table_rows['matched'] = self._fill_combined_matches(
+            self.tables['matched'], {'measurements': [], 'threads': []}
+        )
+        self._table_rows['missing'] = self._fill_table(
+            self.tables['missing'], check['missing_from_part']
+        )
+        self._table_rows['review'] = self._fill_review_table(
+            self.tables['review'], check['panel_quality']
+        )
+        self._table_rows['panel layout'] = self._fill_layout_table(
+            self.tables['panel layout'], self._panel_layout(name)
+        )
+        self.tabs.select(self.tables['missing'].master)
+
+    def _show_unlinked_part(self, result):
+        from comparison.report_verification import MATCH_STATUSES, report_result_status
+
+        row = result['report_row']
+        bom = row['bom']
+        status = report_result_status(result)
+        self.detail_title.configure(
+            text=f"{bom.get('part_number') or bom.get('manufacturer_info') or bom.get('description', '')}: {status} - no associated panel detail"
+        )
+        self._preview_context = None
+        self._base_panel_preview = None
+        self._base_part_preview = result.get('part_image')
+        self.panel_preview_title.configure(text='Panel detail')
+        self.part_preview_title.configure(text=Path(result['path']).name)
+        self.panel_image_label.set_message('No associated panel detail')
+        if self._base_part_preview:
+            self._show_png(self.part_image_label, self._base_part_preview)
+        else:
+            self.part_image_label.set_message(
+                result.get('error')
+                or result.get('preview_error')
+                or 'Part preview unavailable'
+            )
+        self.open_pdf_report_button.configure(
+            state='normal'
+            if self._review_report_path(result.get('part', {}))
+            else 'disabled'
+        )
+        for name, table in self.tables.items():
+            for item in table.get_children():
+                table.delete(item)
+            self._table_rows[name] = {}
+        reasons = [
+            result.get('error')
+            or row.get('verification_excluded_reason')
+            or 'No associated DXF detail was established. Review the source drawing and component placement.',
+            *(row.get('source_conflicts') or []),
+            *(row.get('reference_review_notes') or []),
+            *result.get('comparison', {}).get('notes', []),
         ]
-        return passes or [
-            name for name in results if name not in passed_details
-        ]
+        if result.get('comparison', {}).get('needs_ocr') and not row.get(
+            'reference_model_unconfirmed'
+        ):
+            reasons.append(
+                'Enable Read scanned PDFs and compare again to read the remaining scanned pages.'
+            )
+        self._table_rows['review'] = self._fill_review_table(
+            self.tables['review'],
+            {
+                'document': [
+                    dict(
+                        category='Report reference',
+                        display_value=status,
+                        reason=reason,
+                    )
+                    for reason in dict.fromkeys(reasons)
+                ]
+            },
+        )
+        self.tabs.select(self.tables['review'].master)
 
     def show_selected(self, _event=None):
+        from comparison.report_verification import MATCH_STATUSES, report_result_status
+
         selection = self.result_tree.selection()
         if not selection:
             return
@@ -1060,7 +2221,45 @@ class PanelPartApp(tk.Tk):
         if selected is None:
             return
         result, detail_name = selected
+        if detail_name is None:
+            self._show_unlinked_part(result)
+            return
+        overview = selection[0] in self.detail_nodes
+        if overview and not any(
+            not r.get('error')
+            for r in self.__dict__.get('detail_results', {}).get(
+                detail_name, [result]
+            )
+            if r is not None
+        ):
+            self._show_unmatched_detail(detail_name)
+            return
+        if result is None:
+            return
         if result['error']:
+            if (
+                detail_name
+                in result.get('comparison', {}).get('source_details', [])
+                or result.get('report_row', {}).get('component_type')
+                or result.get('report_row', {})
+                .get('bom', {})
+                .get('component_type')
+            ):
+                self._show_unmatched_detail(detail_name)
+                row = result['report_row']
+                source_name = self.panel_data['details'][detail_name].get(
+                    'detail_name', detail_name
+                )
+                link = (
+                    row.get('detail_links', {})
+                    .get('details', {})
+                    .get(source_name, {})
+                )
+                self.detail_title.configure(
+                    text=f"{detail_name}: {link.get('role') or row['bom'].get('description', '')} - {report_result_status(result, detail_name)}"
+                )
+                self.part_image_label.set_message(result['error'])
+                return
             messagebox.showerror(
                 'Part error',
                 f"{Path(result['path']).name}\n\n{result['error']}",
@@ -1084,15 +2283,30 @@ class PanelPartApp(tk.Tk):
             scope += ' — CUTOUT dimensions'
         elif detail.get('requirement_scope') == 'cutout_diameter':
             scope += ' — cutouts, diameters, and labeled spacing'
-        combined = combine_detail_matches(self.results, detail_name)
-        overview = selection[0] in self.detail_nodes
+        related = self.__dict__.get('detail_results', {}).get(
+            detail_name, self.results
+        )
+        combined = combine_detail_matches(
+            [result] if 'report_row' in result and not overview else related,
+            detail_name,
+        )
         title = (
-            f'{detail_name}: {self._detail_statuses()[detail_name]} — matches across all parts'
+            f'{detail_name}: {report_result_status(result, detail_name) if "report_row" in result else self._detail_statuses()[detail_name]} — matches across related parts'
             if overview
             else f"{detail_name} → {result['part']['part_number']}: {detail['status']}{scope}"
         )
+        if 'report_row' in result:
+            title += (
+                ' — report reference; model, pages and placement need review'
+            )
         self.detail_title.configure(text=title)
-        layout = self._panel_layout(detail_name)
+        layout = (
+            panel_layout(
+                self.panel_data['details'][detail_name], [result['part']]
+            )
+            if 'report_row' in result
+            else self._panel_layout(detail_name)
+        )
         if 'panel layout' in self.tables:
             self._table_rows['panel layout'] = self._fill_layout_table(
                 self.tables['panel layout'], layout
@@ -1109,15 +2323,18 @@ class PanelPartApp(tk.Tk):
         if part_preview:
             self._show_png(self.part_image_label, part_preview)
         else:
-            self.part_image_label.configure(
-                image='',
-                text=f"Preview unavailable\n{result.get('preview_error', '')}",
+            self.part_image_label.set_message(
+                f"Preview unavailable\n{result.get('preview_error', '')}"
             )
         self._table_rows['matched'] = self._fill_combined_matches(
             self.tables['matched'], combined
         )
         if overview:
-            assignment_report = self.component_reports.get(detail_name)
+            assignment_report = (
+                None
+                if 'report_row' in result
+                else self.component_reports.get(detail_name)
+            )
             if assignment_report:
                 missing = combine_assigned_detail_missing(
                     self.panel_data,
@@ -1126,7 +2343,7 @@ class PanelPartApp(tk.Tk):
                     assignment_report,
                 )
             else:
-                missing = combine_detail_missing(self.results, detail_name)
+                missing = combine_detail_missing(related, detail_name)
             self._table_rows['missing'] = self._fill_table(
                 self.tables['missing'], missing
             )
@@ -1158,6 +2375,50 @@ class PanelPartApp(tk.Tk):
             if reason
             == 'PDF part page coverage and applicability require review'
         ]
+        quality['document'].extend(
+            dict(
+                category='Coverage',
+                display_value=note,
+                reason='Review source coverage before relying on the complete project result',
+            )
+            for note in [
+                *result['comparison'].get('notes', []),
+                *[
+                    f'Unchecked DXF sheet: {path}'
+                    for path in self.__dict__.get('panel_data', {}).get('coverage', {}).get(
+                        'unchecked_sources', []
+                    )
+                ],
+                *self.__dict__.get('panel_data', {}).get('coverage', {}).get('issues', []),
+            ]
+        )
+        quality['document'].extend(
+            {
+                'category': 'Source conflict',
+                'display_value': reason,
+                'reason': 'Confirm the correct model and source before approval',
+            }
+            for reason in result.get('report_row', {}).get('source_conflicts')
+            or []
+        )
+        quality['document'].extend(
+            {
+                'category': 'Report PDF review',
+                'display_value': reason,
+                'reason': 'Confirm the model, mounting drawing and selected pages',
+            }
+            for reason in result.get('report_row', {}).get(
+                'reference_review_notes', []
+            )
+        )
+        if result['comparison'].get('ocr_error'):
+            quality['document'].append(
+                {
+                    'category': 'Scan OCR',
+                    'display_value': result['comparison']['ocr_error'],
+                    'reason': 'Readable values are retained; scan OCR must be retried',
+                }
+            )
         self._table_rows['review'] = self._fill_review_table(
             self.tables['review'],
             quality,
@@ -1197,9 +2458,21 @@ class PanelPartApp(tk.Tk):
         return self.component_reports.get(name, {}).get('panel_layout', {})
 
     def manual_correction(self):
+        if self.__dict__.get('comparison_running'):
+            self.status_label.configure(
+                text='Finish or cancel verification before editing measurements.'
+            )
+            return
+        if self.results and 'report_row' in self.results[0]:
+            messagebox.showinfo(
+                'Review report dimensions',
+                'Use Extract PDF Dimensions to review a source PDF, then add its review decisions as a part drawing. Report checks retain their original page and model context.',
+                parent=self,
+            )
+            return
         selection = self.result_tree.selection()
         selected = self.result_lookup.get(selection[0]) if selection else None
-        if not selected or selected[0].get('error'):
+        if not selected or selected[0] is None or selected[0].get('error'):
             messagebox.showinfo(
                 'Manual correction', 'Select a detail or part first.'
             )
@@ -1320,6 +2593,8 @@ class PanelPartApp(tk.Tk):
             target, section, index, item = choices[selector.get()]
             for key, field in fields.items():
                 value = item.get(key, 1 if key == 'quantity' else '')
+                if key == 'quantity' and item.get('quantity_unresolved'):
+                    value = None
                 if isinstance(field, ttk.Combobox):
                     field.set(value or '')
                 else:
@@ -1407,6 +2682,7 @@ class PanelPartApp(tk.Tk):
         reason,
         confirmed,
     ):
+        validate_panel_sources(self.panel_data)
         result = next(
             r
             for r in self.results
@@ -1490,7 +2766,7 @@ class PanelPartApp(tk.Tk):
             and Path(self.panel_path).is_file()
         ):
             snapshots['panel'] = {
-                'sha256': file_digest(self.panel_path),
+                'sha256': panel_digest(self._selected_panel_paths()),
                 'details': deepcopy(panel['details']),
             }
         elif target == 'Part' and Path(part_path).is_file():
@@ -1506,7 +2782,10 @@ class PanelPartApp(tk.Tk):
         selection = self.result_tree.selection()
         if not selection:
             return
-        result, _ = self.result_lookup[selection[0]]
+        selected = self.result_lookup.get(selection[0])
+        if selected is None or selected[0] is None:
+            return
+        result, _ = selected
         report = self._review_report_path(result.get('part', {}))
         if report:
             import webbrowser
@@ -1578,6 +2857,15 @@ class PanelPartApp(tk.Tk):
                 for candidate in self.results
                 if not candidate.get('error')
                 and candidate.get('path') == part_file
+                and (
+                    'report_row_id' not in item
+                    or (
+                        candidate.get('report_row', {}).get('id')
+                        == item['report_row_id']
+                        and candidate.get('comparison', {}).get('pdf_pages')
+                        == item.get('pdf_pages')
+                    )
+                )
             ),
             None,
         )
@@ -1596,9 +2884,14 @@ class PanelPartApp(tk.Tk):
                 if row_data['kind'] == 'measurements'
                 else 'thread_callouts'
             )
+            values = result['part'].get(section, [])
+            if 'report_row' in result:
+                values = values + result['part'].get(
+                    'unresolved_dimensions', []
+                )
             evidence = [
                 candidate
-                for candidate in result['part'].get(section, [])
+                for candidate in values
                 if self._source_key_matches(candidate, row_data['kind'], key)
             ]
         if not evidence:
@@ -1675,7 +2968,11 @@ class PanelPartApp(tk.Tk):
             try:
                 detail = self.panel_data['details'][detail_name]
                 image = render_drawing_png(
-                    self.panel_path,
+                    Path(
+                        detail.get('source', {}).get(
+                            'cad_file', self.panel_path
+                        )
+                    ),
                     detail.get('screenshot_region', detail['region']),
                     text_handles=detail.get('screenshot_text_handles'),
                     entity_handles=detail.get('screenshot_entity_handles'),
@@ -1705,6 +3002,9 @@ class PanelPartApp(tk.Tk):
                 self.part_preview_title.configure(text=title)
 
     def _show_png(self, label, data):
+        if isinstance(label, ZoomablePreview):
+            label.show_png(data)
+            return
         image = Image.open(BytesIO(data))
         image.thumbnail((560, 330), Image.Resampling.LANCZOS)
         photo = ImageTk.PhotoImage(image)
@@ -1870,7 +3170,7 @@ class PanelPartApp(tk.Tk):
                         item.get('category', group),
                         value,
                         item.get('unit', ''),
-                        item.get('quantity', item.get('count', 1)),
+                        'Unknown' if item.get('quantity_unresolved') else item.get('quantity', item.get('count', 1)),
                         reason,
                     ),
                 )
@@ -1878,6 +3178,13 @@ class PanelPartApp(tk.Tk):
         return row_sources
 
     def save_report(self):
+        try:
+            validate_panel_sources(self.__dict__.get('panel_data', {}))
+        except (ValueError, OSError) as error:
+            messagebox.showerror(
+                'Cannot save comparison', str(error), parent=self
+            )
+            return
         path = filedialog.asksaveasfilename(
             title='Save comparison report',
             defaultextension='.json',
@@ -1885,35 +3192,107 @@ class PanelPartApp(tk.Tk):
         )
         if not path:
             return
+        try:
+            self._write_report(path)
+        except OSError as error:
+            messagebox.showerror(
+                'Cannot save comparison', str(error), parent=self
+            )
+            return
+        self.status_label.configure(text=f'Report saved: {path}')
+
+    def _write_report(self, path):
+        report_mode = bool(self.results and 'report_row' in self.results[0])
         report = {
             'panel': str(self.panel_path),
-            'panel_sha256': file_digest(self.panel_path),
-            'manual_corrections': self.manual_corrections,
-            'comparison_scope': self.comparison_scope,
-            'panel_layout': {
+            'panel_sha256': panel_digest(self._selected_panel_paths()),
+            'panels': [
+                {'path': str(p), 'sha256': file_digest(p)}
+                for p in self._selected_panel_paths()
+            ],
+            'panel_coverage': self.__dict__.get('panel_data', {}).get(
+                'coverage', {}
+            ),
+            'reviewed_detail_parts': self.__dict__.get('_reviewed_detail_parts', {}),
+            'detail_sources': {
+                name: detail.get('source', {'cad_file': str(self.panel_path)})
+                for name, detail in self.panel_data['details'].items()
+            }
+            if self.__dict__.get('panel_data')
+            else {},
+            'nameplate_rule': self.nameplate_checks.report(),
+            'manual_corrections': []
+            if report_mode
+            else self.manual_corrections,
+            'comparison_scope': 'all' if report_mode else self.comparison_scope,
+            'panel_layout': {}
+            if report_mode
+            else {
                 name: self._panel_layout(name)
                 for name in self._detail_statuses()
             },
-            'component_assignments': self.component_assignments,
-            'component_reports': self.component_reports,
-            'detail_statuses': self._detail_statuses(),
-            'detail_matches': {
+            'component_assignments': {}
+            if report_mode
+            else self.component_assignments,
+            'component_reports': {} if report_mode else self.component_reports,
+            'unreviewed_component_assignments': []
+            if report_mode
+            else sorted(self.__dict__.get('_unreviewed_assignments', set())),
+            'discovery_tree': None if report_mode else self.discovery_tree,
+            'bom_pdf_inventory': None
+            if report_mode
+            else self.__dict__.get('bom_pdf_inventory'),
+            'detail_statuses': {} if report_mode else self._detail_statuses(),
+            'detail_matches': {}
+            if report_mode
+            else {
                 name: combine_detail_matches(self.results, name)
                 for name in self._detail_statuses()
             },
             'parts': [
-                {'path': result['path'], 'error': result['error']}
-                if result['error']
-                else {
-                    'path': result['path'],
-                    'comparison': result['comparison'],
-                }
+                dict(
+                    {'path': result['path'], 'error': result['error']}
+                    if result['error']
+                    else {
+                        'path': result['path'],
+                        'comparison': result['comparison'],
+                    },
+                    **(
+                        {
+                            key: result[key]
+                            for key in (
+                                'report_row',
+                                'report_path',
+                                'report_sha256',
+                            )
+                        }
+                        if 'report_row' in result
+                        else {}
+                    ),
+                )
                 for result in self.results
             ],
         }
         Path(path).write_text(json.dumps(report, indent=2), encoding='utf-8')
-        self.status_label.configure(text=f'Report saved: {path}')
 
 
 if __name__ == '__main__':
-    PanelPartApp().mainloop()
+    app = PanelPartApp()
+    import sys
+
+    if len(sys.argv) == 3 and sys.argv[1] == '--bom-smoke':
+        from release_smoke import start_bom_smoke
+
+        start_bom_smoke(app, sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == '--workflow-smoke':
+        from release_smoke import start_workflow_smoke
+
+        start_workflow_smoke(app, sys.argv[2])
+    elif (
+        len(sys.argv) == 5
+        and sys.argv[1] == '--verify-report'
+        and sys.argv[3] == '--panel'
+    ):
+        app.choose_panel([sys.argv[4]])
+        app.after_idle(lambda: app.import_verification_report(sys.argv[2]))
+    app.mainloop()

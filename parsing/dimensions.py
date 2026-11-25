@@ -84,8 +84,8 @@ def fraction_to_float(value):
     value = value.strip()
 
     # Example:
-    # 1-3/16
-    match = re.fullmatch(r"(\d+)-(\d+)/(\d+)", value)
+    # 1-3/16 or 1 3/16
+    match = re.fullmatch(r"(\d+)[- ](\d+)/(\d+)", value)
 
     if match:
 
@@ -95,7 +95,8 @@ def fraction_to_float(value):
 
         denominator = int(match.group(3))
 
-        return whole + numerator / denominator
+        # OCR misreads such as 1-1/0 are not values.
+        return whole + numerator / denominator if denominator else None
 
     # Example:
     # 3/16
@@ -107,7 +108,7 @@ def fraction_to_float(value):
 
         denominator = int(match.group(2))
 
-        return numerator / denominator
+        return numerator / denominator if denominator else None
 
     return float(value)
 
@@ -121,7 +122,7 @@ def extract_value(text):
     # -----------------------------------------------------
 
     match = re.search(
-        r"(?:Ø|DIA\.?|DIAMETER)\s*" r"(\d*\.\d+|\d+(?:-\d+/\d+)?)",
+        r"(?:Ø|DIA\.?|DIAMETER)\s*" r"(\d+[- ]\d+/\d+|\d+/\d+|\d*\.\d+|\d+)",
         text,
         re.IGNORECASE,
     )
@@ -134,7 +135,7 @@ def extract_value(text):
     # Mixed fraction
     # -----------------------------------------------------
 
-    match = re.search(r"(\d+-\d+/\d+)", text)
+    match = re.search(r"(?<![\d/])(\d+[- ]\d+/\d+)", text)
 
     if match:
 
@@ -179,6 +180,18 @@ def extract_value(text):
     return None
 
 
+def stated_unit(text):
+
+    # Only an explicit unit on the callout; None lets callers apply a drawing default.
+    if re.search(r"\d\s*MM\b", text, re.IGNORECASE):
+        return "mm"
+
+    if re.search(r'\d\s*(?:["″”]|IN\b|INCH)', text, re.IGNORECASE):
+        return "inch"
+
+    return None
+
+
 def extract_quantity(text):
 
     # Examples:
@@ -186,7 +199,8 @@ def extract_quantity(text):
     # 4X
     # 4 X Ø.88
 
-    match = re.search(r"(\d+)\s*(?:PL|X)", text, re.IGNORECASE)
+    # Not the decimals of a size ("1.25 X 2.00") or a thread pitch ("M6X1.0").
+    match = re.search(r"(?<![\d.])(\d+)\s*(?:PL|X(?![\d.]))", text, re.IGNORECASE)
 
     if match:
 

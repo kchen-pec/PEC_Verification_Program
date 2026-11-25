@@ -1,0 +1,7619 @@
+{
+  "provenance": {
+    "material_sha256": "99ff31de617fa52268ca52e4556f236d642bc8b823907ff4643a4266b108c3e1",
+    "bom_sha256": "58c0a621c12e810d4ef74eb2b884107f7992ba7eb2de2d6077f64b698c2c8135",
+    "outline_page": 12,
+    "note": "Raw material OCR and recovered outline evidence from the supplied Pompano PDFs, 2026-10-05."
+  },
+  "material_items": [
+    {
+      "text": "SHT. F 18",
+      "confidence": 0.8797177672386169,
+      "bbox": {
+        "x0": 88,
+        "y0": 59,
+        "x1": 188,
+        "y1": 76
+      }
+    },
+    {
+      "text": "GHE894029",
+      "confidence": 0.9029433131217957,
+      "bbox": {
+        "x0": 72,
+        "y0": 80,
+        "x1": 206,
+        "y1": 108
+      }
+    },
+    {
+      "text": "ON",
+      "confidence": 0.7059121131896973,
+      "bbox": {
+        "x0": 233,
+        "y0": 74,
+        "x1": 269,
+        "y1": 93
+      }
+    },
+    {
+      "text": "DWG.",
+      "confidence": 0.8817717432975769,
+      "bbox": {
+        "x0": 220,
+        "y0": 88,
+        "x1": 269,
+        "y1": 110
+      }
+    },
+    {
+      "text": "MOTOR OPERATED FAST ACTING GROUND SWITCH (FAGS)",
+      "confidence": 0.9923330545425415,
+      "bbox": {
+        "x0": 1843,
+        "y0": 171,
+        "x1": 2394,
+        "y1": 191
+      }
+    },
+    {
+      "text": "DEVICE",
+      "confidence": 0.9999784827232361,
+      "bbox": {
+        "x0": 188,
+        "y0": 231,
+        "x1": 249,
+        "y1": 249
+      }
+    },
+    {
+      "text": "DESCRIPTION",
+      "confidence": 0.9998361468315125,
+      "bbox": {
+        "x0": 544,
+        "y0": 233,
+        "x1": 650,
+        "y1": 247
+      }
+    },
+    {
+      "text": "MANUFACTURER'S REF.",
+      "confidence": 0.9950836300849915,
+      "bbox": {
+        "x0": 979,
+        "y0": 233,
+        "x1": 1159,
+        "y1": 247
+      }
+    },
+    {
+      "text": "LOCATION",
+      "confidence": 0.9996566772460938,
+      "bbox": {
+        "x0": 1232,
+        "y0": 231,
+        "x1": 1320,
+        "y1": 249
+      }
+    },
+    {
+      "text": "DEVICE",
+      "confidence": 0.9939992427825928,
+      "bbox": {
+        "x0": 1562,
+        "y0": 226,
+        "x1": 1623,
+        "y1": 244
+      }
+    },
+    {
+      "text": "DESCRIPTION",
+      "confidence": 0.9999243021011353,
+      "bbox": {
+        "x0": 1917,
+        "y0": 227,
+        "x1": 2025,
+        "y1": 244
+      }
+    },
+    {
+      "text": "MANUFACTURER'S REF.",
+      "confidence": 0.9867205619812012,
+      "bbox": {
+        "x0": 2353,
+        "y0": 228,
+        "x1": 2533,
+        "y1": 242
+      }
+    },
+    {
+      "text": "LOCATION",
+      "confidence": 0.9997162818908691,
+      "bbox": {
+        "x0": 2602,
+        "y0": 227,
+        "x1": 2687,
+        "y1": 244
+      }
+    },
+    {
+      "text": "23",
+      "confidence": 0.9999977946281433,
+      "bbox": {
+        "x0": 208,
+        "y0": 256,
+        "x1": 230,
+        "y1": 273
+      }
+    },
+    {
+      "text": "THERMOSTAT, ADJUSTABLE 0 - 10O DEG. F",
+      "confidence": 0.9682344794273376,
+      "bbox": {
+        "x0": 281,
+        "y0": 257,
+        "x1": 585,
+        "y1": 271
+      }
+    },
+    {
+      "text": "STEGO 01170.9-00",
+      "confidence": 0.9614710807800293,
+      "bbox": {
+        "x0": 929,
+        "y0": 256,
+        "x1": 1052,
+        "y1": 270
+      }
+    },
+    {
+      "text": "01G3 - 01G4",
+      "confidence": 0.973013162612915,
+      "bbox": {
+        "x0": 1552,
+        "y0": 253,
+        "x1": 1640,
+        "y1": 267
+      }
+    },
+    {
+      "text": "LOCAL CONTROL SWITCH, FAST ACTING GROUND SWITCH <OPEN / CLOSE>",
+      "confidence": 0.9640175104141235,
+      "bbox": {
+        "x0": 1653,
+        "y0": 253,
+        "x1": 2178,
+        "y1": 266
+      }
+    },
+    {
+      "text": "ELECTROSWITCH 74201E 011B-2X9",
+      "confidence": 0.9951532483100891,
+      "bbox": {
+        "x0": 2303,
+        "y0": 253,
+        "x1": 2543,
+        "y1": 267
+      }
+    },
+    {
+      "text": "3XB3 - 3XB4",
+      "confidence": 0.9857092499732971,
+      "bbox": {
+        "x0": 1546,
+        "y0": 272,
+        "x1": 1645,
+        "y1": 291
+      }
+    },
+    {
+      "text": "RELAY, CONTROL FUNCTION BLOCKING, 100-250 VDC 3 N.O - 1 N.C. CONTACTS",
+      "confidence": 0.9710243344306946,
+      "bbox": {
+        "x0": 1654,
+        "y0": 275,
+        "x1": 2213,
+        "y1": 288
+      }
+    },
+    {
+      "text": "ABB NF31E-13",
+      "confidence": 0.9994210600852966,
+      "bbox": {
+        "x0": 2303,
+        "y0": 274,
+        "x1": 2403,
+        "y1": 288
+      }
+    },
+    {
+      "text": "OAINE",
+      "confidence": 0.6714063882827759,
+      "bbox": {
+        "x0": 2635,
+        "y0": 266,
+        "x1": 2652,
+        "y1": 468
+      }
+    },
+    {
+      "text": "27AC",
+      "confidence": 0.9999703168869019,
+      "bbox": {
+        "x0": 200,
+        "y0": 277,
+        "x1": 237,
+        "y1": 295
+      }
+    },
+    {
+      "text": "RELAY, LOSS F 120 VAC HEATER & LIGHTS, TDDD, 80-160 VAC, 6 FORM-C CONTACTS",
+      "confidence": 0.9861698746681213,
+      "bbox": {
+        "x0": 280,
+        "y0": 280,
+        "x1": 906,
+        "y1": 293
+      }
+    },
+    {
+      "text": "KANSON 1510-C-3-B",
+      "confidence": 0.9630469083786011,
+      "bbox": {
+        "x0": 928,
+        "y0": 279,
+        "x1": 1071,
+        "y1": 293
+      }
+    },
+    {
+      "text": "27D1",
+      "confidence": 0.9999076724052429,
+      "bbox": {
+        "x0": 201,
+        "y0": 300,
+        "x1": 235,
+        "y1": 315
+      }
+    },
+    {
+      "text": "RELAY, LOSS F 125 VDC BATTERY #1 SUPPLY, 48-130 VDC 2 N.O - 2 N.C. CONTACTS",
+      "confidence": 0.9686334133148193,
+      "bbox": {
+        "x0": 280,
+        "y0": 301,
+        "x1": 909,
+        "y1": 315
+      }
+    },
+    {
+      "text": "ABB NF22E-12",
+      "confidence": 0.9985639452934265,
+      "bbox": {
+        "x0": 929,
+        "y0": 301,
+        "x1": 1032,
+        "y1": 315
+      }
+    },
+    {
+      "text": "OC INE",
+      "confidence": 0.6209079027175903,
+      "bbox": {
+        "x0": 1261,
+        "y0": 299,
+        "x1": 1281,
+        "y1": 503
+      }
+    },
+    {
+      "text": "3XG3 - 3XG4",
+      "confidence": 0.9539966583251953,
+      "bbox": {
+        "x0": 1547,
+        "y0": 296,
+        "x1": 1644,
+        "y1": 310
+      }
+    },
+    {
+      "text": "RELAY, GROUND SWITCH INTERLOCKING, 100-250 VDC 3 N. - 1 N.C. CONTACTS",
+      "confidence": 0.9701076745986938,
+      "bbox": {
+        "x0": 1654,
+        "y0": 296,
+        "x1": 2222,
+        "y1": 309
+      }
+    },
+    {
+      "text": "ABB NF31E-13",
+      "confidence": 0.999444305896759,
+      "bbox": {
+        "x0": 2303,
+        "y0": 296,
+        "x1": 2403,
+        "y1": 310
+      }
+    },
+    {
+      "text": "27D2",
+      "confidence": 0.9998375177383423,
+      "bbox": {
+        "x0": 200,
+        "y0": 320,
+        "x1": 237,
+        "y1": 338
+      }
+    },
+    {
+      "text": "RELAY, LOSS F 125 VDC BATTERY #2 SUPPLY, 48-130 VDC 2 N.0 - 2 N.C. CONTACTS",
+      "confidence": 0.9585778713226318,
+      "bbox": {
+        "x0": 280,
+        "y0": 322,
+        "x1": 911,
+        "y1": 336
+      }
+    },
+    {
+      "text": "ABB NF22E-12",
+      "confidence": 0.9983470439910889,
+      "bbox": {
+        "x0": 929,
+        "y0": 322,
+        "x1": 1032,
+        "y1": 336
+      }
+    },
+    {
+      "text": "MOUNTING PLATE",
+      "confidence": 0.9997339844703674,
+      "bbox": {
+        "x0": 1653,
+        "y0": 318,
+        "x1": 1774,
+        "y1": 331
+      }
+    },
+    {
+      "text": "ABB DB42",
+      "confidence": 0.9998282194137573,
+      "bbox": {
+        "x0": 2302,
+        "y0": 316,
+        "x1": 2375,
+        "y1": 333
+      }
+    },
+    {
+      "text": "49-3 - 49-4",
+      "confidence": 0.9467917084693909,
+      "bbox": {
+        "x0": 1546,
+        "y0": 326,
+        "x1": 1644,
+        "y1": 343
+      }
+    },
+    {
+      "text": "30-T018P8",
+      "confidence": 0.9999343156814575,
+      "bbox": {
+        "x0": 180,
+        "y0": 344,
+        "x1": 253,
+        "y1": 358
+      }
+    },
+    {
+      "text": "ANNUNCIATOR, 125 VDC POWER SUPPLY",
+      "confidence": 0.9837768077850342,
+      "bbox": {
+        "x0": 281,
+        "y0": 344,
+        "x1": 564,
+        "y1": 357
+      }
+    },
+    {
+      "text": "SEL-2411A1A3A3A3A3A0440",
+      "confidence": 0.9998847842216492,
+      "bbox": {
+        "x0": 929,
+        "y0": 344,
+        "x1": 1118,
+        "y1": 357
+      }
+    },
+    {
+      "text": "VERLOAD RELAY, TF42-1.7-2.3A 1 N.0. - 1 N.C. AUXILIARY CONTACTS",
+      "confidence": 0.9774281978607178,
+      "bbox": {
+        "x0": 1654,
+        "y0": 339,
+        "x1": 2158,
+        "y1": 353
+      }
+    },
+    {
+      "text": "ABB TF42-2.3",
+      "confidence": 0.998525857925415,
+      "bbox": {
+        "x0": 2303,
+        "y0": 338,
+        "x1": 2403,
+        "y1": 352
+      }
+    },
+    {
+      "text": "DSW",
+      "confidence": 0.9999658465385437,
+      "bbox": {
+        "x0": 198,
+        "y0": 363,
+        "x1": 231,
+        "y1": 382
+      }
+    },
+    {
+      "text": "LIGHT SWITCH, DOOR OPERATED, 120 VAC",
+      "confidence": 0.9725924730300903,
+      "bbox": {
+        "x0": 280,
+        "y0": 366,
+        "x1": 581,
+        "y1": 379
+      }
+    },
+    {
+      "text": "CUTLER HAMMER 8411K7",
+      "confidence": 0.9994760751724243,
+      "bbox": {
+        "x0": 930,
+        "y0": 364,
+        "x1": 1097,
+        "y1": 378
+      }
+    },
+    {
+      "text": "FU9 - FU10",
+      "confidence": 0.9561558961868286,
+      "bbox": {
+        "x0": 1552,
+        "y0": 368,
+        "x1": 1641,
+        "y1": 388
+      }
+    },
+    {
+      "text": "FUSE BLOCK, 2 POLE, 30A, 250V",
+      "confidence": 0.9890961050987244,
+      "bbox": {
+        "x0": 1654,
+        "y0": 360,
+        "x1": 1893,
+        "y1": 374
+      }
+    },
+    {
+      "text": "MERSEN CUSSC2",
+      "confidence": 0.9995599389076233,
+      "bbox": {
+        "x0": 2303,
+        "y0": 360,
+        "x1": 2417,
+        "y1": 374
+      }
+    },
+    {
+      "text": "PULLOUT FUSE BLOCK, 3 POLE, 30A, 250V",
+      "confidence": 0.9815496206283569,
+      "bbox": {
+        "x0": 280,
+        "y0": 387,
+        "x1": 589,
+        "y1": 401
+      }
+    },
+    {
+      "text": "MERSEN CUSCC3",
+      "confidence": 0.9997698068618774,
+      "bbox": {
+        "x0": 929,
+        "y0": 387,
+        "x1": 1043,
+        "y1": 401
+      }
+    },
+    {
+      "text": "FUSE, 10A, 250V",
+      "confidence": 0.9569905996322632,
+      "bbox": {
+        "x0": 1654,
+        "y0": 382,
+        "x1": 1774,
+        "y1": 396
+      }
+    },
+    {
+      "text": "MERSEN ATDR10",
+      "confidence": 0.999699056148529,
+      "bbox": {
+        "x0": 2303,
+        "y0": 382,
+        "x1": 2413,
+        "y1": 396
+      }
+    },
+    {
+      "text": "FUPT1-FUPT2",
+      "confidence": 0.999947190284729,
+      "bbox": {
+        "x0": 172,
+        "y0": 396,
+        "x1": 266,
+        "y1": 413
+      }
+    },
+    {
+      "text": "FUSE, 10A, 250V",
+      "confidence": 0.9831390976905823,
+      "bbox": {
+        "x0": 280,
+        "y0": 408,
+        "x1": 401,
+        "y1": 422
+      }
+    },
+    {
+      "text": "MERSEN ATDR10",
+      "confidence": 0.9996808171272278,
+      "bbox": {
+        "x0": 929,
+        "y0": 408,
+        "x1": 1040,
+        "y1": 422
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9995706677436829,
+      "bbox": {
+        "x0": 1654,
+        "y0": 404,
+        "x1": 1813,
+        "y1": 417
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9696745276451111,
+      "bbox": {
+        "x0": 2301,
+        "y0": 402,
+        "x1": 2396,
+        "y1": 419
+      }
+    },
+    {
+      "text": "G7 - G8",
+      "confidence": 0.9893398880958557,
+      "bbox": {
+        "x0": 1563,
+        "y0": 413,
+        "x1": 1628,
+        "y1": 431
+      }
+    },
+    {
+      "text": "PULLOUT FUSE BLOCK, 2 POLE, 30A, 250V",
+      "confidence": 0.959356963634491,
+      "bbox": {
+        "x0": 280,
+        "y0": 430,
+        "x1": 589,
+        "y1": 444
+      }
+    },
+    {
+      "text": "MERSEN CUSCC2",
+      "confidence": 0.9994916319847107,
+      "bbox": {
+        "x0": 929,
+        "y0": 430,
+        "x1": 1043,
+        "y1": 444
+      }
+    },
+    {
+      "text": "PILOT LIGHT:GREEN 240VDC",
+      "confidence": 0.9687578678131104,
+      "bbox": {
+        "x0": 1654,
+        "y0": 425,
+        "x1": 1853,
+        "y1": 439
+      }
+    },
+    {
+      "text": "ABB CL-100G",
+      "confidence": 0.9619330763816833,
+      "bbox": {
+        "x0": 2302,
+        "y0": 425,
+        "x1": 2394,
+        "y1": 439
+      }
+    },
+    {
+      "text": "FU7",
+      "confidence": 0.9999699592590332,
+      "bbox": {
+        "x0": 199,
+        "y0": 438,
+        "x1": 231,
+        "y1": 458
+      }
+    },
+    {
+      "text": "FUSE, 3A, 250V",
+      "confidence": 0.9757258296012878,
+      "bbox": {
+        "x0": 280,
+        "y0": 452,
+        "x1": 396,
+        "y1": 466
+      }
+    },
+    {
+      "text": "MERSEN ATDR3",
+      "confidence": 0.9998958706855774,
+      "bbox": {
+        "x0": 929,
+        "y0": 452,
+        "x1": 1036,
+        "y1": 466
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9997187256813049,
+      "bbox": {
+        "x0": 1654,
+        "y0": 448,
+        "x1": 1813,
+        "y1": 462
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9998493194580078,
+      "bbox": {
+        "x0": 2303,
+        "y0": 447,
+        "x1": 2396,
+        "y1": 461
+      }
+    },
+    {
+      "text": "R7 - R8",
+      "confidence": 0.9920094609260559,
+      "bbox": {
+        "x0": 1564,
+        "y0": 457,
+        "x1": 1629,
+        "y1": 475
+      }
+    },
+    {
+      "text": "PULLOUT FUSE BLOCK, 2 POLE, 30A, 600V",
+      "confidence": 0.9727972745895386,
+      "bbox": {
+        "x0": 280,
+        "y0": 474,
+        "x1": 588,
+        "y1": 488
+      }
+    },
+    {
+      "text": "MERSEN CUSCC2",
+      "confidence": 0.9786872267723083,
+      "bbox": {
+        "x0": 929,
+        "y0": 474,
+        "x1": 1044,
+        "y1": 488
+      }
+    },
+    {
+      "text": "PILOT LIGHT:RED 240VDC",
+      "confidence": 0.9975116848945618,
+      "bbox": {
+        "x0": 1654,
+        "y0": 469,
+        "x1": 1836,
+        "y1": 483
+      }
+    },
+    {
+      "text": "ABB CL-100R",
+      "confidence": 0.9779155850410461,
+      "bbox": {
+        "x0": 2302,
+        "y0": 469,
+        "x1": 2393,
+        "y1": 483
+      }
+    },
+    {
+      "text": "FU11",
+      "confidence": 0.9999840259552002,
+      "bbox": {
+        "x0": 197,
+        "y0": 492,
+        "x1": 231,
+        "y1": 511
+      }
+    },
+    {
+      "text": "FUSE, 15A, DUAL ELEMENT",
+      "confidence": 0.9795290231704712,
+      "bbox": {
+        "x0": 280,
+        "y0": 496,
+        "x1": 469,
+        "y1": 509
+      }
+    },
+    {
+      "text": "MERSEN ATDR15",
+      "confidence": 0.9998192191123962,
+      "bbox": {
+        "x0": 927,
+        "y0": 493,
+        "x1": 1042,
+        "y1": 511
+      }
+    },
+    {
+      "text": "57a, 57b",
+      "confidence": 0.9852029085159302,
+      "bbox": {
+        "x0": 1565,
+        "y0": 489,
+        "x1": 1634,
+        "y1": 506
+      }
+    },
+    {
+      "text": "FAST ACTING GROUND SWITCH AUXILIARY CONTACTS, 125 VDC",
+      "confidence": 0.9967939853668213,
+      "bbox": {
+        "x0": 1654,
+        "y0": 491,
+        "x1": 2101,
+        "y1": 504
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999890923500061,
+      "bbox": {
+        "x0": 2301,
+        "y0": 489,
+        "x1": 2361,
+        "y1": 506
+      }
+    },
+    {
+      "text": "AST CTIN",
+      "confidence": 0.8557392954826355,
+      "bbox": {
+        "x0": 2613,
+        "y0": 487,
+        "x1": 2633,
+        "y1": 592
+      }
+    },
+    {
+      "text": "DUMMY FUSE",
+      "confidence": 0.9998518824577332,
+      "bbox": {
+        "x0": 281,
+        "y0": 517,
+        "x1": 369,
+        "y1": 531
+      }
+    },
+    {
+      "text": "EATON NNB-R",
+      "confidence": 0.9988507628440857,
+      "bbox": {
+        "x0": 929,
+        "y0": 517,
+        "x1": 1027,
+        "y1": 531
+      }
+    },
+    {
+      "text": "M",
+      "confidence": 0.9997095465660095,
+      "bbox": {
+        "x0": 1582,
+        "y0": 510,
+        "x1": 1599,
+        "y1": 528
+      }
+    },
+    {
+      "text": "MOTOR, 125 VDC",
+      "confidence": 0.961027979850769,
+      "bbox": {
+        "x0": 1654,
+        "y0": 511,
+        "x1": 1773,
+        "y1": 525
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999836087226868,
+      "bbox": {
+        "x0": 2301,
+        "y0": 511,
+        "x1": 2361,
+        "y1": 528
+      }
+    },
+    {
+      "text": "GROUND",
+      "confidence": 0.8248567581176758,
+      "bbox": {
+        "x0": 2633,
+        "y0": 510,
+        "x1": 2654,
+        "y1": 580
+      }
+    },
+    {
+      "text": "SWITCH",
+      "confidence": 0.9499230980873108,
+      "bbox": {
+        "x0": 2651,
+        "y0": 508,
+        "x1": 2675,
+        "y1": 578
+      }
+    },
+    {
+      "text": "RIVE",
+      "confidence": 0.9486328363418579,
+      "bbox": {
+        "x0": 2671,
+        "y0": 511,
+        "x1": 2695,
+        "y1": 574
+      }
+    },
+    {
+      "text": "GFR",
+      "confidence": 0.9999955296516418,
+      "bbox": {
+        "x0": 198,
+        "y0": 536,
+        "x1": 230,
+        "y1": 555
+      }
+    },
+    {
+      "text": "GROUND FAULT OUTLET, 15 AMP, 120 VAC",
+      "confidence": 0.9848525524139404,
+      "bbox": {
+        "x0": 281,
+        "y0": 539,
+        "x1": 581,
+        "y1": 553
+      }
+    },
+    {
+      "text": "HUBBELL GF262SGI-15A",
+      "confidence": 0.9960266947746277,
+      "bbox": {
+        "x0": 930,
+        "y0": 539,
+        "x1": 1099,
+        "y1": 552
+      }
+    },
+    {
+      "text": "H5",
+      "confidence": 0.9991185665130615,
+      "bbox": {
+        "x0": 1580,
+        "y0": 532,
+        "x1": 1604,
+        "y1": 549
+      }
+    },
+    {
+      "text": "DRIVE MECHANISM ANTI-CONDENSATION HEATING, 15 WATT @ 125 VDC",
+      "confidence": 0.9965659976005554,
+      "bbox": {
+        "x0": 1654,
+        "y0": 534,
+        "x1": 2158,
+        "y1": 548
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.999989926815033,
+      "bbox": {
+        "x0": 2302,
+        "y0": 534,
+        "x1": 2360,
+        "y1": 548
+      }
+    },
+    {
+      "text": "HC1 - HC4",
+      "confidence": 0.9873694181442261,
+      "bbox": {
+        "x0": 178,
+        "y0": 559,
+        "x1": 257,
+        "y1": 576
+      }
+    },
+    {
+      "text": "HEATER UNIT, 400 WATT @ 240VAC (100 WATT WHEN PERATED @ 120 VAC>",
+      "confidence": 0.9892265796661377,
+      "bbox": {
+        "x0": 280,
+        "y0": 560,
+        "x1": 831,
+        "y1": 574
+      }
+    },
+    {
+      "text": "VULCAN ELECTRIC COMPANY S1408-400B",
+      "confidence": 0.9953626990318298,
+      "bbox": {
+        "x0": 930,
+        "y0": 560,
+        "x1": 1226,
+        "y1": 574
+      }
+    },
+    {
+      "text": "KF81",
+      "confidence": 0.9999946355819702,
+      "bbox": {
+        "x0": 1575,
+        "y0": 555,
+        "x1": 1610,
+        "y1": 570
+      }
+    },
+    {
+      "text": "RELAY, FAST ACTING GROUND SW. \"CLOSE\" CONTROL POWER, 125 VDC",
+      "confidence": 0.9783565402030945,
+      "bbox": {
+        "x0": 1654,
+        "y0": 556,
+        "x1": 2157,
+        "y1": 569
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999858140945435,
+      "bbox": {
+        "x0": 2301,
+        "y0": 554,
+        "x1": 2361,
+        "y1": 571
+      }
+    },
+    {
+      "text": "L1",
+      "confidence": 0.9998199939727783,
+      "bbox": {
+        "x0": 205,
+        "y0": 580,
+        "x1": 227,
+        "y1": 598
+      }
+    },
+    {
+      "text": "LED LIGHT, 9 WATT, 120 VAC",
+      "confidence": 0.9875777959823608,
+      "bbox": {
+        "x0": 280,
+        "y0": 582,
+        "x1": 498,
+        "y1": 596
+      }
+    },
+    {
+      "text": "PLT SOLUTI0NS PLTS-40084-9W",
+      "confidence": 0.9800914525985718,
+      "bbox": {
+        "x0": 929,
+        "y0": 582,
+        "x1": 1160,
+        "y1": 595
+      }
+    },
+    {
+      "text": "KF82",
+      "confidence": 0.9999809861183167,
+      "bbox": {
+        "x0": 1573,
+        "y0": 575,
+        "x1": 1613,
+        "y1": 593
+      }
+    },
+    {
+      "text": "RELAY, FAST ACTING GROUND SW. OPEN\" CONTROL POWER, 125 VDC",
+      "confidence": 0.9802826642990112,
+      "bbox": {
+        "x0": 1654,
+        "y0": 577,
+        "x1": 2149,
+        "y1": 591
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999831318855286,
+      "bbox": {
+        "x0": 2301,
+        "y0": 575,
+        "x1": 2361,
+        "y1": 592
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9995965361595154,
+      "bbox": {
+        "x0": 280,
+        "y0": 604,
+        "x1": 439,
+        "y1": 617
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9919795989990234,
+      "bbox": {
+        "x0": 927,
+        "y0": 601,
+        "x1": 1022,
+        "y1": 618
+      }
+    },
+    {
+      "text": "B1",
+      "confidence": 0.999935507774353,
+      "bbox": {
+        "x0": 205,
+        "y0": 612,
+        "x1": 226,
+        "y1": 630
+      }
+    },
+    {
+      "text": "PILOT LIGHT:BLUE 240VDC",
+      "confidence": 0.9983694553375244,
+      "bbox": {
+        "x0": 280,
+        "y0": 625,
+        "x1": 471,
+        "y1": 638
+      }
+    },
+    {
+      "text": "ABB CL-100L",
+      "confidence": 0.9995662569999695,
+      "bbox": {
+        "x0": 927,
+        "y0": 622,
+        "x1": 1020,
+        "y1": 641
+      }
+    },
+    {
+      "text": "GAS MONITORING SYSTEM",
+      "confidence": 0.9994080066680908,
+      "bbox": {
+        "x0": 1934,
+        "y0": 625,
+        "x1": 2209,
+        "y1": 645
+      }
+    },
+    {
+      "text": "CIRCUIT BREAKER (GCB)",
+      "confidence": 0.9859969019889832,
+      "bbox": {
+        "x0": 625,
+        "y0": 670,
+        "x1": 859,
+        "y1": 690
+      }
+    },
+    {
+      "text": "DEVICE",
+      "confidence": 0.9999745488166809,
+      "bbox": {
+        "x0": 1561,
+        "y0": 678,
+        "x1": 1624,
+        "y1": 699
+      }
+    },
+    {
+      "text": "DESCRIPTION",
+      "confidence": 0.9998624324798584,
+      "bbox": {
+        "x0": 1917,
+        "y0": 679,
+        "x1": 2025,
+        "y1": 696
+      }
+    },
+    {
+      "text": "MANUFACTURER'S REF.",
+      "confidence": 0.9993805885314941,
+      "bbox": {
+        "x0": 2351,
+        "y0": 680,
+        "x1": 2534,
+        "y1": 697
+      }
+    },
+    {
+      "text": "LOCATION",
+      "confidence": 0.9998034238815308,
+      "bbox": {
+        "x0": 2603,
+        "y0": 679,
+        "x1": 2687,
+        "y1": 697
+      }
+    },
+    {
+      "text": "FU8",
+      "confidence": 0.9999351501464844,
+      "bbox": {
+        "x0": 1568,
+        "y0": 714,
+        "x1": 1601,
+        "y1": 734
+      }
+    },
+    {
+      "text": "FUSE BLOCK, 2 POLE, 30A, 250V",
+      "confidence": 0.9689421653747559,
+      "bbox": {
+        "x0": 1654,
+        "y0": 705,
+        "x1": 1893,
+        "y1": 719
+      }
+    },
+    {
+      "text": "MERSEN CUSCC2",
+      "confidence": 0.9990650415420532,
+      "bbox": {
+        "x0": 2302,
+        "y0": 705,
+        "x1": 2418,
+        "y1": 722
+      }
+    },
+    {
+      "text": "OCL ONROL",
+      "confidence": 0.681538462638855,
+      "bbox": {
+        "x0": 2630,
+        "y0": 714,
+        "x1": 2651,
+        "y1": 836
+      }
+    },
+    {
+      "text": "DEVICE",
+      "confidence": 0.9999778866767883,
+      "bbox": {
+        "x0": 184,
+        "y0": 724,
+        "x1": 247,
+        "y1": 746
+      }
+    },
+    {
+      "text": "DESCRIPTION",
+      "confidence": 0.9999717473983765,
+      "bbox": {
+        "x0": 539,
+        "y0": 723,
+        "x1": 648,
+        "y1": 746
+      }
+    },
+    {
+      "text": "MANUFACTURER'S REF",
+      "confidence": 0.998786211013794,
+      "bbox": {
+        "x0": 976,
+        "y0": 727,
+        "x1": 1155,
+        "y1": 741
+      }
+    },
+    {
+      "text": "LOCATION",
+      "confidence": 0.9998027682304382,
+      "bbox": {
+        "x0": 1226,
+        "y0": 725,
+        "x1": 1310,
+        "y1": 744
+      }
+    },
+    {
+      "text": "FUSE 6A",
+      "confidence": 0.9997435808181763,
+      "bbox": {
+        "x0": 1653,
+        "y0": 726,
+        "x1": 1717,
+        "y1": 740
+      }
+    },
+    {
+      "text": "MERSEN ATDR6",
+      "confidence": 0.9996762275695801,
+      "bbox": {
+        "x0": 2301,
+        "y0": 726,
+        "x1": 2407,
+        "y1": 740
+      }
+    },
+    {
+      "text": "8-MSM",
+      "confidence": 0.9993085861206055,
+      "bbox": {
+        "x0": 1569,
+        "y0": 749,
+        "x1": 1617,
+        "y1": 767
+      }
+    },
+    {
+      "text": "ABINET",
+      "confidence": 0.9374523758888245,
+      "bbox": {
+        "x0": 2658,
+        "y0": 740,
+        "x1": 2676,
+        "y1": 805
+      }
+    },
+    {
+      "text": "01",
+      "confidence": 0.9999678730964661,
+      "bbox": {
+        "x0": 204,
+        "y0": 751,
+        "x1": 224,
+        "y1": 769
+      }
+    },
+    {
+      "text": "LOCAL CONTROL SWITCH, <TRIP / CLOSE>",
+      "confidence": 0.9665549397468567,
+      "bbox": {
+        "x0": 276,
+        "y0": 751,
+        "x1": 578,
+        "y1": 767
+      }
+    },
+    {
+      "text": "ELECTROSWITCH 74202B-3G 010B-2X9P",
+      "confidence": 0.9906731843948364,
+      "bbox": {
+        "x0": 926,
+        "y0": 752,
+        "x1": 1204,
+        "y1": 766
+      }
+    },
+    {
+      "text": "2 POLE MINIATURE CIRCUIT BREAKER",
+      "confidence": 0.9976274967193604,
+      "bbox": {
+        "x0": 1654,
+        "y0": 750,
+        "x1": 1921,
+        "y1": 764
+      }
+    },
+    {
+      "text": "ABB ST202M-B3",
+      "confidence": 0.9993162155151367,
+      "bbox": {
+        "x0": 2303,
+        "y0": 750,
+        "x1": 2416,
+        "y1": 764
+      }
+    },
+    {
+      "text": "27C",
+      "confidence": 0.9966850876808167,
+      "bbox": {
+        "x0": 200,
+        "y0": 772,
+        "x1": 231,
+        "y1": 791
+      }
+    },
+    {
+      "text": "RELAY, LOSS OF CB CLOSE CONTROL POWER, TDDO, 45-155 VDC, 6 FORM-C CONTACTS",
+      "confidence": 0.985048770904541,
+      "bbox": {
+        "x0": 277,
+        "y0": 775,
+        "x1": 903,
+        "y1": 788
+      }
+    },
+    {
+      "text": "KANSN 1510-C-3-B",
+      "confidence": 0.9989879131317139,
+      "bbox": {
+        "x0": 925,
+        "y0": 774,
+        "x1": 1068,
+        "y1": 788
+      }
+    },
+    {
+      "text": "AIM-1, 2",
+      "confidence": 0.9365748167037964,
+      "bbox": {
+        "x0": 1562,
+        "y0": 771,
+        "x1": 1624,
+        "y1": 788
+      }
+    },
+    {
+      "text": "ANALOG INPUT MODULE, 8 INPUTS, 0-20mA",
+      "confidence": 0.9861348867416382,
+      "bbox": {
+        "x0": 1655,
+        "y0": 772,
+        "x1": 1959,
+        "y1": 785
+      }
+    },
+    {
+      "text": "HITACHI 1HDZ290005P0002",
+      "confidence": 0.9976775050163269,
+      "bbox": {
+        "x0": 2303,
+        "y0": 771,
+        "x1": 2486,
+        "y1": 785
+      }
+    },
+    {
+      "text": "27M",
+      "confidence": 0.9998839497566223,
+      "bbox": {
+        "x0": 200,
+        "y0": 794,
+        "x1": 230,
+        "y1": 810
+      }
+    },
+    {
+      "text": "RELAY, LOSS OF CB MOTOR POWER, TDDD, 45-155 VDC, 6 FORM-C CONTACTS",
+      "confidence": 0.9794420003890991,
+      "bbox": {
+        "x0": 277,
+        "y0": 796,
+        "x1": 835,
+        "y1": 810
+      }
+    },
+    {
+      "text": "KANSON 1510-C-3-B",
+      "confidence": 0.9650930762290955,
+      "bbox": {
+        "x0": 925,
+        "y0": 795,
+        "x1": 1068,
+        "y1": 809
+      }
+    },
+    {
+      "text": "CCM",
+      "confidence": 0.9999240040779114,
+      "bbox": {
+        "x0": 1578,
+        "y0": 793,
+        "x1": 1608,
+        "y1": 809
+      }
+    },
+    {
+      "text": "CONTROL & COMMUNICATIONS MODULE",
+      "confidence": 0.9993004202842712,
+      "bbox": {
+        "x0": 1655,
+        "y0": 793,
+        "x1": 1918,
+        "y1": 807
+      }
+    },
+    {
+      "text": "HITACHI 1HDZ290005P0001",
+      "confidence": 0.9965015649795532,
+      "bbox": {
+        "x0": 2303,
+        "y0": 793,
+        "x1": 2483,
+        "y1": 807
+      }
+    },
+    {
+      "text": "27T1, 27T2",
+      "confidence": 0.9856647253036499,
+      "bbox": {
+        "x0": 182,
+        "y0": 817,
+        "x1": 263,
+        "y1": 831
+      }
+    },
+    {
+      "text": "RELAY, LOSS OF 125 VDC TRIP CONTROL POWER, 48-130 VDC 2 N.O - 2 N.C. CONTACTS",
+      "confidence": 0.9593601226806641,
+      "bbox": {
+        "x0": 277,
+        "y0": 817,
+        "x1": 917,
+        "y1": 831
+      }
+    },
+    {
+      "text": "ABB NF22E-12",
+      "confidence": 0.9879794716835022,
+      "bbox": {
+        "x0": 925,
+        "y0": 817,
+        "x1": 1029,
+        "y1": 831
+      }
+    },
+    {
+      "text": "HMI",
+      "confidence": 0.9999602437019348,
+      "bbox": {
+        "x0": 1579,
+        "y0": 815,
+        "x1": 1606,
+        "y1": 831
+      }
+    },
+    {
+      "text": "MULTI-FUNCTION DISPLAY, MSM MONITORING SYSTEM",
+      "confidence": 0.995483934879303,
+      "bbox": {
+        "x0": 1654,
+        "y0": 815,
+        "x1": 2027,
+        "y1": 828
+      }
+    },
+    {
+      "text": "B&R INDUSTRIAL AUTO 6PPT30.0043F-20W",
+      "confidence": 0.9910533428192139,
+      "bbox": {
+        "x0": 2303,
+        "y0": 815,
+        "x1": 2599,
+        "y1": 829
+      }
+    },
+    {
+      "text": "33CX",
+      "confidence": 0.9996848106384277,
+      "bbox": {
+        "x0": 197,
+        "y0": 837,
+        "x1": 236,
+        "y1": 855
+      }
+    },
+    {
+      "text": "RELAY, LO SPRING ENERGY BLOCK CB CLOSE, 100-250 VDC 2 N.O - 2 N.C. CONTACTS",
+      "confidence": 0.9566441774368286,
+      "bbox": {
+        "x0": 277,
+        "y0": 839,
+        "x1": 894,
+        "y1": 852
+      }
+    },
+    {
+      "text": "ABB NF22E-13",
+      "confidence": 0.9992493987083435,
+      "bbox": {
+        "x0": 926,
+        "y0": 839,
+        "x1": 1029,
+        "y1": 853
+      }
+    },
+    {
+      "text": "PS",
+      "confidence": 0.9998717308044434,
+      "bbox": {
+        "x0": 1581,
+        "y0": 836,
+        "x1": 1604,
+        "y1": 853
+      }
+    },
+    {
+      "text": "POWER SUPPLY UNIT, 125 VDC / 24VDC",
+      "confidence": 0.9958502650260925,
+      "bbox": {
+        "x0": 1654,
+        "y0": 836,
+        "x1": 1949,
+        "y1": 850
+      }
+    },
+    {
+      "text": "WEIDMULLER 1478100000",
+      "confidence": 0.9995369911193848,
+      "bbox": {
+        "x0": 2303,
+        "y0": 838,
+        "x1": 2473,
+        "y1": 851
+      }
+    },
+    {
+      "text": "33TX",
+      "confidence": 0.9996238946914673,
+      "bbox": {
+        "x0": 197,
+        "y0": 858,
+        "x1": 237,
+        "y1": 876
+      }
+    },
+    {
+      "text": "RELAY, LO SPRING ENERGY BLOCK CB TRIP 48-130 VDC 3 N.D - 1 N.C. CONTACTS",
+      "confidence": 0.9597763419151306,
+      "bbox": {
+        "x0": 277,
+        "y0": 860,
+        "x1": 870,
+        "y1": 874
+      }
+    },
+    {
+      "text": "ABB NF31E-12",
+      "confidence": 0.9993074536323547,
+      "bbox": {
+        "x0": 926,
+        "y0": 860,
+        "x1": 1026,
+        "y1": 874
+      }
+    },
+    {
+      "text": "3T1, 3T2",
+      "confidence": 0.988772988319397,
+      "bbox": {
+        "x0": 182,
+        "y0": 881,
+        "x1": 248,
+        "y1": 898
+      }
+    },
+    {
+      "text": "EMERGENCY TRIP RELAY, 48-130 VDC, 3NO & 1 NC CNTACTS",
+      "confidence": 0.9772863388061523,
+      "bbox": {
+        "x0": 276,
+        "y0": 882,
+        "x1": 720,
+        "y1": 895
+      }
+    },
+    {
+      "text": "ABB AF09-30-01-12",
+      "confidence": 0.9988958835601807,
+      "bbox": {
+        "x0": 926,
+        "y0": 882,
+        "x1": 1065,
+        "y1": 895
+      }
+    },
+    {
+      "text": "42",
+      "confidence": 0.9999932050704956,
+      "bbox": {
+        "x0": 205,
+        "y0": 901,
+        "x1": 229,
+        "y1": 920
+      }
+    },
+    {
+      "text": "3 POLE CONTACTOR, 100-250 VDC, 5ND & 2NC CONTACTS",
+      "confidence": 0.9757382273674011,
+      "bbox": {
+        "x0": 277,
+        "y0": 903,
+        "x1": 689,
+        "y1": 917
+      }
+    },
+    {
+      "text": "ABB AF26-30-22-13",
+      "confidence": 0.9988798499107361,
+      "bbox": {
+        "x0": 926,
+        "y0": 903,
+        "x1": 1070,
+        "y1": 917
+      }
+    },
+    {
+      "text": "OAINE",
+      "confidence": 0.7761998176574707,
+      "bbox": {
+        "x0": 1259,
+        "y0": 908,
+        "x1": 1276,
+        "y1": 1108
+      }
+    },
+    {
+      "text": "MOUNTING PLATE",
+      "confidence": 0.999785840511322,
+      "bbox": {
+        "x0": 277,
+        "y0": 925,
+        "x1": 397,
+        "y1": 939
+      }
+    },
+    {
+      "text": "ABB DB42",
+      "confidence": 0.9791441559791565,
+      "bbox": {
+        "x0": 924,
+        "y0": 923,
+        "x1": 998,
+        "y1": 940
+      }
+    },
+    {
+      "text": "49",
+      "confidence": 0.9999979734420776,
+      "bbox": {
+        "x0": 205,
+        "y0": 934,
+        "x1": 229,
+        "y1": 953
+      }
+    },
+    {
+      "text": "VERLOAD RELAY, TF4.2-5.7A 1 N.O. - 1 N.C. AUXILIARY CONTACTS",
+      "confidence": 0.9759330153465271,
+      "bbox": {
+        "x0": 276,
+        "y0": 946,
+        "x1": 757,
+        "y1": 960
+      }
+    },
+    {
+      "text": "ABB TF42-5.7",
+      "confidence": 0.9981744885444641,
+      "bbox": {
+        "x0": 926,
+        "y0": 946,
+        "x1": 1025,
+        "y1": 960
+      }
+    },
+    {
+      "text": "52x",
+      "confidence": 0.9493353366851807,
+      "bbox": {
+        "x0": 200,
+        "y0": 965,
+        "x1": 232,
+        "y1": 984
+      }
+    },
+    {
+      "text": "RELAY, CB CLOSE CONTROL, 110-125 VDC 5 N.O. - 2 N.O. CONTACTS",
+      "confidence": 0.9695563316345215,
+      "bbox": {
+        "x0": 277,
+        "y0": 968,
+        "x1": 767,
+        "y1": 982
+      }
+    },
+    {
+      "text": "HITACHI RXMB1 1MRK 000 874-AN",
+      "confidence": 0.9769718647003174,
+      "bbox": {
+        "x0": 926,
+        "y0": 968,
+        "x1": 1162,
+        "y1": 981
+      }
+    },
+    {
+      "text": "NOTES:",
+      "confidence": 0.9730453491210938,
+      "bbox": {
+        "x0": 3058,
+        "y0": 962,
+        "x1": 3121,
+        "y1": 980
+      }
+    },
+    {
+      "text": "52Y",
+      "confidence": 0.998493492603302,
+      "bbox": {
+        "x0": 199,
+        "y0": 994,
+        "x1": 233,
+        "y1": 1017
+      }
+    },
+    {
+      "text": "RELAY, CB ANTI-PUMP, 110-125 VDC 5 N.O. - 2 N.O. CONTACTS",
+      "confidence": 0.9603517651557922,
+      "bbox": {
+        "x0": 277,
+        "y0": 989,
+        "x1": 730,
+        "y1": 1003
+      }
+    },
+    {
+      "text": "HITACHI RXMB1 1RMK 000 874-AN",
+      "confidence": 0.9863150119781494,
+      "bbox": {
+        "x0": 926,
+        "y0": 989,
+        "x1": 1162,
+        "y1": 1003
+      }
+    },
+    {
+      "text": "SCREW CONNECTION SOCKET",
+      "confidence": 0.9990425705909729,
+      "bbox": {
+        "x0": 277,
+        "y0": 1011,
+        "x1": 478,
+        "y1": 1025
+      }
+    },
+    {
+      "text": "ABB RXZ 2",
+      "confidence": 0.9998050332069397,
+      "bbox": {
+        "x0": 926,
+        "y0": 1010,
+        "x1": 1006,
+        "y1": 1024
+      }
+    },
+    {
+      "text": "1. ELEMENTARY DIAGRAMS ARE SHOWN AS FOLLOWS:",
+      "confidence": 0.9950120449066162,
+      "bbox": {
+        "x0": 3059,
+        "y0": 1005,
+        "x1": 3390,
+        "y1": 1018
+      }
+    },
+    {
+      "text": "61GX",
+      "confidence": 0.9999414682388306,
+      "bbox": {
+        "x0": 196,
+        "y0": 1031,
+        "x1": 233,
+        "y1": 1050
+      }
+    },
+    {
+      "text": "ABB NF22E-13",
+      "confidence": 0.9603444933891296,
+      "bbox": {
+        "x0": 925,
+        "y0": 1031,
+        "x1": 1030,
+        "y1": 1049
+      }
+    },
+    {
+      "text": "A. ALL CIRCUIT BREAKERS, DISCONNECT SWITCHES AND",
+      "confidence": 0.9840409159660339,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1022,
+        "x1": 3418,
+        "y1": 1036
+      }
+    },
+    {
+      "text": "RELAY, LO SF6 DENSITY MULTIPLIER RELAY, 100-250 VDC 2 N.D - 2 N.C. CONTACTS",
+      "confidence": 0.977649450302124,
+      "bbox": {
+        "x0": 277,
+        "y0": 1033,
+        "x1": 888,
+        "y1": 1047
+      }
+    },
+    {
+      "text": "GROUND SWITCHES ARE SHOWN IN THE OPEN POSITION.",
+      "confidence": 0.9933996796607971,
+      "bbox": {
+        "x0": 3088,
+        "y0": 1035,
+        "x1": 3435,
+        "y1": 1050
+      }
+    },
+    {
+      "text": "61GX1, 61GX2",
+      "confidence": 0.9459102749824524,
+      "bbox": {
+        "x0": 173,
+        "y0": 1055,
+        "x1": 264,
+        "y1": 1069
+      }
+    },
+    {
+      "text": "RELAY, LO-LO SF6 DENSITY BLOCK CLOSE & TRIP, 48-130 VDC 6 N.O - 2 N.C. CONTACTS",
+      "confidence": 0.9612918496131897,
+      "bbox": {
+        "x0": 277,
+        "y0": 1055,
+        "x1": 902,
+        "y1": 1069
+      }
+    },
+    {
+      "text": "ABB NF62E-12",
+      "confidence": 0.9989336133003235,
+      "bbox": {
+        "x0": 926,
+        "y0": 1054,
+        "x1": 1029,
+        "y1": 1068
+      }
+    },
+    {
+      "text": "01",
+      "confidence": 0.9988711476325989,
+      "bbox": {
+        "x0": 1936,
+        "y0": 1051,
+        "x1": 1957,
+        "y1": 1070
+      }
+    },
+    {
+      "text": "B. SF6 GAS ZONES ARE NOT PRESSURIZED.",
+      "confidence": 0.9765757918357849,
+      "bbox": {
+        "x0": 3071,
+        "y0": 1049,
+        "x1": 3336,
+        "y1": 1063
+      }
+    },
+    {
+      "text": "C. CONTROL CIRCUITS ARE DE-ENERGIZED.",
+      "confidence": 0.9794845581054688,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1062,
+        "x1": 3337,
+        "y1": 1076
+      }
+    },
+    {
+      "text": "62M",
+      "confidence": 0.9984238147735596,
+      "bbox": {
+        "x0": 200,
+        "y0": 1082,
+        "x1": 232,
+        "y1": 1101
+      }
+    },
+    {
+      "text": "RELAY, HYDRAULIC PUMP EXCESS RUN ALARM, 100-250 VDC 2 N. - 2 N.C. CONTACTS",
+      "confidence": 0.989299476146698,
+      "bbox": {
+        "x0": 277,
+        "y0": 1077,
+        "x1": 894,
+        "y1": 1090
+      }
+    },
+    {
+      "text": "ABB NF22E-13",
+      "confidence": 0.9987832903862,
+      "bbox": {
+        "x0": 925,
+        "y0": 1074,
+        "x1": 1030,
+        "y1": 1091
+      }
+    },
+    {
+      "text": "CONTACT",
+      "confidence": 0.9994485974311829,
+      "bbox": {
+        "x0": 1923,
+        "y0": 1079,
+        "x1": 1986,
+        "y1": 1093
+      }
+    },
+    {
+      "text": "D. ALL CONTROL SWITCHES (01) ARE SHOWN IN THE NEUTRAL",
+      "confidence": 0.986604630947113,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1075,
+        "x1": 3442,
+        "y1": 1088
+      }
+    },
+    {
+      "text": "TEF4-ON",
+      "confidence": 0.9928788542747498,
+      "bbox": {
+        "x0": 925,
+        "y0": 1096,
+        "x1": 990,
+        "y1": 1113
+      }
+    },
+    {
+      "text": "DEVELOPMENT",
+      "confidence": 0.9998392462730408,
+      "bbox": {
+        "x0": 1907,
+        "y0": 1092,
+        "x1": 2002,
+        "y1": 1106
+      }
+    },
+    {
+      "text": "69",
+      "confidence": 0.9998319149017334,
+      "bbox": {
+        "x0": 2672,
+        "y0": 1088,
+        "x1": 2693,
+        "y1": 1107
+      }
+    },
+    {
+      "text": "POSITION.",
+      "confidence": 0.9992058873176575,
+      "bbox": {
+        "x0": 3086,
+        "y0": 1087,
+        "x1": 3153,
+        "y1": 1101
+      }
+    },
+    {
+      "text": "ON-DELAY TIMER RELAY",
+      "confidence": 0.9978164434432983,
+      "bbox": {
+        "x0": 277,
+        "y0": 1097,
+        "x1": 448,
+        "y1": 1111
+      }
+    },
+    {
+      "text": "2. CONTROL COMPONENTS ON THE ELEMENTARY DIAGRAMS ARE",
+      "confidence": 0.9832133054733276,
+      "bbox": {
+        "x0": 3059,
+        "y0": 1105,
+        "x1": 3454,
+        "y1": 1119
+      }
+    },
+    {
+      "text": "EMERGENCY STOP PULL TO TRIP SWITCH, LEGEND PLATE",
+      "confidence": 0.9985519051551819,
+      "bbox": {
+        "x0": 277,
+        "y0": 1120,
+        "x1": 687,
+        "y1": 1133
+      }
+    },
+    {
+      "text": "ABB MPMP4-10R",
+      "confidence": 0.9996920228004456,
+      "bbox": {
+        "x0": 926,
+        "y0": 1120,
+        "x1": 1036,
+        "y1": 1134
+      }
+    },
+    {
+      "text": "EC",
+      "confidence": 0.7516547441482544,
+      "bbox": {
+        "x0": 1818,
+        "y0": 1117,
+        "x1": 1836,
+        "y1": 1159
+      }
+    },
+    {
+      "text": "CONTACTS",
+      "confidence": 0.9931660294532776,
+      "bbox": {
+        "x0": 1853,
+        "y0": 1119,
+        "x1": 1927,
+        "y1": 1136
+      }
+    },
+    {
+      "text": "POSITION",
+      "confidence": 0.9999093413352966,
+      "bbox": {
+        "x0": 1972,
+        "y0": 1120,
+        "x1": 2037,
+        "y1": 1137
+      }
+    },
+    {
+      "text": "CONTACTS",
+      "confidence": 0.9991835951805115,
+      "bbox": {
+        "x0": 2590,
+        "y0": 1121,
+        "x1": 2661,
+        "y1": 1135
+      }
+    },
+    {
+      "text": "SH",
+      "confidence": 0.9997426867485046,
+      "bbox": {
+        "x0": 2684,
+        "y0": 1130,
+        "x1": 2708,
+        "y1": 1149
+      }
+    },
+    {
+      "text": "GENERALLY NUMBERED PER ANSI C37.2-2022.",
+      "confidence": 0.996826171875,
+      "bbox": {
+        "x0": 3074,
+        "y0": 1121,
+        "x1": 3398,
+        "y1": 1134
+      }
+    },
+    {
+      "text": "LEGEND PLATE",
+      "confidence": 0.9997773170471191,
+      "bbox": {
+        "x0": 276,
+        "y0": 1140,
+        "x1": 382,
+        "y1": 1154
+      }
+    },
+    {
+      "text": "KTC15-1005",
+      "confidence": 0.9998284578323364,
+      "bbox": {
+        "x0": 925,
+        "y0": 1141,
+        "x1": 1006,
+        "y1": 1155
+      }
+    },
+    {
+      "text": "HANDLE END",
+      "confidence": 0.9997912645339966,
+      "bbox": {
+        "x0": 1847,
+        "y0": 1138,
+        "x1": 1931,
+        "y1": 1152
+      }
+    },
+    {
+      "text": "TRIP",
+      "confidence": 0.9999938011169434,
+      "bbox": {
+        "x0": 1946,
+        "y0": 1144,
+        "x1": 1979,
+        "y1": 1159
+      }
+    },
+    {
+      "text": "NORMCLOSE",
+      "confidence": 0.9991622567176819,
+      "bbox": {
+        "x0": 1980,
+        "y0": 1143,
+        "x1": 2072,
+        "y1": 1160
+      }
+    },
+    {
+      "text": "TYPE",
+      "confidence": 0.9999960660934448,
+      "bbox": {
+        "x0": 2603,
+        "y0": 1135,
+        "x1": 2643,
+        "y1": 1153
+      }
+    },
+    {
+      "text": "GAS DENSITY RELAYS ARE IDENTIFIED 61G.",
+      "confidence": 0.9764472842216492,
+      "bbox": {
+        "x0": 3075,
+        "y0": 1137,
+        "x1": 3385,
+        "y1": 1150
+      }
+    },
+    {
+      "text": "69",
+      "confidence": 0.999992311000824,
+      "bbox": {
+        "x0": 204,
+        "y0": 1161,
+        "x1": 228,
+        "y1": 1178
+      }
+    },
+    {
+      "text": "CONTACT BLOCK HOLDER",
+      "confidence": 0.9965168237686157,
+      "bbox": {
+        "x0": 277,
+        "y0": 1163,
+        "x1": 452,
+        "y1": 1176
+      }
+    },
+    {
+      "text": "MCBH-00",
+      "confidence": 0.9998070597648621,
+      "bbox": {
+        "x0": 924,
+        "y0": 1160,
+        "x1": 986,
+        "y1": 1177
+      }
+    },
+    {
+      "text": "11HTT12",
+      "confidence": 0.835997462272644,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1163,
+        "x1": 1941,
+        "y1": 1180
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8589731454849243,
+      "bbox": {
+        "x0": 1990,
+        "y0": 1162,
+        "x1": 2011,
+        "y1": 1181
+      }
+    },
+    {
+      "text": "1314",
+      "confidence": 0.9986146688461304,
+      "bbox": {
+        "x0": 2575,
+        "y0": 1155,
+        "x1": 2669,
+        "y1": 1173
+      }
+    },
+    {
+      "text": "3",
+      "confidence": 0.9999958276748657,
+      "bbox": {
+        "x0": 2688,
+        "y0": 1158,
+        "x1": 2702,
+        "y1": 1174
+      }
+    },
+    {
+      "text": "3. ALL DEVICES SHOWN ON THE ELEMENTARY DIAGRAMS ARE LOCATED",
+      "confidence": 0.9818916916847229,
+      "bbox": {
+        "x0": 3058,
+        "y0": 1154,
+        "x1": 3493,
+        "y1": 1167
+      }
+    },
+    {
+      "text": "TRIP",
+      "confidence": 0.9999909400939941,
+      "bbox": {
+        "x0": 2198,
+        "y0": 1175,
+        "x1": 2229,
+        "y1": 1189
+      }
+    },
+    {
+      "text": "CLOSEO",
+      "confidence": 0.9724032878875732,
+      "bbox": {
+        "x0": 2256,
+        "y0": 1170,
+        "x1": 2300,
+        "y1": 1192
+      }
+    },
+    {
+      "text": "IN THE LOCAL CONTROL CABINET EXCEPT FOR:",
+      "confidence": 0.9962667226791382,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1168,
+        "x1": 3361,
+        "y1": 1181
+      }
+    },
+    {
+      "text": "CONTACT BLOCK 1 N.O",
+      "confidence": 0.9605631828308105,
+      "bbox": {
+        "x0": 277,
+        "y0": 1185,
+        "x1": 436,
+        "y1": 1198
+      }
+    },
+    {
+      "text": "MCB-10",
+      "confidence": 0.9999192357063293,
+      "bbox": {
+        "x0": 924,
+        "y0": 1181,
+        "x1": 977,
+        "y1": 1198
+      }
+    },
+    {
+      "text": "12HT13",
+      "confidence": 0.870860755443573,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1180,
+        "x1": 1941,
+        "y1": 1197
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8820025324821472,
+      "bbox": {
+        "x0": 2040,
+        "y0": 1179,
+        "x1": 2059,
+        "y1": 1198
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.9276171326637268,
+      "bbox": {
+        "x0": 2187,
+        "y0": 1178,
+        "x1": 2202,
+        "y1": 1190
+      }
+    },
+    {
+      "text": "2122",
+      "confidence": 0.9929736852645874,
+      "bbox": {
+        "x0": 2575,
+        "y0": 1178,
+        "x1": 2669,
+        "y1": 1196
+      }
+    },
+    {
+      "text": "3",
+      "confidence": 0.9999960660934448,
+      "bbox": {
+        "x0": 2688,
+        "y0": 1180,
+        "x1": 2702,
+        "y1": 1197
+      }
+    },
+    {
+      "text": "A. DEVICES SHOWN BETWEEN PLUG-IN CONNECTOR PINS",
+      "confidence": 0.9981232285499573,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1185,
+        "x1": 3423,
+        "y1": 1198
+      }
+    },
+    {
+      "text": "MCB-01",
+      "confidence": 0.9999553561210632,
+      "bbox": {
+        "x0": 925,
+        "y0": 1204,
+        "x1": 976,
+        "y1": 1220
+      }
+    },
+    {
+      "text": "1",
+      "confidence": 0.9999505281448364,
+      "bbox": {
+        "x0": 1822,
+        "y0": 1201,
+        "x1": 1834,
+        "y1": 1216
+      }
+    },
+    {
+      "text": "14HHT15",
+      "confidence": 0.871648371219635,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1199,
+        "x1": 1940,
+        "y1": 1213
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.9065825939178467,
+      "bbox": {
+        "x0": 1953,
+        "y0": 1197,
+        "x1": 1972,
+        "y1": 1215
+      }
+    },
+    {
+      "text": "3132",
+      "confidence": 0.999600350856781,
+      "bbox": {
+        "x0": 2576,
+        "y0": 1200,
+        "x1": 2671,
+        "y1": 1221
+      }
+    },
+    {
+      "text": "4",
+      "confidence": 0.999984622001648,
+      "bbox": {
+        "x0": 2688,
+        "y0": 1203,
+        "x1": 2702,
+        "y1": 1219
+      }
+    },
+    {
+      "text": "(-<< -- >>-) LOCATED AT THE GIS GEAR.",
+      "confidence": 0.9527034163475037,
+      "bbox": {
+        "x0": 3086,
+        "y0": 1198,
+        "x1": 3322,
+        "y1": 1211
+      }
+    },
+    {
+      "text": "STARING",
+      "confidence": 0.7263055443763733,
+      "bbox": {
+        "x0": 3636,
+        "y0": 1196,
+        "x1": 3653,
+        "y1": 1444
+      }
+    },
+    {
+      "text": "CONTACT BLOCK 1 N.C (EACH BLOCK IS 1 NC, AND QTY 2)",
+      "confidence": 0.956113874912262,
+      "bbox": {
+        "x0": 277,
+        "y0": 1206,
+        "x1": 695,
+        "y1": 1220
+      }
+    },
+    {
+      "text": "15HHT16",
+      "confidence": 0.8183245062828064,
+      "bbox": {
+        "x0": 1839,
+        "y0": 1216,
+        "x1": 1940,
+        "y1": 1230
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7768781185150146,
+      "bbox": {
+        "x0": 1991,
+        "y0": 1214,
+        "x1": 2011,
+        "y1": 1233
+      }
+    },
+    {
+      "text": "B. DEVICES 61G SHOWN BETWEEN TERMINAL POINTS DESIGNATE",
+      "confidence": 0.9984744787216187,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1211,
+        "x1": 3469,
+        "y1": 1224
+      }
+    },
+    {
+      "text": "77",
+      "confidence": 0.9999925494194031,
+      "bbox": {
+        "x0": 205,
+        "y0": 1225,
+        "x1": 229,
+        "y1": 1244
+      }
+    },
+    {
+      "text": "CB OPERATIONS COUNTER COUNTER 125 VDC",
+      "confidence": 0.9848397970199585,
+      "bbox": {
+        "x0": 277,
+        "y0": 1227,
+        "x1": 596,
+        "y1": 1241
+      }
+    },
+    {
+      "text": "TRUMETER P12-491BC",
+      "confidence": 0.9987141489982605,
+      "bbox": {
+        "x0": 927,
+        "y0": 1226,
+        "x1": 1077,
+        "y1": 1240
+      }
+    },
+    {
+      "text": "16T17",
+      "confidence": 0.9549695253372192,
+      "bbox": {
+        "x0": 1839,
+        "y0": 1233,
+        "x1": 1939,
+        "y1": 1247
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7068967223167419,
+      "bbox": {
+        "x0": 2034,
+        "y0": 1231,
+        "x1": 2054,
+        "y1": 1249
+      }
+    },
+    {
+      "text": "ABB",
+      "confidence": 0.9999712109565735,
+      "bbox": {
+        "x0": 2746,
+        "y0": 1229,
+        "x1": 2776,
+        "y1": 1245
+      }
+    },
+    {
+      "text": "SF6 DEVICE CONNECTION.",
+      "confidence": 0.999643087387085,
+      "bbox": {
+        "x0": 3087,
+        "y0": 1224,
+        "x1": 3250,
+        "y1": 1237
+      }
+    },
+    {
+      "text": "CAP",
+      "confidence": 0.9999958872795105,
+      "bbox": {
+        "x0": 202,
+        "y0": 1248,
+        "x1": 230,
+        "y1": 1264
+      }
+    },
+    {
+      "text": "CAPACITOR 4.7 uF 450V",
+      "confidence": 0.9522525072097778,
+      "bbox": {
+        "x0": 276,
+        "y0": 1248,
+        "x1": 453,
+        "y1": 1262
+      }
+    },
+    {
+      "text": "NTE ELECTRONICS NEVH4.7M450",
+      "confidence": 0.9855071902275085,
+      "bbox": {
+        "x0": 926,
+        "y0": 1248,
+        "x1": 1153,
+        "y1": 1261
+      }
+    },
+    {
+      "text": "18HTT11",
+      "confidence": 0.8194290995597839,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1249,
+        "x1": 1941,
+        "y1": 1266
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7059112787246704,
+      "bbox": {
+        "x0": 1953,
+        "y0": 1249,
+        "x1": 1972,
+        "y1": 1266
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.6689102053642273,
+      "bbox": {
+        "x0": 2186,
+        "y0": 1244,
+        "x1": 2200,
+        "y1": 1258
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.8338731527328491,
+      "bbox": {
+        "x0": 2285,
+        "y0": 1244,
+        "x1": 2298,
+        "y1": 1258
+      }
+    },
+    {
+      "text": "RED ROUND HANDLE",
+      "confidence": 0.9821304082870483,
+      "bbox": {
+        "x0": 2697,
+        "y0": 1244,
+        "x1": 2838,
+        "y1": 1258
+      }
+    },
+    {
+      "text": "4. INDIVIDUAL DEVICE CONTACTS USED IN CONTROL CIRCUITS ARE",
+      "confidence": 0.9824426770210266,
+      "bbox": {
+        "x0": 3059,
+        "y0": 1241,
+        "x1": 3464,
+        "y1": 1254
+      }
+    },
+    {
+      "text": "PULL TO TRIP",
+      "confidence": 0.9658858776092529,
+      "bbox": {
+        "x0": 2710,
+        "y0": 1259,
+        "x1": 2813,
+        "y1": 1273
+      }
+    },
+    {
+      "text": "CROSS-REFERENCED BY DEVICE ND. AND ELEMENTARY SHEET NO.",
+      "confidence": 0.9926033020019531,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1254,
+        "x1": 3480,
+        "y1": 1267
+      }
+    },
+    {
+      "text": "77M",
+      "confidence": 0.9999406933784485,
+      "bbox": {
+        "x0": 201,
+        "y0": 1269,
+        "x1": 230,
+        "y1": 1285
+      }
+    },
+    {
+      "text": "CB PUMP MOTOR COUNTER 125 VDC",
+      "confidence": 0.9778347015380859,
+      "bbox": {
+        "x0": 276,
+        "y0": 1269,
+        "x1": 529,
+        "y1": 1283
+      }
+    },
+    {
+      "text": "TRUMETER P12-491BC",
+      "confidence": 0.9993619918823242,
+      "bbox": {
+        "x0": 927,
+        "y0": 1270,
+        "x1": 1077,
+        "y1": 1284
+      }
+    },
+    {
+      "text": "21HT22",
+      "confidence": 0.8759560585021973,
+      "bbox": {
+        "x0": 1839,
+        "y0": 1268,
+        "x1": 1940,
+        "y1": 1282
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8433775305747986,
+      "bbox": {
+        "x0": 1991,
+        "y0": 1265,
+        "x1": 2012,
+        "y1": 1286
+      }
+    },
+    {
+      "text": "TO THEIR RESPECTIVE CONTACT DEVELOPMENT OR COIL. THE",
+      "confidence": 0.9887794256210327,
+      "bbox": {
+        "x0": 3073,
+        "y0": 1267,
+        "x1": 3453,
+        "y1": 1280
+      }
+    },
+    {
+      "text": "22T23",
+      "confidence": 0.9846781492233276,
+      "bbox": {
+        "x0": 1839,
+        "y0": 1285,
+        "x1": 1940,
+        "y1": 1299
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7318096160888672,
+      "bbox": {
+        "x0": 2039,
+        "y0": 1283,
+        "x1": 2059,
+        "y1": 1301
+      }
+    },
+    {
+      "text": "SHEET ND. IS NOT REFERENCED IF THE COIL AND CONTACT ARE",
+      "confidence": 0.9884637594223022,
+      "bbox": {
+        "x0": 3073,
+        "y0": 1279,
+        "x1": 3456,
+        "y1": 1292
+      }
+    },
+    {
+      "text": "77X",
+      "confidence": 0.9759112000465393,
+      "bbox": {
+        "x0": 201,
+        "y0": 1301,
+        "x1": 232,
+        "y1": 1320
+      }
+    },
+    {
+      "text": "CB PERATION COUNTER LATCHING RELAY, 100-250 VDC 3 N.D - 1 N.C. CONTACTS",
+      "confidence": 0.9799647927284241,
+      "bbox": {
+        "x0": 277,
+        "y0": 1292,
+        "x1": 866,
+        "y1": 1306
+      }
+    },
+    {
+      "text": "ABB NF31E-13",
+      "confidence": 0.9993636012077332,
+      "bbox": {
+        "x0": 926,
+        "y0": 1292,
+        "x1": 1026,
+        "y1": 1306
+      }
+    },
+    {
+      "text": "24TT25",
+      "confidence": 0.8853629231452942,
+      "bbox": {
+        "x0": 1837,
+        "y0": 1301,
+        "x1": 1942,
+        "y1": 1318
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7565702199935913,
+      "bbox": {
+        "x0": 1953,
+        "y0": 1300,
+        "x1": 1972,
+        "y1": 1318
+      }
+    },
+    {
+      "text": "IN THE SAME CONTROL CIRCUIT.",
+      "confidence": 0.9924536347389221,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1293,
+        "x1": 3273,
+        "y1": 1306
+      }
+    },
+    {
+      "text": "MECHANICAL LATCHING UNIT",
+      "confidence": 0.9998664855957031,
+      "bbox": {
+        "x0": 277,
+        "y0": 1312,
+        "x1": 477,
+        "y1": 1326
+      }
+    },
+    {
+      "text": "ABB WA4-13",
+      "confidence": 0.9961616396903992,
+      "bbox": {
+        "x0": 926,
+        "y0": 1313,
+        "x1": 1015,
+        "y1": 1327
+      }
+    },
+    {
+      "text": "2",
+      "confidence": 0.9999947547912598,
+      "bbox": {
+        "x0": 1822,
+        "y0": 1304,
+        "x1": 1834,
+        "y1": 1320
+      }
+    },
+    {
+      "text": "25TTT26",
+      "confidence": 0.8362095952033997,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1318,
+        "x1": 1941,
+        "y1": 1335
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8105705976486206,
+      "bbox": {
+        "x0": 1991,
+        "y0": 1317,
+        "x1": 2011,
+        "y1": 1336
+      }
+    },
+    {
+      "text": "5. SEE DRAWING 2GHE894028 SHEET 1, 2, 3 AND 4 FOR SF6 GAS DIAGRAM",
+      "confidence": 0.9887415766716003,
+      "bbox": {
+        "x0": 3058,
+        "y0": 1310,
+        "x1": 3460,
+        "y1": 1323
+      }
+    },
+    {
+      "text": "ELECTROSWITCH SERIES 24",
+      "confidence": 0.9950883984565735,
+      "bbox": {
+        "x0": 2160,
+        "y0": 1331,
+        "x1": 2334,
+        "y1": 1345
+      }
+    },
+    {
+      "text": "AND INTERLOCKING LOGIC TABLE.",
+      "confidence": 0.9902024269104004,
+      "bbox": {
+        "x0": 3072,
+        "y0": 1323,
+        "x1": 3286,
+        "y1": 1338
+      }
+    },
+    {
+      "text": "FUSE BLOCK, 2 POLE, 30A 250V",
+      "confidence": 0.9673967361450195,
+      "bbox": {
+        "x0": 277,
+        "y0": 1336,
+        "x1": 512,
+        "y1": 1350
+      }
+    },
+    {
+      "text": "MERSEN CUSCC2",
+      "confidence": 0.9995846152305603,
+      "bbox": {
+        "x0": 925,
+        "y0": 1334,
+        "x1": 1040,
+        "y1": 1349
+      }
+    },
+    {
+      "text": "FU1 - FU3",
+      "confidence": 0.9915921688079834,
+      "bbox": {
+        "x0": 183,
+        "y0": 1344,
+        "x1": 262,
+        "y1": 1362
+      }
+    },
+    {
+      "text": "26TTT27",
+      "confidence": 0.8386408686637878,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1335,
+        "x1": 1941,
+        "y1": 1353
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7913584113121033,
+      "bbox": {
+        "x0": 2034,
+        "y0": 1335,
+        "x1": 2054,
+        "y1": 1354
+      }
+    },
+    {
+      "text": "BLACK ESCUTCHEON",
+      "confidence": 0.9930540323257446,
+      "bbox": {
+        "x0": 2182,
+        "y0": 1346,
+        "x1": 2315,
+        "y1": 1359
+      }
+    },
+    {
+      "text": "6. WIRE SHALL BE SOUTHWIRE TYPE SIS BLACK",
+      "confidence": 0.9987139701843262,
+      "bbox": {
+        "x0": 3059,
+        "y0": 1340,
+        "x1": 3407,
+        "y1": 1354
+      }
+    },
+    {
+      "text": "DUMMY FUSE",
+      "confidence": 0.9704553484916687,
+      "bbox": {
+        "x0": 276,
+        "y0": 1355,
+        "x1": 367,
+        "y1": 1372
+      }
+    },
+    {
+      "text": "EATON NNB-R",
+      "confidence": 0.999549925327301,
+      "bbox": {
+        "x0": 924,
+        "y0": 1356,
+        "x1": 1024,
+        "y1": 1373
+      }
+    },
+    {
+      "text": "28T21",
+      "confidence": 0.9560006856918335,
+      "bbox": {
+        "x0": 1839,
+        "y0": 1355,
+        "x1": 1942,
+        "y1": 1369
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8314234614372253,
+      "bbox": {
+        "x0": 1953,
+        "y0": 1353,
+        "x1": 1972,
+        "y1": 1370
+      }
+    },
+    {
+      "text": "SPRING RETURN TO NEUTRAL",
+      "confidence": 0.9982845187187195,
+      "bbox": {
+        "x0": 2156,
+        "y0": 1359,
+        "x1": 2339,
+        "y1": 1372
+      }
+    },
+    {
+      "text": "7. LUGS AND FERRULES SHALL BE INSULATED",
+      "confidence": 0.9685819745063782,
+      "bbox": {
+        "x0": 3059,
+        "y0": 1359,
+        "x1": 3390,
+        "y1": 1373
+      }
+    },
+    {
+      "text": "FUSE BLOCK 2 POLE, 30A, 250V",
+      "confidence": 0.9759112000465393,
+      "bbox": {
+        "x0": 275,
+        "y0": 1378,
+        "x1": 511,
+        "y1": 1392
+      }
+    },
+    {
+      "text": "MERSEN CUSCC2",
+      "confidence": 0.9995088577270508,
+      "bbox": {
+        "x0": 925,
+        "y0": 1379,
+        "x1": 1040,
+        "y1": 1393
+      }
+    },
+    {
+      "text": "90\u00b0 ROTATION PISTOL GRIP HANDLE",
+      "confidence": 0.9984791278839111,
+      "bbox": {
+        "x0": 2139,
+        "y0": 1372,
+        "x1": 2358,
+        "y1": 1385
+      }
+    },
+    {
+      "text": "FU4",
+      "confidence": 0.9999788403511047,
+      "bbox": {
+        "x0": 198,
+        "y0": 1388,
+        "x1": 230,
+        "y1": 1407
+      }
+    },
+    {
+      "text": "FUSE 15A",
+      "confidence": 0.999791145324707,
+      "bbox": {
+        "x0": 275,
+        "y0": 1400,
+        "x1": 345,
+        "y1": 1414
+      }
+    },
+    {
+      "text": "MERSEN ATDR15",
+      "confidence": 0.9998455047607422,
+      "bbox": {
+        "x0": 925,
+        "y0": 1401,
+        "x1": 1037,
+        "y1": 1415
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9995178580284119,
+      "bbox": {
+        "x0": 277,
+        "y0": 1422,
+        "x1": 436,
+        "y1": 1436
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9879112839698792,
+      "bbox": {
+        "x0": 925,
+        "y0": 1422,
+        "x1": 1018,
+        "y1": 1436
+      }
+    },
+    {
+      "text": "G1-1, G1-2",
+      "confidence": 0.9779379963874817,
+      "bbox": {
+        "x0": 182,
+        "y0": 1433,
+        "x1": 259,
+        "y1": 1450
+      }
+    },
+    {
+      "text": "01D, 01G",
+      "confidence": 0.9903685450553894,
+      "bbox": {
+        "x0": 1908,
+        "y0": 1427,
+        "x1": 1966,
+        "y1": 1445
+      }
+    },
+    {
+      "text": "PILOT LIGHT:GREEN 240VDC",
+      "confidence": 0.9782512784004211,
+      "bbox": {
+        "x0": 277,
+        "y0": 1443,
+        "x1": 476,
+        "y1": 1457
+      }
+    },
+    {
+      "text": "ABB CL-100G",
+      "confidence": 0.9948996901512146,
+      "bbox": {
+        "x0": 925,
+        "y0": 1443,
+        "x1": 1017,
+        "y1": 1457
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9746420979499817,
+      "bbox": {
+        "x0": 276,
+        "y0": 1465,
+        "x1": 436,
+        "y1": 1479
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9996472001075745,
+      "bbox": {
+        "x0": 925,
+        "y0": 1465,
+        "x1": 1018,
+        "y1": 1479
+      }
+    },
+    {
+      "text": "CONTACT",
+      "confidence": 0.9973856806755066,
+      "bbox": {
+        "x0": 1913,
+        "y0": 1456,
+        "x1": 1977,
+        "y1": 1470
+      }
+    },
+    {
+      "text": "R1-1, R1-2",
+      "confidence": 0.9719134569168091,
+      "bbox": {
+        "x0": 181,
+        "y0": 1468,
+        "x1": 260,
+        "y1": 1482
+      }
+    },
+    {
+      "text": "DEVELOPMENT",
+      "confidence": 0.9998941421508789,
+      "bbox": {
+        "x0": 1897,
+        "y0": 1469,
+        "x1": 1993,
+        "y1": 1483
+      }
+    },
+    {
+      "text": "R2-1, R2-2",
+      "confidence": 0.9891676902770996,
+      "bbox": {
+        "x0": 177,
+        "y0": 1482,
+        "x1": 261,
+        "y1": 1499
+      }
+    },
+    {
+      "text": "PILOT LIGHT:RED 240VDC",
+      "confidence": 0.9873780608177185,
+      "bbox": {
+        "x0": 277,
+        "y0": 1486,
+        "x1": 459,
+        "y1": 1500
+      }
+    },
+    {
+      "text": "ABB CL-100R",
+      "confidence": 0.9971024990081787,
+      "bbox": {
+        "x0": 925,
+        "y0": 1486,
+        "x1": 1017,
+        "y1": 1500
+      }
+    },
+    {
+      "text": "EC",
+      "confidence": 0.8663245439529419,
+      "bbox": {
+        "x0": 1810,
+        "y0": 1494,
+        "x1": 1825,
+        "y1": 1536
+      }
+    },
+    {
+      "text": "CONTACTS",
+      "confidence": 0.9983795285224915,
+      "bbox": {
+        "x0": 1843,
+        "y0": 1496,
+        "x1": 1917,
+        "y1": 1513
+      }
+    },
+    {
+      "text": "POSITION",
+      "confidence": 0.9998456835746765,
+      "bbox": {
+        "x0": 1962,
+        "y0": 1496,
+        "x1": 2028,
+        "y1": 1513
+      }
+    },
+    {
+      "text": "OOPEN",
+      "confidence": 0.879050612449646,
+      "bbox": {
+        "x0": 2176,
+        "y0": 1492,
+        "x1": 2220,
+        "y1": 1509
+      }
+    },
+    {
+      "text": "CLOSEO",
+      "confidence": 0.9566750526428223,
+      "bbox": {
+        "x0": 2249,
+        "y0": 1494,
+        "x1": 2289,
+        "y1": 1509
+      }
+    },
+    {
+      "text": "52a, 52b",
+      "confidence": 0.9619045257568359,
+      "bbox": {
+        "x0": 189,
+        "y0": 1506,
+        "x1": 257,
+        "y1": 1523
+      }
+    },
+    {
+      "text": "BREAKER AUXILIARY SWITCH",
+      "confidence": 0.9998820424079895,
+      "bbox": {
+        "x0": 278,
+        "y0": 1508,
+        "x1": 482,
+        "y1": 1521
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999844431877136,
+      "bbox": {
+        "x0": 924,
+        "y0": 1506,
+        "x1": 984,
+        "y1": 1523
+      }
+    },
+    {
+      "text": "YDRULIC",
+      "confidence": 0.8362993597984314,
+      "bbox": {
+        "x0": 1246,
+        "y0": 1516,
+        "x1": 1267,
+        "y1": 1609
+      }
+    },
+    {
+      "text": "DRIVE UNIT",
+      "confidence": 0.8283787965774536,
+      "bbox": {
+        "x0": 1268,
+        "y0": 1518,
+        "x1": 1289,
+        "y1": 1609
+      }
+    },
+    {
+      "text": "HANDLE END",
+      "confidence": 0.9998701810836792,
+      "bbox": {
+        "x0": 1837,
+        "y0": 1513,
+        "x1": 1923,
+        "y1": 1530
+      }
+    },
+    {
+      "text": "OPENNORMCLOSE",
+      "confidence": 0.9984307885169983,
+      "bbox": {
+        "x0": 1933,
+        "y0": 1518,
+        "x1": 2064,
+        "y1": 1538
+      }
+    },
+    {
+      "text": "52CC (YE)",
+      "confidence": 0.9544382095336914,
+      "bbox": {
+        "x0": 183,
+        "y0": 1528,
+        "x1": 259,
+        "y1": 1545
+      }
+    },
+    {
+      "text": "BREAKER CLOSING COIL, 30O WATT",
+      "confidence": 0.9773060083389282,
+      "bbox": {
+        "x0": 278,
+        "y0": 1529,
+        "x1": 528,
+        "y1": 1543
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999889135360718,
+      "bbox": {
+        "x0": 924,
+        "y0": 1528,
+        "x1": 984,
+        "y1": 1545
+      }
+    },
+    {
+      "text": "11H",
+      "confidence": 0.8170411586761475,
+      "bbox": {
+        "x0": 1830,
+        "y0": 1541,
+        "x1": 1892,
+        "y1": 1555
+      }
+    },
+    {
+      "text": "H12",
+      "confidence": 0.9722386002540588,
+      "bbox": {
+        "x0": 1887,
+        "y0": 1541,
+        "x1": 1930,
+        "y1": 1555
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8063095211982727,
+      "bbox": {
+        "x0": 1981,
+        "y0": 1539,
+        "x1": 2001,
+        "y1": 1558
+      }
+    },
+    {
+      "text": "52TC1 (YA1)",
+      "confidence": 0.9395583868026733,
+      "bbox": {
+        "x0": 178,
+        "y0": 1551,
+        "x1": 263,
+        "y1": 1565
+      }
+    },
+    {
+      "text": "BREAKER TRIP COIL 1, 300 WATT",
+      "confidence": 0.9707710146903992,
+      "bbox": {
+        "x0": 277,
+        "y0": 1551,
+        "x1": 517,
+        "y1": 1565
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999787211418152,
+      "bbox": {
+        "x0": 924,
+        "y0": 1549,
+        "x1": 984,
+        "y1": 1566
+      }
+    },
+    {
+      "text": "LEGEND",
+      "confidence": 0.9999880790710449,
+      "bbox": {
+        "x0": 3057,
+        "y0": 1546,
+        "x1": 3127,
+        "y1": 1567
+      }
+    },
+    {
+      "text": "12H",
+      "confidence": 0.8638436198234558,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1558,
+        "x1": 1873,
+        "y1": 1573
+      }
+    },
+    {
+      "text": "H13",
+      "confidence": 0.9908142685890198,
+      "bbox": {
+        "x0": 1888,
+        "y0": 1558,
+        "x1": 1931,
+        "y1": 1573
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8145146369934082,
+      "bbox": {
+        "x0": 2030,
+        "y0": 1556,
+        "x1": 2050,
+        "y1": 1575
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.999988853931427,
+      "bbox": {
+        "x0": 924,
+        "y0": 1571,
+        "x1": 984,
+        "y1": 1588
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.9307195544242859,
+      "bbox": {
+        "x0": 2177,
+        "y0": 1562,
+        "x1": 2190,
+        "y1": 1576
+      }
+    },
+    {
+      "text": "52TC2 (YA2)",
+      "confidence": 0.8925495147705078,
+      "bbox": {
+        "x0": 177,
+        "y0": 1572,
+        "x1": 268,
+        "y1": 1586
+      }
+    },
+    {
+      "text": "BREAKER TRIP COIL 2, 300 WATT",
+      "confidence": 0.9804388880729675,
+      "bbox": {
+        "x0": 277,
+        "y0": 1572,
+        "x1": 520,
+        "y1": 1586
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.8061560988426208,
+      "bbox": {
+        "x0": 2276,
+        "y0": 1563,
+        "x1": 2289,
+        "y1": 1576
+      }
+    },
+    {
+      "text": "1",
+      "confidence": 0.9999107122421265,
+      "bbox": {
+        "x0": 1812,
+        "y0": 1578,
+        "x1": 1824,
+        "y1": 1593
+      }
+    },
+    {
+      "text": "14T",
+      "confidence": 0.8101520538330078,
+      "bbox": {
+        "x0": 1828,
+        "y0": 1574,
+        "x1": 1884,
+        "y1": 1591
+      }
+    },
+    {
+      "text": "H15",
+      "confidence": 0.986731767654419,
+      "bbox": {
+        "x0": 1889,
+        "y0": 1575,
+        "x1": 1931,
+        "y1": 1590
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.9095153212547302,
+      "bbox": {
+        "x0": 1943,
+        "y0": 1573,
+        "x1": 1963,
+        "y1": 1592
+      }
+    },
+    {
+      "text": "PLHHAMM",
+      "confidence": 0.7765088677406311,
+      "bbox": {
+        "x0": 3636,
+        "y0": 1572,
+        "x1": 3653,
+        "y1": 1852
+      }
+    },
+    {
+      "text": "EB01",
+      "confidence": 0.9999361038208008,
+      "bbox": {
+        "x0": 196,
+        "y0": 1592,
+        "x1": 231,
+        "y1": 1610
+      }
+    },
+    {
+      "text": "DRIVE HEATER 70 WATT",
+      "confidence": 0.9952725172042847,
+      "bbox": {
+        "x0": 277,
+        "y0": 1594,
+        "x1": 452,
+        "y1": 1608
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999843239784241,
+      "bbox": {
+        "x0": 925,
+        "y0": 1594,
+        "x1": 983,
+        "y1": 1608
+      }
+    },
+    {
+      "text": "15T",
+      "confidence": 0.7990388870239258,
+      "bbox": {
+        "x0": 1828,
+        "y0": 1591,
+        "x1": 1890,
+        "y1": 1608
+      }
+    },
+    {
+      "text": "H16",
+      "confidence": 0.969383955001831,
+      "bbox": {
+        "x0": 1887,
+        "y0": 1592,
+        "x1": 1930,
+        "y1": 1607
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8340861797332764,
+      "bbox": {
+        "x0": 1981,
+        "y0": 1591,
+        "x1": 2001,
+        "y1": 1609
+      }
+    },
+    {
+      "text": "- CUSTOMER CONNECTION AT LOCAL CONTROL CABINET",
+      "confidence": 0.9878144264221191,
+      "bbox": {
+        "x0": 3059,
+        "y0": 1590,
+        "x1": 3403,
+        "y1": 1604
+      }
+    },
+    {
+      "text": "M",
+      "confidence": 0.99994957447052,
+      "bbox": {
+        "x0": 205,
+        "y0": 1613,
+        "x1": 223,
+        "y1": 1631
+      }
+    },
+    {
+      "text": "HYDRAULIC PUMP MOTOR, 1000 WATT, 125 VDC",
+      "confidence": 0.9572910070419312,
+      "bbox": {
+        "x0": 277,
+        "y0": 1615,
+        "x1": 609,
+        "y1": 1629
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999844431877136,
+      "bbox": {
+        "x0": 924,
+        "y0": 1614,
+        "x1": 984,
+        "y1": 1631
+      }
+    },
+    {
+      "text": "16T",
+      "confidence": 0.7686823010444641,
+      "bbox": {
+        "x0": 1828,
+        "y0": 1608,
+        "x1": 1887,
+        "y1": 1625
+      }
+    },
+    {
+      "text": "H17",
+      "confidence": 0.9844949841499329,
+      "bbox": {
+        "x0": 1887,
+        "y0": 1610,
+        "x1": 1930,
+        "y1": 1624
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7683389186859131,
+      "bbox": {
+        "x0": 2025,
+        "y0": 1608,
+        "x1": 2044,
+        "y1": 1626
+      }
+    },
+    {
+      "text": "18T",
+      "confidence": 0.7911460995674133,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1627,
+        "x1": 1886,
+        "y1": 1642
+      }
+    },
+    {
+      "text": "H11",
+      "confidence": 0.9797182083129883,
+      "bbox": {
+        "x0": 1888,
+        "y0": 1627,
+        "x1": 1930,
+        "y1": 1643
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8655204772949219,
+      "bbox": {
+        "x0": 1944,
+        "y0": 1625,
+        "x1": 1963,
+        "y1": 1644
+      }
+    },
+    {
+      "text": "- LOCAL CONTROL CABINET TERMINAL POINT",
+      "confidence": 0.9865860939025879,
+      "bbox": {
+        "x0": 3060,
+        "y0": 1623,
+        "x1": 3332,
+        "y1": 1637
+      }
+    },
+    {
+      "text": "21HT",
+      "confidence": 0.8108789920806885,
+      "bbox": {
+        "x0": 1830,
+        "y0": 1645,
+        "x1": 1883,
+        "y1": 1659
+      }
+    },
+    {
+      "text": "H22",
+      "confidence": 0.9871681332588196,
+      "bbox": {
+        "x0": 1889,
+        "y0": 1645,
+        "x1": 1930,
+        "y1": 1660
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8702139854431152,
+      "bbox": {
+        "x0": 1981,
+        "y0": 1643,
+        "x1": 2001,
+        "y1": 1661
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8485089540481567,
+      "bbox": {
+        "x0": 2030,
+        "y0": 1660,
+        "x1": 2050,
+        "y1": 1679
+      }
+    },
+    {
+      "text": "ELECTROSWITCH SERIES 24",
+      "confidence": 0.9994112849235535,
+      "bbox": {
+        "x0": 2151,
+        "y0": 1651,
+        "x1": 2325,
+        "y1": 1665
+      }
+    },
+    {
+      "text": "22H",
+      "confidence": 0.9449208378791809,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1662,
+        "x1": 1874,
+        "y1": 1677
+      }
+    },
+    {
+      "text": "H23",
+      "confidence": 0.9870168566703796,
+      "bbox": {
+        "x0": 1889,
+        "y0": 1662,
+        "x1": 1930,
+        "y1": 1677
+      }
+    },
+    {
+      "text": "GRAY ESCUTCHEON",
+      "confidence": 0.9666755795478821,
+      "bbox": {
+        "x0": 2175,
+        "y0": 1664,
+        "x1": 2303,
+        "y1": 1678
+      }
+    },
+    {
+      "text": "O",
+      "confidence": 0.9774283766746521,
+      "bbox": {
+        "x0": 3028,
+        "y0": 1658,
+        "x1": 3043,
+        "y1": 1671
+      }
+    },
+    {
+      "text": "- DEVICE TERMINAL",
+      "confidence": 0.9817244410514832,
+      "bbox": {
+        "x0": 3057,
+        "y0": 1656,
+        "x1": 3178,
+        "y1": 1670
+      }
+    },
+    {
+      "text": "2",
+      "confidence": 0.9999877214431763,
+      "bbox": {
+        "x0": 1812,
+        "y0": 1681,
+        "x1": 1825,
+        "y1": 1698
+      }
+    },
+    {
+      "text": "24H",
+      "confidence": 0.9398600459098816,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1679,
+        "x1": 1872,
+        "y1": 1694
+      }
+    },
+    {
+      "text": "H25",
+      "confidence": 0.9676743149757385,
+      "bbox": {
+        "x0": 1888,
+        "y0": 1679,
+        "x1": 1931,
+        "y1": 1694
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8498809337615967,
+      "bbox": {
+        "x0": 1943,
+        "y0": 1678,
+        "x1": 1963,
+        "y1": 1696
+      }
+    },
+    {
+      "text": "SPRING RETURN TO NEUTRAL",
+      "confidence": 0.999616801738739,
+      "bbox": {
+        "x0": 2147,
+        "y0": 1677,
+        "x1": 2329,
+        "y1": 1691
+      }
+    },
+    {
+      "text": "25",
+      "confidence": 0.9997557401657104,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1696,
+        "x1": 1874,
+        "y1": 1711
+      }
+    },
+    {
+      "text": "H26",
+      "confidence": 0.9778065085411072,
+      "bbox": {
+        "x0": 1889,
+        "y0": 1696,
+        "x1": 1930,
+        "y1": 1711
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8609669804573059,
+      "bbox": {
+        "x0": 1982,
+        "y0": 1694,
+        "x1": 2001,
+        "y1": 1713
+      }
+    },
+    {
+      "text": "90\u00b0 ROTATION PISTOL GRIP HANDLE",
+      "confidence": 0.9811692237854004,
+      "bbox": {
+        "x0": 2130,
+        "y0": 1690,
+        "x1": 2348,
+        "y1": 1704
+      }
+    },
+    {
+      "text": "- PLUG-IN CONNECTOR PIN",
+      "confidence": 0.9806718230247498,
+      "bbox": {
+        "x0": 3057,
+        "y0": 1688,
+        "x1": 3224,
+        "y1": 1702
+      }
+    },
+    {
+      "text": "MOTOR OPERATED DISCONNECT / GROUND SWITCH (DS / GS)",
+      "confidence": 0.989849328994751,
+      "bbox": {
+        "x0": 452,
+        "y0": 1720,
+        "x1": 1031,
+        "y1": 1740
+      }
+    },
+    {
+      "text": "26T",
+      "confidence": 0.8177857995033264,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1714,
+        "x1": 1889,
+        "y1": 1728
+      }
+    },
+    {
+      "text": "H27",
+      "confidence": 0.9819018244743347,
+      "bbox": {
+        "x0": 1888,
+        "y0": 1714,
+        "x1": 1930,
+        "y1": 1728
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.7738826274871826,
+      "bbox": {
+        "x0": 2025,
+        "y0": 1712,
+        "x1": 2045,
+        "y1": 1730
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.6596136093139648,
+      "bbox": {
+        "x0": 1943,
+        "y0": 1729,
+        "x1": 1962,
+        "y1": 1746
+      }
+    },
+    {
+      "text": "* - CONTACT USED N THIS SHEET",
+      "confidence": 0.9678149819374084,
+      "bbox": {
+        "x0": 3032,
+        "y0": 1721,
+        "x1": 3261,
+        "y1": 1734
+      }
+    },
+    {
+      "text": "28TT21",
+      "confidence": 0.8752126097679138,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1731,
+        "x1": 1932,
+        "y1": 1745
+      }
+    },
+    {
+      "text": "01G3 - 01G4",
+      "confidence": 0.9956817626953125,
+      "bbox": {
+        "x0": 1893,
+        "y0": 1762,
+        "x1": 1983,
+        "y1": 1779
+      }
+    },
+    {
+      "text": "** - INTERNALLY WIRED CDIL CLEARING CONTACT",
+      "confidence": 0.9827043414115906,
+      "bbox": {
+        "x0": 3027,
+        "y0": 1753,
+        "x1": 3346,
+        "y1": 1766
+      }
+    },
+    {
+      "text": "DEVICE",
+      "confidence": 0.999976634979248,
+      "bbox": {
+        "x0": 184,
+        "y0": 1775,
+        "x1": 246,
+        "y1": 1793
+      }
+    },
+    {
+      "text": "DESCRIPTION",
+      "confidence": 0.9999351501464844,
+      "bbox": {
+        "x0": 540,
+        "y0": 1776,
+        "x1": 648,
+        "y1": 1793
+      }
+    },
+    {
+      "text": "MANUFACTURER'S REF.",
+      "confidence": 0.990004301071167,
+      "bbox": {
+        "x0": 975,
+        "y0": 1777,
+        "x1": 1156,
+        "y1": 1791
+      }
+    },
+    {
+      "text": "LOCATION",
+      "confidence": 0.9997154474258423,
+      "bbox": {
+        "x0": 1225,
+        "y0": 1776,
+        "x1": 1311,
+        "y1": 1793
+      }
+    },
+    {
+      "text": "CONTACT",
+      "confidence": 0.9991411566734314,
+      "bbox": {
+        "x0": 1915,
+        "y0": 1790,
+        "x1": 1978,
+        "y1": 1804
+      }
+    },
+    {
+      "text": "01D1 - 01D2",
+      "confidence": 0.9657254815101624,
+      "bbox": {
+        "x0": 174,
+        "y0": 1802,
+        "x1": 260,
+        "y1": 1816
+      }
+    },
+    {
+      "text": "LOCAL CONTROL SWITCH, DISCONNECT SWITCH <OPEN / CLOSE>",
+      "confidence": 0.9638593196868896,
+      "bbox": {
+        "x0": 276,
+        "y0": 1802,
+        "x1": 732,
+        "y1": 1815
+      }
+    },
+    {
+      "text": "ELECTROSWITCH 74202D-3G 010B-2X9",
+      "confidence": 0.9929522275924683,
+      "bbox": {
+        "x0": 926,
+        "y0": 1802,
+        "x1": 1196,
+        "y1": 1815
+      }
+    },
+    {
+      "text": "DEVELOPMENT",
+      "confidence": 0.9997950196266174,
+      "bbox": {
+        "x0": 1898,
+        "y0": 1803,
+        "x1": 1994,
+        "y1": 1817
+      }
+    },
+    {
+      "text": "01G1 - 01G2",
+      "confidence": 0.9953842759132385,
+      "bbox": {
+        "x0": 173,
+        "y0": 1822,
+        "x1": 260,
+        "y1": 1839
+      }
+    },
+    {
+      "text": "LOCAL CONTROL SWITCH, GROUND SWITCH <OPEN / CLOSE>",
+      "confidence": 0.9696323871612549,
+      "bbox": {
+        "x0": 277,
+        "y0": 1823,
+        "x1": 701,
+        "y1": 1837
+      }
+    },
+    {
+      "text": "ELECTROSWITCH 74202D-3G 010B-2X9",
+      "confidence": 0.9911868572235107,
+      "bbox": {
+        "x0": 926,
+        "y0": 1823,
+        "x1": 1196,
+        "y1": 1837
+      }
+    },
+    {
+      "text": "EC",
+      "confidence": 0.9139384031295776,
+      "bbox": {
+        "x0": 1811,
+        "y0": 1829,
+        "x1": 1826,
+        "y1": 1870
+      }
+    },
+    {
+      "text": "OOPEN",
+      "confidence": 0.9268997311592102,
+      "bbox": {
+        "x0": 2177,
+        "y0": 1821,
+        "x1": 2221,
+        "y1": 1839
+      }
+    },
+    {
+      "text": "CLOSEO",
+      "confidence": 0.9529015421867371,
+      "bbox": {
+        "x0": 2247,
+        "y0": 1820,
+        "x1": 2291,
+        "y1": 1841
+      }
+    },
+    {
+      "text": "OAINE",
+      "confidence": 0.7362418174743652,
+      "bbox": {
+        "x0": 1259,
+        "y0": 1839,
+        "x1": 1276,
+        "y1": 2039
+      }
+    },
+    {
+      "text": "CONTACTS",
+      "confidence": 0.9981762766838074,
+      "bbox": {
+        "x0": 1845,
+        "y0": 1832,
+        "x1": 1917,
+        "y1": 1846
+      }
+    },
+    {
+      "text": "POSITION",
+      "confidence": 0.9998893737792969,
+      "bbox": {
+        "x0": 1963,
+        "y0": 1831,
+        "x1": 2029,
+        "y1": 1848
+      }
+    },
+    {
+      "text": "3XB1 - 3XB2",
+      "confidence": 0.9910404682159424,
+      "bbox": {
+        "x0": 168,
+        "y0": 1843,
+        "x1": 263,
+        "y1": 1860
+      }
+    },
+    {
+      "text": "RELAY, CONTROL FUNCTION BLOCKING, 100-250 VDC 3 N.O - 1 N.C. CONTACTS",
+      "confidence": 0.9724639654159546,
+      "bbox": {
+        "x0": 277,
+        "y0": 1845,
+        "x1": 836,
+        "y1": 1858
+      }
+    },
+    {
+      "text": "ABB NF31E-13",
+      "confidence": 0.998988687992096,
+      "bbox": {
+        "x0": 926,
+        "y0": 1845,
+        "x1": 1026,
+        "y1": 1858
+      }
+    },
+    {
+      "text": "HANDLE END",
+      "confidence": 0.9998769760131836,
+      "bbox": {
+        "x0": 1838,
+        "y0": 1848,
+        "x1": 1923,
+        "y1": 1865
+      }
+    },
+    {
+      "text": "OPENNORMCLOSE",
+      "confidence": 0.9983380436897278,
+      "bbox": {
+        "x0": 1935,
+        "y0": 1854,
+        "x1": 2065,
+        "y1": 1871
+      }
+    },
+    {
+      "text": "3XD1 - 3XD2",
+      "confidence": 0.972476065158844,
+      "bbox": {
+        "x0": 169,
+        "y0": 1866,
+        "x1": 263,
+        "y1": 1880
+      }
+    },
+    {
+      "text": "RELAY, DISCONNECT SWITCH INTERLOCKING, 100-250 VDC 3 N. - 1 N.C. CONTACTS",
+      "confidence": 0.9619159698486328,
+      "bbox": {
+        "x0": 277,
+        "y0": 1866,
+        "x1": 876,
+        "y1": 1880
+      }
+    },
+    {
+      "text": "ABB NF31E-13",
+      "confidence": 0.9991320967674255,
+      "bbox": {
+        "x0": 926,
+        "y0": 1866,
+        "x1": 1026,
+        "y1": 1880
+      }
+    },
+    {
+      "text": "11HT12",
+      "confidence": 0.9259164929389954,
+      "bbox": {
+        "x0": 1831,
+        "y0": 1876,
+        "x1": 1931,
+        "y1": 1890
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8905394077301025,
+      "bbox": {
+        "x0": 1983,
+        "y0": 1873,
+        "x1": 2002,
+        "y1": 1892
+      }
+    },
+    {
+      "text": "3XG1 - 3XG2",
+      "confidence": 0.985304057598114,
+      "bbox": {
+        "x0": 169,
+        "y0": 1886,
+        "x1": 265,
+        "y1": 1903
+      }
+    },
+    {
+      "text": "RELAY, GROUND SWITCH INTERLOCKING, 100-250 VDC 3 N. - 1 N.C. CONTACTS",
+      "confidence": 0.970958411693573,
+      "bbox": {
+        "x0": 277,
+        "y0": 1888,
+        "x1": 845,
+        "y1": 1901
+      }
+    },
+    {
+      "text": "ABB NF31E-13",
+      "confidence": 0.9989957809448242,
+      "bbox": {
+        "x0": 925,
+        "y0": 1886,
+        "x1": 1027,
+        "y1": 1903
+      }
+    },
+    {
+      "text": "12HHT13",
+      "confidence": 0.7892813086509705,
+      "bbox": {
+        "x0": 1831,
+        "y0": 1893,
+        "x1": 1931,
+        "y1": 1907
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8846654295921326,
+      "bbox": {
+        "x0": 2032,
+        "y0": 1891,
+        "x1": 2051,
+        "y1": 1909
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.9062716364860535,
+      "bbox": {
+        "x0": 2178,
+        "y0": 1892,
+        "x1": 2191,
+        "y1": 1906
+      }
+    },
+    {
+      "text": "o",
+      "confidence": 0.9074448347091675,
+      "bbox": {
+        "x0": 2277,
+        "y0": 1892,
+        "x1": 2290,
+        "y1": 1906
+      }
+    },
+    {
+      "text": "MOUNTING PLATE",
+      "confidence": 0.9998058080673218,
+      "bbox": {
+        "x0": 277,
+        "y0": 1909,
+        "x1": 397,
+        "y1": 1923
+      }
+    },
+    {
+      "text": "ABB DB42",
+      "confidence": 0.9998084306716919,
+      "bbox": {
+        "x0": 925,
+        "y0": 1908,
+        "x1": 998,
+        "y1": 1925
+      }
+    },
+    {
+      "text": "1",
+      "confidence": 0.999880313873291,
+      "bbox": {
+        "x0": 1814,
+        "y0": 1911,
+        "x1": 1825,
+        "y1": 1928
+      }
+    },
+    {
+      "text": "14T",
+      "confidence": 0.7514915466308594,
+      "bbox": {
+        "x0": 1830,
+        "y0": 1910,
+        "x1": 1889,
+        "y1": 1924
+      }
+    },
+    {
+      "text": "H15",
+      "confidence": 0.9107185006141663,
+      "bbox": {
+        "x0": 1884,
+        "y0": 1910,
+        "x1": 1932,
+        "y1": 1924
+      }
+    },
+    {
+      "text": "\u00d7",
+      "confidence": 0.5361535549163818,
+      "bbox": {
+        "x0": 1944,
+        "y0": 1908,
+        "x1": 1964,
+        "y1": 1926
+      }
+    },
+    {
+      "text": "49-1 - 49-2",
+      "confidence": 0.9705191254615784,
+      "bbox": {
+        "x0": 171,
+        "y0": 1920,
+        "x1": 266,
+        "y1": 1938
+      }
+    },
+    {
+      "text": "VERLOAD RELAY, TF1.3-1.7A 1 N.D. - 1 N.C. AUXILIARY CONTACTS",
+      "confidence": 0.9743085503578186,
+      "bbox": {
+        "x0": 277,
+        "y0": 1932,
+        "x1": 752,
+        "y1": 1946
+      }
+    },
+    {
+      "text": "ABB TF42-1.7",
+      "confidence": 0.9993438124656677,
+      "bbox": {
+        "x0": 926,
+        "y0": 1932,
+        "x1": 1023,
+        "y1": 1946
+      }
+    },
+    {
+      "text": "15H",
+      "confidence": 0.8803809285163879,
+      "bbox": {
+        "x0": 1830,
+        "y0": 1927,
+        "x1": 1874,
+        "y1": 1943
+      }
+    },
+    {
+      "text": "HT16",
+      "confidence": 0.7924311757087708,
+      "bbox": {
+        "x0": 1884,
+        "y0": 1927,
+        "x1": 1931,
+        "y1": 1943
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.8815797567367554,
+      "bbox": {
+        "x0": 1982,
+        "y0": 1925,
+        "x1": 2002,
+        "y1": 1944
+      }
+    },
+    {
+      "text": "16HTHT17",
+      "confidence": 0.8224757313728333,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1944,
+        "x1": 1932,
+        "y1": 1961
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.877509593963623,
+      "bbox": {
+        "x0": 2026,
+        "y0": 1943,
+        "x1": 2045,
+        "y1": 1962
+      }
+    },
+    {
+      "text": "FU5 - FU6",
+      "confidence": 0.9864609241485596,
+      "bbox": {
+        "x0": 176,
+        "y0": 1957,
+        "x1": 258,
+        "y1": 1974
+      }
+    },
+    {
+      "text": "FUSE BLOCK, 2 POLE, 30A, 250V",
+      "confidence": 0.9863982200622559,
+      "bbox": {
+        "x0": 277,
+        "y0": 1954,
+        "x1": 516,
+        "y1": 1968
+      }
+    },
+    {
+      "text": "MERSEN CUSCC2",
+      "confidence": 0.9995228052139282,
+      "bbox": {
+        "x0": 925,
+        "y0": 1954,
+        "x1": 1040,
+        "y1": 1968
+      }
+    },
+    {
+      "text": "ROELL",
+      "confidence": 0.6626690626144409,
+      "bbox": {
+        "x0": 3636,
+        "y0": 1950,
+        "x1": 3653,
+        "y1": 2324
+      }
+    },
+    {
+      "text": "18TTT11",
+      "confidence": 0.8166508674621582,
+      "bbox": {
+        "x0": 1829,
+        "y0": 1961,
+        "x1": 1933,
+        "y1": 1978
+      }
+    },
+    {
+      "text": "X",
+      "confidence": 0.6466896533966064,
+      "bbox": {
+        "x0": 1945,
+        "y0": 1961,
+        "x1": 1965,
+        "y1": 1978
+      }
+    },
+    {
+      "text": "FUSE 6A",
+      "confidence": 0.9998106360435486,
+      "bbox": {
+        "x0": 275,
+        "y0": 1973,
+        "x1": 341,
+        "y1": 1990
+      }
+    },
+    {
+      "text": "MERSEN ATDR6",
+      "confidence": 0.9998751282691956,
+      "bbox": {
+        "x0": 925,
+        "y0": 1975,
+        "x1": 1031,
+        "y1": 1989
+      }
+    },
+    {
+      "text": "ELECTROSWITCH SERIES 24",
+      "confidence": 0.9993885159492493,
+      "bbox": {
+        "x0": 2152,
+        "y0": 1981,
+        "x1": 2326,
+        "y1": 1995
+      }
+    },
+    {
+      "text": "DWG.",
+      "confidence": 0.9993212819099426,
+      "bbox": {
+        "x0": 3403,
+        "y0": 1983,
+        "x1": 3451,
+        "y1": 2005
+      }
+    },
+    {
+      "text": "BLACK ESCUTCHEON",
+      "confidence": 0.9709497690200806,
+      "bbox": {
+        "x0": 2173,
+        "y0": 1995,
+        "x1": 2306,
+        "y1": 2008
+      }
+    },
+    {
+      "text": "2GHE894029",
+      "confidence": 0.9999944567680359,
+      "bbox": {
+        "x0": 3465,
+        "y0": 1986,
+        "x1": 3599,
+        "y1": 2013
+      }
+    },
+    {
+      "text": "G3 - G6",
+      "confidence": 0.9804972410202026,
+      "bbox": {
+        "x0": 182,
+        "y0": 2004,
+        "x1": 247,
+        "y1": 2022
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9993007779121399,
+      "bbox": {
+        "x0": 276,
+        "y0": 1996,
+        "x1": 435,
+        "y1": 2010
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9999060034751892,
+      "bbox": {
+        "x0": 926,
+        "y0": 1996,
+        "x1": 1018,
+        "y1": 2010
+      }
+    },
+    {
+      "text": "SPRING RETURN TO NEUTRAL",
+      "confidence": 0.9988471865653992,
+      "bbox": {
+        "x0": 2148,
+        "y0": 2007,
+        "x1": 2331,
+        "y1": 2021
+      }
+    },
+    {
+      "text": "NO.",
+      "confidence": 0.8693758845329285,
+      "bbox": {
+        "x0": 3402,
+        "y0": 2001,
+        "x1": 3439,
+        "y1": 2020
+      }
+    },
+    {
+      "text": "PILOT LIGHT:GREEN 240VDC",
+      "confidence": 0.9822604060173035,
+      "bbox": {
+        "x0": 277,
+        "y0": 2017,
+        "x1": 476,
+        "y1": 2031
+      }
+    },
+    {
+      "text": "ABB CL-100G",
+      "confidence": 0.9993683099746704,
+      "bbox": {
+        "x0": 926,
+        "y0": 2017,
+        "x1": 1018,
+        "y1": 2031
+      }
+    },
+    {
+      "text": "90\u00b0 ROTATION PISTOL GRIP HANDLE, REMOVABLE",
+      "confidence": 0.9949367046356201,
+      "bbox": {
+        "x0": 2093,
+        "y0": 2021,
+        "x1": 2398,
+        "y1": 2035
+      }
+    },
+    {
+      "text": "SHT. 1 OF 18",
+      "confidence": 0.9654023051261902,
+      "bbox": {
+        "x0": 3483,
+        "y0": 2017,
+        "x1": 3583,
+        "y1": 2034
+      }
+    },
+    {
+      "text": "R3 - R6",
+      "confidence": 0.9920188188552856,
+      "bbox": {
+        "x0": 182,
+        "y0": 2046,
+        "x1": 246,
+        "y1": 2063
+      }
+    },
+    {
+      "text": "LED:WHITE 130VAC/DC",
+      "confidence": 0.9994904398918152,
+      "bbox": {
+        "x0": 277,
+        "y0": 2039,
+        "x1": 436,
+        "y1": 2053
+      }
+    },
+    {
+      "text": "ABB BA9S130",
+      "confidence": 0.9997896552085876,
+      "bbox": {
+        "x0": 926,
+        "y0": 2038,
+        "x1": 1018,
+        "y1": 2052
+      }
+    },
+    {
+      "text": "G",
+      "confidence": 0.9999935626983643,
+      "bbox": {
+        "x0": 2273,
+        "y0": 2053,
+        "x1": 2294,
+        "y1": 2072
+      }
+    },
+    {
+      "text": "17/07/26",
+      "confidence": 0.9999583959579468,
+      "bbox": {
+        "x0": 2317,
+        "y0": 2052,
+        "x1": 2399,
+        "y1": 2073
+      }
+    },
+    {
+      "text": "AS MANUFACTURED",
+      "confidence": 0.9987596273422241,
+      "bbox": {
+        "x0": 2422,
+        "y0": 2052,
+        "x1": 2626,
+        "y1": 2072
+      }
+    },
+    {
+      "text": "VN",
+      "confidence": 0.9928815364837646,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2050,
+        "x1": 2846,
+        "y1": 2074
+      }
+    },
+    {
+      "text": "VN",
+      "confidence": 0.9927890300750732,
+      "bbox": {
+        "x0": 2853,
+        "y0": 2050,
+        "x1": 2891,
+        "y1": 2074
+      }
+    },
+    {
+      "text": "EF",
+      "confidence": 0.9999467730522156,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2050,
+        "x1": 2930,
+        "y1": 2074
+      }
+    },
+    {
+      "text": "'THIS DRAWING IS THE PROPERTY OF AMERICAN ELECTRIC POWER AND IS LOANED UPON CONDITION THAT IT IS NOT TO BE COPIED",
+      "confidence": 0.9955906867980957,
+      "bbox": {
+        "x0": 2954,
+        "y0": 2045,
+        "x1": 3601,
+        "y1": 2058
+      }
+    },
+    {
+      "text": "PILOT LIGHT:RED 240VDC",
+      "confidence": 0.9980610013008118,
+      "bbox": {
+        "x0": 277,
+        "y0": 2061,
+        "x1": 459,
+        "y1": 2074
+      }
+    },
+    {
+      "text": "ABB CL-100R",
+      "confidence": 0.999502420425415,
+      "bbox": {
+        "x0": 926,
+        "y0": 2060,
+        "x1": 1017,
+        "y1": 2074
+      }
+    },
+    {
+      "text": "OR REPRODUCED, IN WHOLE OR IN PART, OR USED FOR FURNISHING INFORMATION TO ANY PERSON WITHOUT THE WRITTEN CONSENT",
+      "confidence": 0.9906892776489258,
+      "bbox": {
+        "x0": 2945,
+        "y0": 2056,
+        "x1": 3609,
+        "y1": 2069
+      }
+    },
+    {
+      "text": "OF AMERICAN ELECTRIC POWER, OR FOR ANY PURPOSE DETRIMENTAL TO THER INTEREST, AND IS TO BE RETURNED UPON REQUEST",
+      "confidence": 0.9893965125083923,
+      "bbox": {
+        "x0": 2946,
+        "y0": 2066,
+        "x1": 3606,
+        "y1": 2079
+      }
+    },
+    {
+      "text": "89a, 89b",
+      "confidence": 0.971269965171814,
+      "bbox": {
+        "x0": 181,
+        "y0": 2081,
+        "x1": 249,
+        "y1": 2098
+      }
+    },
+    {
+      "text": "DISCONNECT SWITCH AUXILIARY CONTACTS, 125 VDC",
+      "confidence": 0.9931867718696594,
+      "bbox": {
+        "x0": 277,
+        "y0": 2082,
+        "x1": 655,
+        "y1": 2096
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999833703041077,
+      "bbox": {
+        "x0": 925,
+        "y0": 2082,
+        "x1": 983,
+        "y1": 2096
+      }
+    },
+    {
+      "text": "GRTCH",
+      "confidence": 0.7594127058982849,
+      "bbox": {
+        "x0": 1259,
+        "y0": 2084,
+        "x1": 1279,
+        "y1": 2228
+      }
+    },
+    {
+      "text": "DISNENECT/",
+      "confidence": 0.8594582676887512,
+      "bbox": {
+        "x0": 1228,
+        "y0": 2096,
+        "x1": 1245,
+        "y1": 2225
+      }
+    },
+    {
+      "text": "Hitachi Energy HITACHI",
+      "confidence": 0.977329671382904,
+      "bbox": {
+        "x0": 1971,
+        "y0": 2091,
+        "x1": 2254,
+        "y1": 2114
+      }
+    },
+    {
+      "text": "F",
+      "confidence": 0.9998219609260559,
+      "bbox": {
+        "x0": 2272,
+        "y0": 2095,
+        "x1": 2293,
+        "y1": 2116
+      }
+    },
+    {
+      "text": "02/06/26",
+      "confidence": 0.9999837875366211,
+      "bbox": {
+        "x0": 2318,
+        "y0": 2095,
+        "x1": 2399,
+        "y1": 2116
+      }
+    },
+    {
+      "text": "CUSTOMER COMMENTS",
+      "confidence": 0.9996464848518372,
+      "bbox": {
+        "x0": 2421,
+        "y0": 2094,
+        "x1": 2652,
+        "y1": 2114
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999186992645264,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2093,
+        "x1": 2841,
+        "y1": 2118
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999722242355347,
+      "bbox": {
+        "x0": 2852,
+        "y0": 2094,
+        "x1": 2886,
+        "y1": 2118
+      }
+    },
+    {
+      "text": "EF",
+      "confidence": 0.9998908042907715,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2093,
+        "x1": 2930,
+        "y1": 2118
+      }
+    },
+    {
+      "text": "AMERICAN ELECTRIC POWER",
+      "confidence": 0.998257040977478,
+      "bbox": {
+        "x0": 3162,
+        "y0": 2085,
+        "x1": 3392,
+        "y1": 2103
+      }
+    },
+    {
+      "text": "57a, 57b",
+      "confidence": 0.982589840888977,
+      "bbox": {
+        "x0": 181,
+        "y0": 2102,
+        "x1": 249,
+        "y1": 2119
+      }
+    },
+    {
+      "text": "GROUND SWITCH AUXILIARY CONTACTS, 125 VDC",
+      "confidence": 0.9895359873771667,
+      "bbox": {
+        "x0": 278,
+        "y0": 2104,
+        "x1": 624,
+        "y1": 2117
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999876618385315,
+      "bbox": {
+        "x0": 924,
+        "y0": 2102,
+        "x1": 984,
+        "y1": 2119
+      }
+    },
+    {
+      "text": "M",
+      "confidence": 0.9998959302902222,
+      "bbox": {
+        "x0": 199,
+        "y0": 2125,
+        "x1": 214,
+        "y1": 2140
+      }
+    },
+    {
+      "text": "MOTOR, 125 VDC",
+      "confidence": 0.9809477925300598,
+      "bbox": {
+        "x0": 276,
+        "y0": 2124,
+        "x1": 394,
+        "y1": 2138
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999845623970032,
+      "bbox": {
+        "x0": 925,
+        "y0": 2125,
+        "x1": 983,
+        "y1": 2139
+      }
+    },
+    {
+      "text": "POMPANO",
+      "confidence": 0.9669936299324036,
+      "bbox": {
+        "x0": 3190,
+        "y0": 2117,
+        "x1": 3341,
+        "y1": 2144
+      }
+    },
+    {
+      "text": "RIVE",
+      "confidence": 0.8749771118164062,
+      "bbox": {
+        "x0": 1287,
+        "y0": 2133,
+        "x1": 1308,
+        "y1": 2192
+      }
+    },
+    {
+      "text": "H2 THRU H4",
+      "confidence": 0.9996935725212097,
+      "bbox": {
+        "x0": 168,
+        "y0": 2145,
+        "x1": 259,
+        "y1": 2162
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999844431877136,
+      "bbox": {
+        "x0": 924,
+        "y0": 2145,
+        "x1": 984,
+        "y1": 2162
+      }
+    },
+    {
+      "text": "E",
+      "confidence": 0.999438464641571,
+      "bbox": {
+        "x0": 2272,
+        "y0": 2136,
+        "x1": 2295,
+        "y1": 2160
+      }
+    },
+    {
+      "text": "19/11/25",
+      "confidence": 0.9999904632568359,
+      "bbox": {
+        "x0": 2317,
+        "y0": 2138,
+        "x1": 2399,
+        "y1": 2159
+      }
+    },
+    {
+      "text": "CUSTOMER COMMENTS",
+      "confidence": 0.9996219873428345,
+      "bbox": {
+        "x0": 2421,
+        "y0": 2137,
+        "x1": 2652,
+        "y1": 2157
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999438524246216,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2136,
+        "x1": 2841,
+        "y1": 2161
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999615550041199,
+      "bbox": {
+        "x0": 2852,
+        "y0": 2136,
+        "x1": 2886,
+        "y1": 2161
+      }
+    },
+    {
+      "text": "EF",
+      "confidence": 0.9999463558197021,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2136,
+        "x1": 2931,
+        "y1": 2160
+      }
+    },
+    {
+      "text": "DRIVE MECHANISM ANTI-CONDENSATION HEATING, 15 WATT @ 125 VDC",
+      "confidence": 0.9967768788337708,
+      "bbox": {
+        "x0": 277,
+        "y0": 2147,
+        "x1": 781,
+        "y1": 2161
+      }
+    },
+    {
+      "text": "BROWNSVILLE",
+      "confidence": 0.999622106552124,
+      "bbox": {
+        "x0": 2940,
+        "y0": 2139,
+        "x1": 3064,
+        "y1": 2156
+      }
+    },
+    {
+      "text": "TEXAS",
+      "confidence": 0.9999902844429016,
+      "bbox": {
+        "x0": 3552,
+        "y0": 2139,
+        "x1": 3609,
+        "y1": 2157
+      }
+    },
+    {
+      "text": "KF11",
+      "confidence": 0.9999803304672241,
+      "bbox": {
+        "x0": 189,
+        "y0": 2166,
+        "x1": 224,
+        "y1": 2184
+      }
+    },
+    {
+      "text": "RELAY, DISCONNECT SW. \"CLOSE\" CONTROL POWER, 125 VDC",
+      "confidence": 0.9748128056526184,
+      "bbox": {
+        "x0": 277,
+        "y0": 2168,
+        "x1": 711,
+        "y1": 2182
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999889135360718,
+      "bbox": {
+        "x0": 924,
+        "y0": 2167,
+        "x1": 984,
+        "y1": 2184
+      }
+    },
+    {
+      "text": "LCC T018P8",
+      "confidence": 0.9727385640144348,
+      "bbox": {
+        "x0": 3218,
+        "y0": 2163,
+        "x1": 3326,
+        "y1": 2183
+      }
+    },
+    {
+      "text": "\u25a1 CONCEPT",
+      "confidence": 0.9376693367958069,
+      "bbox": {
+        "x0": 2003,
+        "y0": 2177,
+        "x1": 2110,
+        "y1": 2194
+      }
+    },
+    {
+      "text": "KF12",
+      "confidence": 0.9999922513961792,
+      "bbox": {
+        "x0": 189,
+        "y0": 2188,
+        "x1": 227,
+        "y1": 2206
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999787211418152,
+      "bbox": {
+        "x0": 924,
+        "y0": 2188,
+        "x1": 984,
+        "y1": 2205
+      }
+    },
+    {
+      "text": "D",
+      "confidence": 0.9998816251754761,
+      "bbox": {
+        "x0": 2272,
+        "y0": 2179,
+        "x1": 2295,
+        "y1": 2203
+      }
+    },
+    {
+      "text": "24/09/25",
+      "confidence": 0.9999754428863525,
+      "bbox": {
+        "x0": 2317,
+        "y0": 2179,
+        "x1": 2400,
+        "y1": 2203
+      }
+    },
+    {
+      "text": "CUSTOMER COMMENTS",
+      "confidence": 0.9995293617248535,
+      "bbox": {
+        "x0": 2421,
+        "y0": 2180,
+        "x1": 2652,
+        "y1": 2200
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999538660049438,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2179,
+        "x1": 2841,
+        "y1": 2204
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999560117721558,
+      "bbox": {
+        "x0": 2852,
+        "y0": 2179,
+        "x1": 2886,
+        "y1": 2204
+      }
+    },
+    {
+      "text": "EF",
+      "confidence": 0.9998836517333984,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2179,
+        "x1": 2931,
+        "y1": 2204
+      }
+    },
+    {
+      "text": "RELAY, DISCONNECT SW. OPEN' CONTROL POWER, 125 VDC",
+      "confidence": 0.967054009437561,
+      "bbox": {
+        "x0": 276,
+        "y0": 2189,
+        "x1": 701,
+        "y1": 2202
+      }
+    },
+    {
+      "text": "MATERIAL ITEM REFERENCE",
+      "confidence": 0.9951328635215759,
+      "bbox": {
+        "x0": 3082,
+        "y0": 2183,
+        "x1": 3470,
+        "y1": 2210
+      }
+    },
+    {
+      "text": "\u25a1FOR INFORMATION ONLY",
+      "confidence": 0.9830053448677063,
+      "bbox": {
+        "x0": 2003,
+        "y0": 2199,
+        "x1": 2222,
+        "y1": 2216
+      }
+    },
+    {
+      "text": "KF51",
+      "confidence": 0.9999785423278809,
+      "bbox": {
+        "x0": 189,
+        "y0": 2209,
+        "x1": 227,
+        "y1": 2228
+      }
+    },
+    {
+      "text": "RELAY, GROUND SW. \"CLOSE* CONTROL POWER, 125 VDC",
+      "confidence": 0.958187997341156,
+      "bbox": {
+        "x0": 277,
+        "y0": 2211,
+        "x1": 680,
+        "y1": 2225
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.99998939037323,
+      "bbox": {
+        "x0": 924,
+        "y0": 2210,
+        "x1": 984,
+        "y1": 2228
+      }
+    },
+    {
+      "text": "\u25a1FOR APPROVAL",
+      "confidence": 0.9722904562950134,
+      "bbox": {
+        "x0": 2004,
+        "y0": 2221,
+        "x1": 2152,
+        "y1": 2239
+      }
+    },
+    {
+      "text": "C",
+      "confidence": 0.9995984435081482,
+      "bbox": {
+        "x0": 2272,
+        "y0": 2222,
+        "x1": 2295,
+        "y1": 2248
+      }
+    },
+    {
+      "text": "25/08/25",
+      "confidence": 0.9997618794441223,
+      "bbox": {
+        "x0": 2317,
+        "y0": 2222,
+        "x1": 2400,
+        "y1": 2247
+      }
+    },
+    {
+      "text": "CUSTOMER COMMENTS",
+      "confidence": 0.9997690916061401,
+      "bbox": {
+        "x0": 2422,
+        "y0": 2223,
+        "x1": 2652,
+        "y1": 2244
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999351501464844,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2222,
+        "x1": 2841,
+        "y1": 2248
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999319911003113,
+      "bbox": {
+        "x0": 2852,
+        "y0": 2222,
+        "x1": 2886,
+        "y1": 2249
+      }
+    },
+    {
+      "text": "EF",
+      "confidence": 0.9999400973320007,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2222,
+        "x1": 2931,
+        "y1": 2248
+      }
+    },
+    {
+      "text": "KF52",
+      "confidence": 0.9999688863754272,
+      "bbox": {
+        "x0": 189,
+        "y0": 2232,
+        "x1": 230,
+        "y1": 2250
+      }
+    },
+    {
+      "text": "RELAY, GROUND SW. \"OPEN\" CONTROL POWER, 125 VDC",
+      "confidence": 0.9679427742958069,
+      "bbox": {
+        "x0": 277,
+        "y0": 2234,
+        "x1": 671,
+        "y1": 2248
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.9999852776527405,
+      "bbox": {
+        "x0": 924,
+        "y0": 2232,
+        "x1": 984,
+        "y1": 2249
+      }
+    },
+    {
+      "text": "FOR MANUFACTURE",
+      "confidence": 0.9926835298538208,
+      "bbox": {
+        "x0": 2004,
+        "y0": 2243,
+        "x1": 2187,
+        "y1": 2260
+      }
+    },
+    {
+      "text": "W\u25a1#:",
+      "confidence": 0.9342801570892334,
+      "bbox": {
+        "x0": 2939,
+        "y0": 2237,
+        "x1": 2985,
+        "y1": 2256
+      }
+    },
+    {
+      "text": "DR: GNANAVEL S",
+      "confidence": 0.9977231025695801,
+      "bbox": {
+        "x0": 3109,
+        "y0": 2238,
+        "x1": 3259,
+        "y1": 2255
+      }
+    },
+    {
+      "text": "ENG: GNANAVEL S",
+      "confidence": 0.9970188140869141,
+      "bbox": {
+        "x0": 3279,
+        "y0": 2238,
+        "x1": 3441,
+        "y1": 2255
+      }
+    },
+    {
+      "text": "CH:",
+      "confidence": 0.9758960604667664,
+      "bbox": {
+        "x0": 3448,
+        "y0": 2237,
+        "x1": 3485,
+        "y1": 2255
+      }
+    },
+    {
+      "text": "ERIC FROST",
+      "confidence": 0.9976252317428589,
+      "bbox": {
+        "x0": 3490,
+        "y0": 2238,
+        "x1": 3599,
+        "y1": 2255
+      }
+    },
+    {
+      "text": "FOR CONSTRUCTION",
+      "confidence": 0.9964864253997803,
+      "bbox": {
+        "x0": 2004,
+        "y0": 2265,
+        "x1": 2194,
+        "y1": 2282
+      }
+    },
+    {
+      "text": "B",
+      "confidence": 0.999981164932251,
+      "bbox": {
+        "x0": 2272,
+        "y0": 2267,
+        "x1": 2295,
+        "y1": 2290
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.9999063611030579,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2266,
+        "x1": 2841,
+        "y1": 2291
+      }
+    },
+    {
+      "text": "GS",
+      "confidence": 0.999947726726532,
+      "bbox": {
+        "x0": 2852,
+        "y0": 2267,
+        "x1": 2886,
+        "y1": 2292
+      }
+    },
+    {
+      "text": "EF",
+      "confidence": 0.9999009370803833,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2266,
+        "x1": 2931,
+        "y1": 2291
+      }
+    },
+    {
+      "text": "539 N",
+      "confidence": 0.9898089170455933,
+      "bbox": {
+        "x0": 3165,
+        "y0": 2259,
+        "x1": 3219,
+        "y1": 2276
+      }
+    },
+    {
+      "text": "APPD:ERIC FROST",
+      "confidence": 0.9971886873245239,
+      "bbox": {
+        "x0": 3279,
+        "y0": 2259,
+        "x1": 3439,
+        "y1": 2276
+      }
+    },
+    {
+      "text": "DATE:17/06/2025",
+      "confidence": 0.9998603463172913,
+      "bbox": {
+        "x0": 3448,
+        "y0": 2258,
+        "x1": 3582,
+        "y1": 2278
+      }
+    },
+    {
+      "text": "05/08/25",
+      "confidence": 0.999984622001648,
+      "bbox": {
+        "x0": 2318,
+        "y0": 2268,
+        "x1": 2399,
+        "y1": 2289
+      }
+    },
+    {
+      "text": "CUSTOMER COMMENTS",
+      "confidence": 0.999496340751648,
+      "bbox": {
+        "x0": 2423,
+        "y0": 2268,
+        "x1": 2653,
+        "y1": 2289
+      }
+    },
+    {
+      "text": "HITACHI",
+      "confidence": 0.999968409538269,
+      "bbox": {
+        "x0": 2959,
+        "y0": 2276,
+        "x1": 3083,
+        "y1": 2300
+      }
+    },
+    {
+      "text": "CARANCAHUA STREET",
+      "confidence": 0.9975424408912659,
+      "bbox": {
+        "x0": 3107,
+        "y0": 2273,
+        "x1": 3276,
+        "y1": 2291
+      }
+    },
+    {
+      "text": "DWG. SU-MD01-S39",
+      "confidence": 0.9916869401931763,
+      "bbox": {
+        "x0": 3275,
+        "y0": 2279,
+        "x1": 3504,
+        "y1": 2308
+      }
+    },
+    {
+      "text": "RE>",
+      "confidence": 0.9829043745994568,
+      "bbox": {
+        "x0": 3534,
+        "y0": 2276,
+        "x1": 3560,
+        "y1": 2319
+      }
+    },
+    {
+      "text": "FOR RECORD",
+      "confidence": 0.9975932240486145,
+      "bbox": {
+        "x0": 2024,
+        "y0": 2288,
+        "x1": 2137,
+        "y1": 2302
+      }
+    },
+    {
+      "text": "CORPUS CHRISTI,",
+      "confidence": 0.9969384074211121,
+      "bbox": {
+        "x0": 3123,
+        "y0": 2290,
+        "x1": 3259,
+        "y1": 2304
+      }
+    },
+    {
+      "text": "NO.",
+      "confidence": 0.9679839015007019,
+      "bbox": {
+        "x0": 2265,
+        "y0": 2301,
+        "x1": 2302,
+        "y1": 2321
+      }
+    },
+    {
+      "text": "DATE",
+      "confidence": 0.999994695186615,
+      "bbox": {
+        "x0": 2334,
+        "y0": 2302,
+        "x1": 2382,
+        "y1": 2321
+      }
+    },
+    {
+      "text": "REVISION DESCRIPTION",
+      "confidence": 0.9976047277450562,
+      "bbox": {
+        "x0": 2516,
+        "y0": 2304,
+        "x1": 2698,
+        "y1": 2318
+      }
+    },
+    {
+      "text": "DR. ENG.",
+      "confidence": 0.9390726089477539,
+      "bbox": {
+        "x0": 2808,
+        "y0": 2302,
+        "x1": 2892,
+        "y1": 2320
+      }
+    },
+    {
+      "text": "CK.",
+      "confidence": 0.9975859522819519,
+      "bbox": {
+        "x0": 2897,
+        "y0": 2302,
+        "x1": 2931,
+        "y1": 2321
+      }
+    },
+    {
+      "text": "TX 78401",
+      "confidence": 0.9954736232757568,
+      "bbox": {
+        "x0": 3161,
+        "y0": 2301,
+        "x1": 3239,
+        "y1": 2321
+      }
+    },
+    {
+      "text": "NO.",
+      "confidence": 0.8982723355293274,
+      "bbox": {
+        "x0": 3278,
+        "y0": 2299,
+        "x1": 3314,
+        "y1": 2318
+      }
+    },
+    {
+      "text": "SHT. 1 OF 18",
+      "confidence": 0.9851506352424622,
+      "bbox": {
+        "x0": 3390,
+        "y0": 2303,
+        "x1": 3471,
+        "y1": 2320
+      }
+    },
+    {
+      "text": "1",
+      "confidence": 0.9998620748519897,
+      "bbox": {
+        "x0": 514,
+        "y0": 2340,
+        "x1": 531,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "2",
+      "confidence": 0.9999663829803467,
+      "bbox": {
+        "x0": 556,
+        "y0": 2339,
+        "x1": 574,
+        "y1": 2358
+      }
+    },
+    {
+      "text": "3",
+      "confidence": 0.9999563694000244,
+      "bbox": {
+        "x0": 599,
+        "y0": 2339,
+        "x1": 617,
+        "y1": 2358
+      }
+    },
+    {
+      "text": "4",
+      "confidence": 0.9999802112579346,
+      "bbox": {
+        "x0": 642,
+        "y0": 2340,
+        "x1": 660,
+        "y1": 2358
+      }
+    },
+    {
+      "text": "5",
+      "confidence": 0.9999744892120361,
+      "bbox": {
+        "x0": 684,
+        "y0": 2338,
+        "x1": 701,
+        "y1": 2358
+      }
+    },
+    {
+      "text": "6",
+      "confidence": 0.9994633793830872,
+      "bbox": {
+        "x0": 725,
+        "y0": 2339,
+        "x1": 743,
+        "y1": 2358
+      }
+    },
+    {
+      "text": "7",
+      "confidence": 0.9998701810836792,
+      "bbox": {
+        "x0": 770,
+        "y0": 2341,
+        "x1": 785,
+        "y1": 2355
+      }
+    },
+    {
+      "text": "4",
+      "confidence": 0.9971010088920593,
+      "bbox": {
+        "x0": 1020,
+        "y0": 2336,
+        "x1": 1045,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "8",
+      "confidence": 0.9943880438804626,
+      "bbox": {
+        "x0": 1105,
+        "y0": 2338,
+        "x1": 1124,
+        "y1": 2358
+      }
+    },
+    {
+      "text": "12",
+      "confidence": 0.9979769587516785,
+      "bbox": {
+        "x0": 1183,
+        "y0": 2338,
+        "x1": 1212,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "16",
+      "confidence": 0.9998654127120972,
+      "bbox": {
+        "x0": 1264,
+        "y0": 2338,
+        "x1": 1293,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "10",
+      "confidence": 0.9987584948539734,
+      "bbox": {
+        "x0": 1521,
+        "y0": 2338,
+        "x1": 1551,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "|20",
+      "confidence": 0.8012571930885315,
+      "bbox": {
+        "x0": 1629,
+        "y0": 2338,
+        "x1": 1658,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "30",
+      "confidence": 0.9999497532844543,
+      "bbox": {
+        "x0": 1738,
+        "y0": 2338,
+        "x1": 1766,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "1",
+      "confidence": 0.9993785619735718,
+      "bbox": {
+        "x0": 1994,
+        "y0": 2339,
+        "x1": 2015,
+        "y1": 2360
+      }
+    },
+    {
+      "text": "T2",
+      "confidence": 0.7092657089233398,
+      "bbox": {
+        "x0": 2099,
+        "y0": 2334,
+        "x1": 2125,
+        "y1": 2361
+      }
+    },
+    {
+      "text": "3",
+      "confidence": 0.999833345413208,
+      "bbox": {
+        "x0": 2210,
+        "y0": 2338,
+        "x1": 2231,
+        "y1": 2359
+      }
+    },
+    {
+      "text": "CADFILEPATH",
+      "confidence": 0.9999874234199524,
+      "bbox": {
+        "x0": 3517,
+        "y0": 2333,
+        "x1": 3621,
+        "y1": 2350
+      }
+    },
+    {
+      "text": "CM",
+      "confidence": 0.997715950012207,
+      "bbox": {
+        "x0": 470,
+        "y0": 2343,
+        "x1": 505,
+        "y1": 2365
+      }
+    },
+    {
+      "text": "16 NC NCH",
+      "confidence": 0.6864644289016724,
+      "bbox": {
+        "x0": 942,
+        "y0": 2345,
+        "x1": 996,
+        "y1": 2375
+      }
+    },
+    {
+      "text": "TENTHS",
+      "confidence": 0.9999896883964539,
+      "bbox": {
+        "x0": 1417,
+        "y0": 2346,
+        "x1": 1482,
+        "y1": 2364
+      }
+    },
+    {
+      "text": "INCHES",
+      "confidence": 0.9999527335166931,
+      "bbox": {
+        "x0": 1890,
+        "y0": 2346,
+        "x1": 1952,
+        "y1": 2364
+      }
+    }
+  ],
+  "bom_rows": [
+    {
+      "item": "67",
+      "quantity": "2",
+      "description": "COUNTER, 6 FIGURE, NON-RESETTABLE, 125VDC, COUNTER SET AT 999800, 11.00\" LEAD WIRES",
+      "part_number": "W-626-128",
+      "location": "77, 77M",
+      "manufacturer_info": "TRUMETER - P12-4916",
+      "page": 1
+    },
+    {
+      "item": "77",
+      "quantity": "1",
+      "description": "SEL 2411, PROGRAMMABLE AUTOMATION CONTROLLER, 125VDC",
+      "part_number": "X-001-070",
+      "location": "30 (PROVIDED BY HITACHI)",
+      "manufacturer_info": "SEL - 2411A1A3A3A3A3A0440",
+      "page": 1
+    },
+    {
+      "item": "93",
+      "quantity": "1",
+      "description": "MULTI FUNCTION DISPLAY UNIT",
+      "part_number": "HMI",
+      "location": "HMI",
+      "manufacturer_info": "",
+      "page": 1
+    },
+    {
+      "item": "97",
+      "quantity": "1",
+      "description": "CONTROL SWITCH, TRIP -CLOSE, 2 DECKS, PISTOL GRIP",
+      "part_number": "73-253-913-001",
+      "location": "01",
+      "manufacturer_info": "ELECTROSWITCH - 74202D W/010B-2X9P",
+      "page": 1
+    },
+    {
+      "item": "99",
+      "quantity": "4",
+      "description": "CONTROL SWITCH, OPEN-CLOSE, 2 DECK (GREY ESCUTCHEON)",
+      "part_number": "73-151-146-001",
+      "location": "01D1, 01D2, 01G1, 01G2",
+      "manufacturer_info": "ELECTRO SWITCH - 74202AGP/W 015B-2X9",
+      "page": 1
+    },
+    {
+      "item": "144",
+      "quantity": "2 Enclosure",
+      "description": "CONTROL SWITCH, OPEN / CLOSE, 1 DECK (BLACK ESCUTCHEON)",
+      "part_number": "73-254-099-001",
+      "location": "01G3, 01G4",
+      "manufacturer_info": "ELECTROSWITCH - 74201E ENGRAVING CODE: 011B-2X9",
+      "page": 1
+    },
+    {
+      "item": "36",
+      "quantity": "1",
+      "description": "LED LIGHT KIT, 21\" LONG, 9W, UP TO 5000K CCT, WHITE",
+      "part_number": "W-654-930",
+      "location": "L1",
+      "manufacturer_info": "PLT - PLTS-40084",
+      "page": 1
+    },
+    {
+      "item": "40",
+      "quantity": "2",
+      "description": "HEATER ASSEMBLY 400/400W (VULCAN)",
+      "part_number": "73-350-074-856",
+      "location": "HC1-HC4",
+      "manufacturer_info": "",
+      "page": 1
+    },
+    {
+      "item": "41",
+      "quantity": "1",
+      "description": "PUSHBUTTON SWITCH, 1 PST, N.C.",
+      "part_number": "W-666-841",
+      "location": "DSW",
+      "manufacturer_info": "CUTLER HAMMER - 8411K7",
+      "page": 1
+    },
+    {
+      "item": "101",
+      "quantity": "72",
+      "description": "TERMINAL BLOCK, TEST, 600V, 50A, RBO 5-T-B-HEX",
+      "part_number": "W-651-665",
+      "location": "CT's",
+      "manufacturer_info": "PHOENIX CONTACT - 3076714",
+      "page": 2
+    },
+    {
+      "item": "102",
+      "quantity": "620",
+      "description": "TERMINAL, OTTA 6, BOLT CONNECTION TYPE",
+      "part_number": "W-651-684",
+      "location": "",
+      "manufacturer_info": "PHOENIX CONTACT - 0790433",
+      "page": 2
+    },
+    {
+      "item": "103",
+      "quantity": "35",
+      "description": "END CLAMP, E/UK, PHOENIX",
+      "part_number": "W-651-200-00-016",
+      "location": "",
+      "manufacturer_info": "PHOENIX CONTACT - 1201442",
+      "page": 2
+    },
+    {
+      "item": "104",
+      "quantity": "9",
+      "description": "END, COVER, D-OTTA 6",
+      "part_number": "W-651-691",
+      "location": "",
+      "manufacturer_info": "PHOENIX CONTACT - 0790417",
+      "page": 2
+    },
+    {
+      "item": "105",
+      "quantity": "12",
+      "description": "TERMINAL, RT 8, BOLT CONNECTION TYPE",
+      "part_number": "W-651-689",
+      "location": "AC, DC",
+      "manufacturer_info": "PHOENIX CONTACT - 3049042",
+      "page": 2
+    },
+    {
+      "item": "106",
+      "quantity": "6",
+      "description": "END, COVER, D-RT 8",
+      "part_number": "W-651-690",
+      "location": "AC, DC",
+      "manufacturer_info": "PHOENIX CONTACT - 3049194",
+      "page": 2
+    },
+    {
+      "item": "107",
+      "quantity": "40",
+      "description": "MARKER, UNLABELED UCT-TM10, THERMOMARK CARD, WHITE, ONE CARD = 36 LABELS",
+      "part_number": "W-651-200-00-058",
+      "location": "",
+      "manufacturer_info": "PHOENIX CONTACT - 0829142",
+      "page": 2
+    },
+    {
+      "item": "108",
+      "quantity": "2",
+      "description": "MARKER, UNLABELED UCT-TM 16, ONE CARD = 18 LABELS, WORKES ON RT 8",
+      "part_number": "W-651-701",
+      "location": "AC, DC",
+      "manufacturer_info": "PHOENIX CONTACT - 0829146",
+      "page": 2
+    },
+    {
+      "item": "138",
+      "quantity": "12",
+      "description": "SHORT CIRCUIT KIT FOR CT, CARRIER 35- 13, FOR TERMINAL BLOCK TYPE RBO/RSC 5",
+      "part_number": "W-651-665-04",
+      "location": "CT",
+      "manufacturer_info": "PHOENIX CONTACT - 3215067",
+      "page": 2
+    },
+    {
+      "item": "139",
+      "quantity": "12",
+      "description": "END COVER, D-RSC 5-T",
+      "part_number": "W-651-665-01",
+      "location": "CT",
+      "manufacturer_info": "PHOENIX CONTACT - 3058046",
+      "page": 3
+    },
+    {
+      "item": "141",
+      "quantity": "10",
+      "description": "SEPARATION PLATE, TS-UT 6-T/SP",
+      "part_number": "W-651-665-02",
+      "location": "CT",
+      "manufacturer_info": "PHOENIX CONTACT - 3072821",
+      "page": 3
+    },
+    {
+      "item": "142",
+      "quantity": "5",
+      "description": "MARKING STRIP, UNLABELED, WHITE, 12MM, 30 PER CARD, UCT-TM 12, 30 PER CARD",
+      "part_number": "W-651-200-00-062",
+      "location": "CT",
+      "manufacturer_info": "PHOENIX CONTACT - 0829144",
+      "page": 3
+    },
+    {
+      "item": "145",
+      "quantity": "1 Main Panel",
+      "description": "ETHERNET CABLE, CAT7, RJ45, 20' LG., BLACK",
+      "part_number": "W-672-838",
+      "location": "",
+      "manufacturer_info": "AMAZON BASIC - CAT 7 RJ45 20- FOOT",
+      "page": 3
+    },
+    {
+      "item": "37",
+      "quantity": "1",
+      "description": "THERMOSTAT, ADJUSTABLE, 120 VAC, +40F to +140F",
+      "part_number": "W-667-519",
+      "location": "23",
+      "manufacturer_info": "STEGO - 01170.9-00",
+      "page": 3
+    },
+    {
+      "item": "38",
+      "quantity": "1",
+      "description": "MINI-CIRCUIT BREAKER, 2 POLE, 3 AMP, 125 VDC / 277 VAC, FASTEST TRIPPING TIME CURVE",
+      "part_number": "W-662-892",
+      "location": "8-MSM",
+      "manufacturer_info": "ABB - ST202M-B3",
+      "page": 3
+    },
+    {
+      "item": "43",
+      "quantity": "11",
+      "description": "FUSE BLOCK, DEAD FRONT, 600V AC/DC, 30A, 2-POLE",
+      "part_number": "W-652-649",
+      "location": "FU1 THRU FU11",
+      "manufacturer_info": "MERSEN - USCC2",
+      "page": 3
+    },
+    {
+      "item": "47",
+      "quantity": "3",
+      "description": "FUSE, TIME DELAY, CLASS CC, 600VAC, 300VDC, 15A",
+      "part_number": "W-652-676",
+      "location": "FU4, FU11",
+      "manufacturer_info": "MERSEN - ATDR15",
+      "page": 3
+    },
+    {
+      "item": "48",
+      "quantity": "2",
+      "description": "RELAY, 48-130VDC, 6 NO / 2 NC",
+      "part_number": "W-521-852",
+      "location": "61GX1, 61GX2",
+      "manufacturer_info": "ABB - NF62E-12",
+      "page": 4
+    },
+    {
+      "item": "49",
+      "quantity": "3",
+      "description": "RELAY, 100-250VAC/VDC (-85% / +110%), 2 NO - 2 NC",
+      "part_number": "W-521-820",
+      "location": "33CX, 62M, 61GX",
+      "manufacturer_info": "ABB - NF22E-13",
+      "page": 4
+    },
+    {
+      "item": "52",
+      "quantity": "4",
+      "description": "RELAY, 48-130 VDC, 2 NO / 2 NC",
+      "part_number": "W-521-818",
+      "location": "27T1, 27T2, 27D1, 27D2",
+      "manufacturer_info": "ABB - NF22E-12",
+      "page": 4
+    },
+    {
+      "item": "53",
+      "quantity": "11",
+      "description": "RELAY, 100-250VAC/VDC (-85% / +110%), 3 NO - 1 NC",
+      "part_number": "W-521-821",
+      "location": "3XD1, 3XD2, 3XG1 THRU 3XG4, 77X, 3XB1 THRU 3XB4",
+      "manufacturer_info": "ABB - NF31E-13",
+      "page": 4
+    },
+    {
+      "item": "55",
+      "quantity": "1",
+      "description": "FRONT MOUNTED TIMER MODULE, TDPU, 1 N.C. / 1 N.O., CONTACT 1A @ 24VDC, FOR Nf_AF RELAYS",
+      "part_number": "W-521-839",
+      "location": "62M",
+      "manufacturer_info": "ABB - TEF4-ON",
+      "page": 4
+    },
+    {
+      "item": "56",
+      "quantity": "1",
+      "description": "CONTACTOR, RELAY, 3-POLE, 45A @ 600VAC, COIL 100-250VAC/VDC, 4 AUX. CONTACTS",
+      "part_number": "W-642-664",
+      "location": "42",
+      "manufacturer_info": "ABB - AF26-30-22-13",
+      "page": 4
+    },
+    {
+      "item": "57",
+      "quantity": "2",
+      "description": "OVERLOAD RELAY, 1.30 - 1.70A, 600 VAC / VDC, 1 NO / 1 NC",
+      "part_number": "W-643-263",
+      "location": "49-1, 49-2",
+      "manufacturer_info": "ABB - TF42-1.7",
+      "page": 4
+    },
+    {
+      "item": "58",
+      "quantity": "2",
+      "description": "OVERLOAD RELAY, 1.70 - 2.30A, 600 VAC / VDC, 1 NO / 1 NC",
+      "part_number": "W-643-259",
+      "location": "49-3, 49-4",
+      "manufacturer_info": "ABB - TF42-2.3",
+      "page": 4
+    },
+    {
+      "item": "59",
+      "quantity": "2",
+      "description": "AUXILIARY RELAY, TYPE RXMB1, VAR C, 125VDC, 2 N.C. & 5 N.O. CONTACTS",
+      "part_number": "W-642-684",
+      "location": "52X, 52Y",
+      "manufacturer_info": "HITACHI ENERGY - 1MRK000874-AN",
+      "page": 5
+    },
+    {
+      "item": "60",
+      "quantity": "1",
+      "description": "TERMINAL BASE TYPE RX2, 2 MODULE",
+      "part_number": "73-153-002-006",
+      "location": "52X, 52Y",
+      "manufacturer_info": "ABB - 5619 483-A",
+      "page": 5
+    },
+    {
+      "item": "61",
+      "quantity": "0.5",
+      "description": "CONTACT SOCKETS, 10A, 0.25-1.25mm2, PACKAGE QTY. (100)",
+      "part_number": "73-153-002-007",
+      "location": "52X, 52Y",
+      "manufacturer_info": "ABB - 1MRK 002 136-A",
+      "page": 5
+    },
+    {
+      "item": "62",
+      "quantity": "5",
+      "description": "DIN RAIL MOUNT ADAPTER, FOR OVERLOAD RELAY TYPE TF42",
+      "part_number": "W-643-256",
+      "location": "49-1 THRU 49-4, 49",
+      "manufacturer_info": "ABB - DB42",
+      "page": 5
+    },
+    {
+      "item": "64",
+      "quantity": "1",
+      "description": "LATCHING UNIT FOR NF RELAY, 100-250 VAC/VDC",
+      "part_number": "W-521-838",
+      "location": "77X",
+      "manufacturer_info": "ABB - WA4-13",
+      "page": 5
+    },
+    {
+      "item": "83",
+      "quantity": "1",
+      "description": "GFR, 15AMP, 120VAC, WHITE",
+      "part_number": "W-470-421",
+      "location": "GFR",
+      "manufacturer_info": "LEVITON - GFNT1-W",
+      "page": 5
+    },
+    {
+      "item": "85",
+      "quantity": "6",
+      "description": "FUSE, TIME DELAY, CLASS CC, 600VAC, 300VDC, 6A",
+      "part_number": "W-652-674",
+      "location": "FU5, FU6, FU8",
+      "manufacturer_info": "MERSEN - ATDR6",
+      "page": 5
+    },
+    {
+      "item": "86",
+      "quantity": "10",
+      "description": "FUSE, TIME DELAY, CLASS CC, 600VAC, 300VDC, 10A",
+      "part_number": "W-652-675",
+      "location": "FU9, FU10, FUPT1, FUPT2",
+      "manufacturer_info": "MERSEN - ATDR10",
+      "page": 5
+    },
+    {
+      "item": "87",
+      "quantity": "7",
+      "description": "DUMMY FUSE FOR CLASS CC,",
+      "part_number": "W-652-526",
+      "location": "FU1-FU3, FU11",
+      "manufacturer_info": "BUSSMANN - NNB-R",
+      "page": 5
+    },
+    {
+      "item": "88",
+      "quantity": "1",
+      "description": "4.7 uF 450V ALUMINUM ELECTROLYTIC CAPACITORS RADIAL",
+      "part_number": "W-663-161",
+      "location": "CAP",
+      "manufacturer_info": "TDK - B43890A5475M000",
+      "page": 5
+    },
+    {
+      "item": "90",
+      "quantity": "2",
+      "description": "ANALOG INPUT MODULE, 8 (4-20mA) INPUTS, 3W",
+      "part_number": "AIM",
+      "location": "AIM-1, AIM-2",
+      "manufacturer_info": "ABB - 1HDZ290005P0002",
+      "page": 6
+    },
+    {
+      "item": "91",
+      "quantity": "1",
+      "description": "CONTROL AND COMMUNICATION MODULE, 6W, 24VDC",
+      "part_number": "CCM",
+      "location": "CCM",
+      "manufacturer_info": "ABB - 1HDZ290005P0001",
+      "page": 6
+    },
+    {
+      "item": "100",
+      "quantity": "8",
+      "description": "GERMAN GIS PLUG SOCKET ASSEMBLY",
+      "part_number": "73-153-456-801",
+      "location": "PROVIDED BY HITACHI",
+      "manufacturer_info": "",
+      "page": 6
+    },
+    {
+      "item": "123",
+      "quantity": "1",
+      "description": "OVERLOAD RELAY, 4.20 - 5.70A, 600 VAC / VDC, 1 NO / 1 NC",
+      "part_number": "W-643-262",
+      "location": "49",
+      "manufacturer_info": "ABB - TF42-5.7",
+      "page": 6
+    },
+    {
+      "item": "124",
+      "quantity": "2",
+      "description": "FUSE, TIME DELAY, CLASS CC, 600VAC, 300VDC, 3A",
+      "part_number": "W-652-678",
+      "location": "FU7",
+      "manufacturer_info": "MERSEN - ATDR3",
+      "page": 6
+    },
+    {
+      "item": "126",
+      "quantity": "3",
+      "description": "RELAY, 80-160VAC/45-155VDC TIME DELAY, .5-60SEC, TDDO, 6PDT (6 FORM-C)",
+      "part_number": "W-518-326",
+      "location": "27AC, 27C, 27M",
+      "manufacturer_info": "KANSON - 1510-C-3-B",
+      "page": 6
+    },
+    {
+      "item": "127",
+      "quantity": "1",
+      "description": "RELAY, 48-130 VDC, 3 NO / 1 NC",
+      "part_number": "W-521-817",
+      "location": "33TX",
+      "manufacturer_info": "ABB - NF31E-12",
+      "page": 6
+    },
+    {
+      "item": "128",
+      "quantity": "2",
+      "description": "CONTACTOR, 3 POLE, 48-130 VDC, 25 A, 1AUX. N.C.",
+      "part_number": "W-642-698",
+      "location": "3T1, 3T2",
+      "manufacturer_info": "ABB - AF09-30-01-12",
+      "page": 6
+    },
+    {
+      "item": "129",
+      "quantity": "1",
+      "description": "MUSHROOM HEAD BUTTON, EMERGENCY STOP",
+      "part_number": "W-666-999-119",
+      "location": "69",
+      "manufacturer_info": "ABB - MPMP4-10R",
+      "page": 6
+    },
+    {
+      "item": "130",
+      "quantity": "1",
+      "description": "LEGEND PLATE \"EMERGENCY STOP\"",
+      "part_number": "W-666-999-120",
+      "location": "69",
+      "manufacturer_info": "ABB - KTC15-1005",
+      "page": 7
+    },
+    {
+      "item": "131",
+      "quantity": "0.1",
+      "description": "PUSHBUTTON, 3 CONTACT POSITION HOLDER, TYPE MCBH-00, 10 PER PACKAGE",
+      "part_number": "W-666-999-011",
+      "location": "69",
+      "manufacturer_info": "ABB - 1SFA611605R1100",
+      "page": 7
+    },
+    {
+      "item": "132",
+      "quantity": "0.1",
+      "description": "PUSHBUTTON, 1 NO CONTACT, TYPE MCB-10, 10 PER PACKAGE",
+      "part_number": "W-666-999-012",
+      "location": "69",
+      "manufacturer_info": "ABB - 1SFA611610R1001",
+      "page": 7
+    },
+    {
+      "item": "133",
+      "quantity": "0.2",
+      "description": "PUSHBUTTON, 1 NC CONTACT, TYPE MCB-01, 10 PER PACKAGE",
+      "part_number": "W-666-999-013",
+      "location": "69",
+      "manufacturer_info": "ABB - 1SFA611610R1010",
+      "page": 7
+    },
+    {
+      "item": "137",
+      "quantity": "1",
+      "description": "POWER SUPPLY UNIT, 72W, INPUT: 80- 370VDC, OUTPUT: 24VDC, 3A",
+      "part_number": "X-001-078",
+      "location": "PS",
+      "manufacturer_info": "WEIDMULLER - 1478100000",
+      "page": 7
+    },
+    {
+      "item": "143",
+      "quantity": "2 Swing Panel",
+      "description": "FUSE HOLDER, 3P, 600V AC/DC, 30A",
+      "part_number": "W-652-677",
+      "location": "FUPT1, FUPT2",
+      "manufacturer_info": "MERSEN - CUSCC3",
+      "page": 7
+    },
+    {
+      "item": "125",
+      "quantity": "1",
+      "description": "PILOT LIGHT, 240V, BLUE",
+      "part_number": "W-654-947",
+      "location": "B1",
+      "manufacturer_info": "ABB - CL-100L",
+      "page": 7
+    },
+    {
+      "item": "134",
+      "quantity": "19",
+      "description": "LED BULB, 130V, FOR CL-100 PILOT LIGHTS",
+      "part_number": "W-654-944",
+      "location": "B1, G1-1, G1-2, R1- 1, R1-2, R2-1, R2-2, G3-G8, R3-R8",
+      "manufacturer_info": "ABB - BA9S130",
+      "page": 7
+    },
+    {
+      "item": "135",
+      "quantity": "8",
+      "description": "PILOT LIGHT, 240V, GREEN",
+      "part_number": "W-654-942",
+      "location": "G1-1, G1-2, G3-G8",
+      "manufacturer_info": "ABB - CL-100G",
+      "page": 7
+    },
+    {
+      "item": "136",
+      "quantity": "10",
+      "description": "PILOT LIGHT, 240V, RED",
+      "part_number": "W-654-943",
+      "location": "R1-1, R1-2, R2-1, R2- 2, R3-R8",
+      "manufacturer_info": "ABB - CL-100R",
+      "page": 8
+    }
+  ],
+  "outline": {
+    "path": "pompano-outline.pdf",
+    "sha256": "99ff31de617fa52268ca52e4556f236d642bc8b823907ff4643a4266b108c3e1",
+    "page": 12,
+    "callouts": [
+      {
+        "tag": "GHE894029",
+        "text": "GHE894029",
+        "confidence": 0.9044528603553772,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 47.333333333333336,
+            "y0": 52.666666666666664,
+            "x1": 135.33333333333334,
+            "y1": 70.66666666666667
+          }
+        }
+      },
+      {
+        "tag": "L1",
+        "text": "L1",
+        "confidence": 0.81569504737854,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 1149.3333333333333,
+            "y0": 615.3333333333334,
+            "x1": 1165.3333333333333,
+            "y1": 626.0
+          }
+        }
+      },
+      {
+        "tag": "G1-2",
+        "text": "G1-2 R1-2 R2-2",
+        "confidence": 0.9977830648422241,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 468.0,
+            "y0": 630.6666666666666,
+            "x1": 520.6666666666666,
+            "y1": 639.3333333333334
+          }
+        }
+      },
+      {
+        "tag": "R1-2",
+        "text": "G1-2 R1-2 R2-2",
+        "confidence": 0.9977830648422241,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 468.0,
+            "y0": 630.6666666666666,
+            "x1": 520.6666666666666,
+            "y1": 639.3333333333334
+          }
+        }
+      },
+      {
+        "tag": "R2-2",
+        "text": "G1-2 R1-2 R2-2",
+        "confidence": 0.9977830648422241,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 468.0,
+            "y0": 630.6666666666666,
+            "x1": 520.6666666666666,
+            "y1": 639.3333333333334
+          }
+        }
+      },
+      {
+        "tag": "R4",
+        "text": "R4",
+        "confidence": 0.9997765421867371,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 364.6666666666667,
+            "y0": 748.0,
+            "x1": 378.0,
+            "y1": 758.0
+          }
+        }
+      },
+      {
+        "tag": "R1-1",
+        "text": "R1-1",
+        "confidence": 0.9996017813682556,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 330.6666666666667,
+            "y0": 812.6666666666666,
+            "x1": 350.6666666666667,
+            "y1": 822.0
+          }
+        }
+      },
+      {
+        "tag": "G1-1",
+        "text": "G1-1",
+        "confidence": 0.9982647895812988,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 302.0,
+            "y0": 819.3333333333334,
+            "x1": 322.0,
+            "y1": 829.3333333333334
+          }
+        }
+      },
+      {
+        "tag": "FU3",
+        "text": "FU3",
+        "confidence": 0.740227997303009,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 974.6666666666666,
+            "y0": 832.0,
+            "x1": 984.6666666666666,
+            "y1": 848.6666666666666
+          }
+        }
+      },
+      {
+        "tag": "FU9",
+        "text": "FU9",
+        "confidence": 0.7237866520881653,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 987.3333333333334,
+            "y0": 833.3333333333334,
+            "x1": 997.3333333333334,
+            "y1": 848.6666666666666
+          }
+        }
+      },
+      {
+        "tag": "FU2",
+        "text": "FU2",
+        "confidence": 0.8356170654296875,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 851.3333333333334,
+            "y0": 888.6666666666666,
+            "x1": 862.0,
+            "y1": 906.0
+          }
+        }
+      },
+      {
+        "tag": "FU5",
+        "text": "FU5",
+        "confidence": 0.8820698857307434,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 878.6666666666666,
+            "y0": 888.6666666666666,
+            "x1": 888.6666666666666,
+            "y1": 906.0
+          }
+        }
+      },
+      {
+        "tag": "FU6",
+        "text": "FU6",
+        "confidence": 0.6988807320594788,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 892.0,
+            "y0": 889.3333333333334,
+            "x1": 902.6666666666666,
+            "y1": 906.0
+          }
+        }
+      },
+      {
+        "tag": "FU7",
+        "text": "FU7",
+        "confidence": 0.7466302514076233,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 905.3333333333334,
+            "y0": 889.3333333333334,
+            "x1": 916.0,
+            "y1": 906.0
+          }
+        }
+      },
+      {
+        "tag": "FU8",
+        "text": "FU8",
+        "confidence": 0.678358256816864,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 919.3333333333334,
+            "y0": 888.6666666666666,
+            "x1": 929.3333333333334,
+            "y1": 906.0
+          }
+        }
+      },
+      {
+        "tag": "XD19",
+        "text": "XD19",
+        "confidence": 0.7325328588485718,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 872.6666666666666,
+            "y0": 950.0,
+            "x1": 882.6666666666666,
+            "y1": 970.6666666666666
+          }
+        }
+      },
+      {
+        "tag": "XDC8",
+        "text": "XDC8",
+        "confidence": 0.7141274213790894,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 458.6666666666667,
+            "y0": 1057.3333333333333,
+            "x1": 470.0,
+            "y1": 1084.0
+          }
+        }
+      },
+      {
+        "tag": "XDB2",
+        "text": "XDB2",
+        "confidence": 0.766747236251831,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 982.0,
+            "y0": 1120.6666666666667,
+            "x1": 992.0,
+            "y1": 1141.3333333333333
+          }
+        }
+      },
+      {
+        "tag": "XDC2",
+        "text": "XDC2",
+        "confidence": 0.7265996932983398,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 1008.6666666666666,
+            "y0": 1120.0,
+            "x1": 1018.6666666666666,
+            "y1": 1141.3333333333333
+          }
+        }
+      },
+      {
+        "tag": "XC1",
+        "text": "XC1",
+        "confidence": 0.6968364119529724,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 1035.3333333333333,
+            "y0": 1120.6666666666667,
+            "x1": 1045.3333333333333,
+            "y1": 1141.3333333333333
+          }
+        }
+      },
+      {
+        "tag": "HC4",
+        "text": "HC4",
+        "confidence": 0.9999325275421143,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 884.6666666666666,
+            "y0": 1204.6666666666667,
+            "x1": 904.0,
+            "y1": 1214.6666666666667
+          }
+        }
+      },
+      {
+        "tag": "HC2",
+        "text": "HC2",
+        "confidence": 0.9961929321289062,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 1082.0,
+            "y0": 1204.6666666666667,
+            "x1": 1102.0,
+            "y1": 1214.6666666666667
+          }
+        }
+      },
+      {
+        "tag": "HC3",
+        "text": "HC3",
+        "confidence": 0.9998514652252197,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 884.6666666666666,
+            "y0": 1224.0,
+            "x1": 904.6666666666666,
+            "y1": 1234.6666666666667
+          }
+        }
+      },
+      {
+        "tag": "HC1",
+        "text": "HC1",
+        "confidence": 0.9996819496154785,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 1082.0,
+            "y0": 1223.3333333333333,
+            "x1": 1102.0,
+            "y1": 1234.0
+          }
+        }
+      },
+      {
+        "tag": "FU1",
+        "text": "FU1",
+        "confidence": 0.9557450413703918,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 937.25,
+            "y0": 951.75,
+            "x1": 946.5,
+            "y1": 967.75
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "G7",
+        "text": "G7",
+        "confidence": 0.999897837638855,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 248.0,
+            "y0": 748.75,
+            "x1": 259.5,
+            "y1": 756.75
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "R7",
+        "text": "R7",
+        "confidence": 0.9996837973594666,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 267.75,
+            "y0": 749.25,
+            "x1": 279.5,
+            "y1": 757.25
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "G3",
+        "text": "G3",
+        "confidence": 0.9994350075721741,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 286.25,
+            "y0": 749.75,
+            "x1": 299.25,
+            "y1": 757.5
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "R3",
+        "text": "R3",
+        "confidence": 0.9996939897537231,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 303.0,
+            "y0": 750.25,
+            "x1": 315.25,
+            "y1": 758.0
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "G4",
+        "text": "G4",
+        "confidence": 0.9992107152938843,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 348.25,
+            "y0": 750.0,
+            "x1": 363.0,
+            "y1": 757.5
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "R2-1",
+        "text": "R2-1",
+        "confidence": 0.9998084306716919,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 338.75,
+            "y0": 821.25,
+            "x1": 356.75,
+            "y1": 828.75
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "G8",
+        "text": "G8",
+        "confidence": 0.9993631839752197,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 407.5,
+            "y0": 827.75,
+            "x1": 419.75,
+            "y1": 835.25
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "G5",
+        "text": "G5",
+        "confidence": 0.9996955394744873,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 287.75,
+            "y0": 888.5,
+            "x1": 305.25,
+            "y1": 897.0
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "R5",
+        "text": "R5",
+        "confidence": 0.9999814629554749,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 305.0,
+            "y0": 888.5,
+            "x1": 317.5,
+            "y1": 896.75
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "G6",
+        "text": "G6",
+        "confidence": 0.9993120431900024,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 349.25,
+            "y0": 889.75,
+            "x1": 361.0,
+            "y1": 897.0
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      },
+      {
+        "tag": "R6",
+        "text": "R6",
+        "confidence": 0.999709963798523,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 365.5,
+            "y0": 889.25,
+            "x1": 377.75,
+            "y1": 897.25
+          },
+          "method": "High resolution sibling-label OCR"
+        }
+      }
+    ],
+    "nameplate_locations": [
+      {
+        "tag": "NP2",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 335.3333333333333,
+            "y0": 626.6666666666666,
+            "x1": 355.3333333333333,
+            "y1": 634.0
+          }
+        },
+        "confidence": 0.999306857585907
+      },
+      {
+        "tag": "NP3",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 384.6666666666667,
+            "y0": 636.6666666666666,
+            "x1": 402.6666666666667,
+            "y1": 644.0
+          }
+        },
+        "confidence": 0.999908447265625
+      },
+      {
+        "tag": "NP4",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 413.3333333333333,
+            "y0": 636.0,
+            "x1": 432.6666666666667,
+            "y1": 643.3333333333334
+          }
+        },
+        "confidence": 0.999902069568634
+      },
+      {
+        "tag": "NP16",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 333.3333333333333,
+            "y0": 672.0,
+            "x1": 361.3333333333333,
+            "y1": 681.3333333333334
+          }
+        },
+        "confidence": 0.999946117401123
+      },
+      {
+        "tag": "NP15",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 392.0,
+            "y0": 674.0,
+            "x1": 414.0,
+            "y1": 681.3333333333334
+          }
+        },
+        "confidence": 0.9998646974563599
+      },
+      {
+        "tag": "NP14",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 407.3333333333333,
+            "y0": 719.3333333333334,
+            "x1": 433.3333333333333,
+            "y1": 728.6666666666666
+          }
+        },
+        "confidence": 0.9863066673278809
+      },
+      {
+        "tag": "NP5",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 293.3333333333333,
+            "y0": 768.0,
+            "x1": 308.6666666666667,
+            "y1": 775.3333333333334
+          }
+        },
+        "confidence": 0.9999895095825195
+      },
+      {
+        "tag": "NP6",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 354.6666666666667,
+            "y0": 768.0,
+            "x1": 371.3333333333333,
+            "y1": 775.3333333333334
+          }
+        },
+        "confidence": 0.9999727606773376
+      },
+      {
+        "tag": "NP13",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 372.6666666666667,
+            "y0": 804.0,
+            "x1": 398.0,
+            "y1": 813.3333333333334
+          }
+        },
+        "confidence": 0.9991611242294312
+      },
+      {
+        "tag": "NP17",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 412.6666666666667,
+            "y0": 816.0,
+            "x1": 431.3333333333333,
+            "y1": 826.0
+          }
+        },
+        "confidence": 0.99996018409729
+      },
+      {
+        "tag": "NP18",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 252.66666666666666,
+            "y0": 826.0,
+            "x1": 272.0,
+            "y1": 836.0
+          }
+        },
+        "confidence": 0.9999197721481323
+      },
+      {
+        "tag": "NP12",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 412.0,
+            "y0": 845.3333333333334,
+            "x1": 432.6666666666667,
+            "y1": 852.6666666666666
+          }
+        },
+        "confidence": 0.999954342842102
+      },
+      {
+        "tag": "NP8",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 293.3333333333333,
+            "y0": 907.3333333333334,
+            "x1": 312.0,
+            "y1": 916.0
+          }
+        },
+        "confidence": 0.9999459385871887
+      },
+      {
+        "tag": "NP9",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 354.6666666666667,
+            "y0": 908.0,
+            "x1": 370.6666666666667,
+            "y1": 915.3333333333334
+          }
+        },
+        "confidence": 0.9998576641082764
+      },
+      {
+        "tag": "NP10",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 254.25,
+            "y0": 767.5,
+            "x1": 273.5,
+            "y1": 775.0
+          }
+        },
+        "confidence": 0.9999390840530396
+      },
+      {
+        "tag": "NP7",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 321.5,
+            "y0": 840.25,
+            "x1": 337.25,
+            "y1": 847.5
+          }
+        },
+        "confidence": 0.9996895790100098
+      },
+      {
+        "tag": "NP11",
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 302.5,
+            "y0": 721.25,
+            "x1": 320.25,
+            "y1": 727.75
+          }
+        },
+        "confidence": 0.9996153116226196
+      }
+    ],
+    "plates": [
+      {
+        "tag": "NP1",
+        "text": "ANNUNCIATOR 30-T018P8",
+        "confidence": 0.9986123442649841,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 149.33333333333334,
+            "y0": 142.66666666666666,
+            "x1": 214.0,
+            "y1": 186.66666666666666
+          }
+        }
+      },
+      {
+        "tag": "NP2",
+        "text": "HMI GAS MONITORING",
+        "confidence": 0.9977079033851624,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 132.0,
+            "y0": 210.0,
+            "x1": 234.0,
+            "y1": 246.66666666666666
+          }
+        }
+      },
+      {
+        "tag": "NP3",
+        "text": "CIRCUIT BREAKER OPERATIONS (COUNTS ON CLOSE)",
+        "confidence": 0.9549798965454102,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 144.0,
+            "y0": 259.3333333333333,
+            "x1": 223.33333333333334,
+            "y1": 306.6666666666667
+          }
+        }
+      },
+      {
+        "tag": "NP4",
+        "text": "PUMP MOTOR OPERATIONS",
+        "confidence": 0.9742466807365417,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 153.33333333333334,
+            "y0": 324.0,
+            "x1": 214.0,
+            "y1": 366.0
+          }
+        }
+      },
+      {
+        "tag": "NP5",
+        "text": "DISCONNECT SWITCH T018P9 CONTROL SWITCH",
+        "confidence": 0.9972329139709473,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 136.0,
+            "y0": 379.3333333333333,
+            "x1": 232.66666666666666,
+            "y1": 426.0
+          }
+        }
+      },
+      {
+        "tag": "NP6",
+        "text": "GROUND SWITCH T02141 CONTROL SWITCH",
+        "confidence": 0.9989074468612671,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 142.66666666666666,
+            "y0": 438.0,
+            "x1": 226.66666666666666,
+            "y1": 485.3333333333333
+          }
+        }
+      },
+      {
+        "tag": "NP7",
+        "text": "CIRCUIT BREAKER T018P8",
+        "confidence": 0.999932587146759,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 326.0,
+            "y0": 143.33333333333334,
+            "x1": 409.3333333333333,
+            "y1": 186.66666666666666
+          }
+        }
+      },
+      {
+        "tag": "NP8",
+        "text": "DISCONNECT SWITCH T018P7 CONTROL SWITCH",
+        "confidence": 0.9969413876533508,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 319.3333333333333,
+            "y0": 199.33333333333334,
+            "x1": 416.6666666666667,
+            "y1": 246.66666666666666
+          }
+        }
+      },
+      {
+        "tag": "NP9",
+        "text": "GROUND SWITCH T02142 CONTROL SWITCH",
+        "confidence": 0.997972309589386,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 326.6666666666667,
+            "y0": 259.3333333333333,
+            "x1": 410.0,
+            "y1": 306.6666666666667
+          }
+        }
+      },
+      {
+        "tag": "NP10",
+        "text": "FAST ACTING GROUND SWITCH T02140 CONTROL SWITCH",
+        "confidence": 0.986735999584198,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 297.3333333333333,
+            "y0": 319.3333333333333,
+            "x1": 438.0,
+            "y1": 366.0
+          }
+        }
+      },
+      {
+        "tag": "NP11",
+        "text": "PT1 VOLTAGE TRANSFORMER",
+        "confidence": 0.9987490773200989,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 308.6666666666667,
+            "y0": 383.3333333333333,
+            "x1": 418.0,
+            "y1": 426.0
+          }
+        }
+      },
+      {
+        "tag": "NP12",
+        "text": "FAST ACTING GROUND SWITCH T02160 CONTROL SWITCH",
+        "confidence": 0.9976736307144165,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 298.0,
+            "y0": 438.6666666666667,
+            "x1": 437.3333333333333,
+            "y1": 485.3333333333333
+          }
+        }
+      },
+      {
+        "tag": "NP13",
+        "text": "CAPACITOR BANK - 1",
+        "confidence": 0.9561743140220642,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 499.3333333333333,
+            "y0": 150.66666666666666,
+            "x1": 604.6666666666666,
+            "y1": 186.66666666666666
+          }
+        }
+      },
+      {
+        "tag": "NP14",
+        "text": "MAIN BUS-1 (B1)",
+        "confidence": 0.9783204197883606,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 502.6666666666667,
+            "y0": 210.66666666666666,
+            "x1": 588.0,
+            "y1": 246.0
+          }
+        }
+      },
+      {
+        "tag": "NP15",
+        "text": "INFORMATION TAG 30-T018P8",
+        "confidence": 0.9997577667236328,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 508.0,
+            "y0": 261.3333333333333,
+            "x1": 596.0,
+            "y1": 307.3333333333333
+          }
+        }
+      },
+      {
+        "tag": "NP16",
+        "text": "MESSAGE INDICATION 30-T018P8",
+        "confidence": 0.9959151148796082,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 500.0,
+            "y0": 322.0,
+            "x1": 603.3333333333334,
+            "y1": 364.6666666666667
+          }
+        }
+      },
+      {
+        "tag": "NP17",
+        "text": "VERIFY BREAKER T018P8 AT CAPACITOR BANK - 1 OPEN BEFORE OPERATING FAST ACTING GROUNDING SWITCH T02160",
+        "confidence": 0.9830428957939148,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 698.0,
+            "y0": 144.66666666666666,
+            "x1": 849.3333333333334,
+            "y1": 193.33333333333334
+          }
+        }
+      },
+      {
+        "tag": "NP18",
+        "text": "VERIFY DISCONNECTOR T018P9 AT CAPACITOR BANK - 1 AND T018L3, T018M3, T018P3, T018R3, T018S3 TO18T3 PEN BEFORE PERATING FAST ACTING GROUNDING SWITCH T02140",
+        "confidence": 0.9402119517326355,
+        "source": {
+          "page": 12,
+          "bbox": {
+            "x0": 688.6666666666666,
+            "y0": 221.33333333333334,
+            "x1": 856.6666666666666,
+            "y1": 271.3333333333333
+          }
+        }
+      }
+    ]
+  }
+}

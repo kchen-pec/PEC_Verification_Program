@@ -102,8 +102,8 @@ ANNOTATIONS = [
     ('whitespace', '  0.47  ', 'linear', 0.47),
     ('slot_unresolved', '0.16x0.25', None, None),
     ('chamfer_unresolved', '0.13x45\u00b0', None, None),
-    ('tolerance_unresolved', '0.50 +/-0.01', None, None),
-    ('fraction_unresolved', '1/4', None, None),
+    ('tolerance', '0.50 +/-0.01', 'linear', 0.5),
+    ('fraction', '1/4', 'linear', 0.25),
     ('range_unresolved', '0.4-0.5', None, None),
     ('note_unresolved', 'USE PART 123', None, None),
     ('negative_unresolved', '-0.47', None, None),
@@ -139,7 +139,8 @@ for name, text, category, value in ANNOTATIONS:
 # 24 comparisons of separately written DXFs (not hand-built comparison JSON).
 COMPARISONS = [
     ('equal', ['0.47'], ['0.47'], 1, 1, 'displayed_values', 'PASS'),
-    ('changed', ['0.47'], ['0.48'], 1, 1, 'displayed_values', 'MISSING'),
+    # Outside the +/-0.01 in fit band; 0.47 vs 0.48 would fit.
+    ('changed', ['0.47'], ['0.49'], 1, 1, 'displayed_values', 'MISSING'),
     ('extra', ['0.47'], ['0.47', '2.00'], 1, 1, 'displayed_values', 'PASS'),
     ('missing', ['0.47', '2.00'], ['0.47'], 1, 1, 'displayed_values', 'REVIEW'),
     (
@@ -176,7 +177,7 @@ COMPARISONS = [
         1,
         1,
         'displayed_values',
-        'MISSING',
+        'PASS',  # 0.0001 in is well within the +/-0.01 in fit band
     ),
     ('formatting_equal', ['0.4700'], ['.47'], 1, 1, 'displayed_values', 'PASS'),
     (

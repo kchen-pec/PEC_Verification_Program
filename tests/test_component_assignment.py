@@ -150,6 +150,39 @@ class ComponentAssignmentTests(unittest.TestCase):
             {'measurements:H1': 'light.pdf', 'measurements:S1': 'assembly'},
         )
 
+    def test_scoped_spacing_match_is_assigned_to_its_part(self):
+        hole = dict(dimension(0.88, 'H1'), category='diameter')
+        spacing = dict(dimension(1.25, 'S1'), feature='HOLE SPACING')
+        panel = {'details': {'A': {'measurements': [hole, spacing]}}}
+        switch = {
+            'purpose': 'part_measurements',
+            'part_number': 'switch',
+            'measurements': [
+                dict(hole, source={'handle': 'P1'}),
+                dict(spacing, feature='hole spacing', source={'handle': 'P2'}),
+            ],
+        }
+        results = [
+            {
+                'path': 'switch.pdf',
+                'part': switch,
+                'error': None,
+                'comparison': compare_all_details(
+                    panel,
+                    switch,
+                    comparison_mode='displayed_values',
+                    comparison_scope='cutout_diameter',
+                ),
+            }
+        ]
+        suggested = suggest_assignments(
+            panel, results, comparison_scope='cutout_diameter'
+        )['A']
+        self.assertEqual(
+            suggested,
+            {'measurements:H1': 'switch.pdf', 'measurements:S1': 'switch.pdf'},
+        )
+
     def test_detail_g_light_hole_and_panel_spacing_have_separate_results(self):
         hole = dict(dimension(0.88, 'H1'), category='diameter')
         spacing = dimension(3, 'S1')

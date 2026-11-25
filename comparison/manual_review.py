@@ -40,7 +40,11 @@ def correct_measurement(
     ):
         raise ValueError('Choose a valid measurement type and unit')
     measurement_key(item)
+    if original.get('quantity_unresolved') and 'quantity' not in changes:
+        raise ValueError('Confirm the missing hole/place quantity before accepting this correction')
     item['quantity'] = _quantity(item.get('quantity', 1))
+    if 'quantity' in changes and 'quantity_unresolved' in original:
+        item['quantity_unresolved'] = False
     if not isinstance(item.get('feature'), str) or not item['feature'].strip():
         raise ValueError(
             'Enter the feature, such as cutout width or mounting-hole spacing'

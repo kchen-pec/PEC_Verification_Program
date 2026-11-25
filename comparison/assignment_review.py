@@ -1,9 +1,9 @@
-"""Restore reviewed component/layout assignments for the exact panel drawing."""
+"""Restore reviewed component/layout assignments for the exact panel drawings."""
 
 from pathlib import Path
 
 from comparison.component_assignment import requirements
-from input.pdf_dimensions import file_digest
+from input.panels import panel_digest
 
 
 def restore_assignments(report, panel_path, panel, part_paths):
@@ -12,7 +12,7 @@ def restore_assignments(report, panel_path, panel, part_paths):
         raise ValueError('Invalid component assignments')
     if not mappings:
         return {}
-    if report.get('panel_sha256') != file_digest(panel_path):
+    if report.get('panel_sha256') != panel_digest(panel_path):
         raise ValueError(
             'Assignments must come from a saved report for this exact panel drawing'
         )

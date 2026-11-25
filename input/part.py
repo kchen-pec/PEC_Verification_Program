@@ -115,6 +115,8 @@ def _dxf_measurement(item):
         'category': item['category'],
         'feature': None,
         'value': item.get('display_numeric_value'),
+        'quantity': item.get('quantity', 1),
+        'quantity_unresolved': item.get('quantity_unresolved', False),
         'display_value': item['display_value'],
         'calculated_value': item['calculated_value'],
         'display_matches_calculated': item['display_matches_calculated'],
@@ -141,6 +143,7 @@ def _dxf_part(path, part_number):
         {
             'thread': item['thread'],
             'quantity': item['quantity'],
+            'quantity_unresolved': item.get('quantity_unresolved', False),
             'status': 'RESOLVED' if item['verified'] else 'REVIEW',
             'source': {'type': 'DXF', 'handle': item['source']['handle']},
         }

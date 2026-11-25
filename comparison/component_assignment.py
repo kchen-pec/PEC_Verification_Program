@@ -83,6 +83,18 @@ def suggest_assignments(panel, results, *, comparison_scope='all'):
                 if section == 'measurements':
                     report_section, key = 'measurements', measurement_key(item)
                     amount = _quantity(item.get('quantity', 1))
+                    if comparison_scope == 'cutout_diameter':
+                        from comparison.compatibility_scope import spacing_feature
+
+                        # Scoped reports key spacing rows by feature, e.g. 'linear:hole spacing'.
+                        feature = spacing_feature(item)
+                        scoped = feature and measurement_key(
+                            dict(item, _comparison_feature=feature)
+                        )
+                        if scoped and any(
+                            k[1:] == (report_section, scoped) for k in capacities
+                        ):
+                            key = scoped
                 elif section == 'thread_callouts':
                     report_section, key, amount = 'threads', thread_key(item), 1
                 else:
@@ -139,6 +151,7 @@ def compare_assigned_detail(
     *,
     comparison_mode='displayed_values',
     comparison_scope='all',
+    assignments_reviewed=True,
 ):
     """Compare each part only with requirements explicitly assigned to it.
 
@@ -222,9 +235,19 @@ def compare_assigned_detail(
         report['ownership_pending'] = unassigned
         report['association_status'] = (
             'CONFIRMED'
-            if any(owner == part_id for owner in assignments.values())
+            if assignments_reviewed
+            and any(owner == part_id for owner in assignments.values())
             else 'UNCONFIRMED'
         )
+        if not assignments_reviewed:
+            report['quality_status'] = 'REVIEW'
+            report['geometry_verified'] = False
+            report['review_reasons'].append(
+                'Automatic ownership suggestions require review in Assign Detail Components; matching values do not establish component ownership'
+            )
+            if comparison_mode != 'displayed_values':
+                report['status'] = 'REVIEW'
+                report['requirements_satisfied'] = False
         if unassigned:
             if comparison_mode != 'displayed_values':
                 report['status'] = 'REVIEW'
@@ -287,6 +310,7 @@ def compare_assigned_detail(
         'requirements_satisfied': requirements_satisfied,
         'quality_status': 'REVIEW'
         if unassigned
+        or not assignments_reviewed
         or any(
             report['quality_status'] == 'REVIEW' for report in results.values()
         )
@@ -294,4 +318,5 @@ def compare_assigned_detail(
         'unassigned': unassigned,
         'assembly_interface': assembly,
         'assignments': dict(assignments),
+        'assignments_reviewed': assignments_reviewed,
     }

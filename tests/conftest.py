@@ -1,0 +1,54 @@
+"""Dispose test Tcl interpreters on the UI thread before starting more workers."""
+
+import gc
+import tkinter as tk
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def isolate_application_cache(tmp_path, monkeypatch):
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'appdata'))
+
+
+@pytest.fixture(scope="session")
+def tk_test_interpreter():
+    """Keep one Tcl interpreter, as the desktop app does in normal operation."""
+    root = tk.Tk()
+    root.withdraw()
+    yield root
+    gc.collect()
+    root.destroy()
+    gc.collect()
+
+
+@pytest.fixture(autouse=True)
+def collect_tk_test_windows(request, monkeypatch):
+    """Tk variables must not be finalized by a later drawing worker's collection.
+
+    Tests create and destroy independent Tk roots. Their callback cycles can
+    otherwise survive a test, then be collected inside another test's worker.
+    Collect after test locals are released, while running on the main thread.
+    This does not change production scheduling, suppress errors, or skip tests.
+    """
+    uses_tk = "tk" in vars(request.module)
+    app_class, app_bases = None, None
+    if uses_tk:
+        gc.collect()
+        root = request.getfixturevalue("tk_test_interpreter")
+        # Isolate each test in its own window while retaining the interpreter.
+        # Reinitializing Tcl repeatedly alongside workers is unlike the app's
+        # single-root lifecycle and can fail while sourcing Tcl's init library.
+        monkeypatch.setattr(tk, "Tk", lambda *args, **kwargs: tk.Toplevel(root))
+        monkeypatch.setattr(tk, '_default_root', root)
+        from desktop_app import PanelPartApp
+        # Root-app tests also share Tcl; separate native roots race worker cleanup.
+        app_class, app_bases = PanelPartApp, PanelPartApp.__bases__
+        app_class.__bases__ = (tk.Toplevel,)
+    try:
+        yield
+    finally:
+        if uses_tk:
+            gc.collect()
+        if app_class is not None:
+            app_class.__bases__ = app_bases

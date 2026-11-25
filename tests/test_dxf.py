@@ -13,6 +13,36 @@ from grouping.details import extract_detail_measurements
 
 class DxfExtractionTests(unittest.TestCase):
 
+    def test_native_diameter_quantity_survives_detail_and_part_extraction(self):
+        from input.part import extract_part
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "three-holes.dxf"
+            document = ezdxf.new()
+            document.units = 1
+            model = document.modelspace()
+            dimension = model.add_diameter_dim(
+                center=(0, 0), radius=0.11, angle=45, text="<>\\P3 PLC'S"
+            )
+            dimension.render()
+            model.add_circle((0, 0), radius=0.11)
+            model.add_text(
+                "DETAIL D", dxfattribs={"insert": (0, -1), "height": 0.2}
+            )
+            document.saveas(path)
+            cad = extract_dxf(path)
+            self.assertEqual(cad["dimensions"][0]["quantity"], 3)
+            details = extract_detail_measurements(cad)
+            self.assertEqual(
+                details["details"]["DETAIL D"]["measurements"][0]["quantity"], 3
+            )
+            self.assertEqual(
+                extract_part(path, "three-holes")["measurements"][0][
+                    "quantity"
+                ],
+                3,
+            )
+
     def test_display_number_ignores_dxf_diameter_escape_and_quantities(self):
         self.assertEqual(_first_number(r"\U+22050.44"), 0.44)
         self.assertEqual(_first_number("Ø0.44\n4 HOLES"), 0.44)
@@ -22,6 +52,13 @@ class DxfExtractionTests(unittest.TestCase):
     def test_decimal_comma_is_not_dropped_from_dimension_value(self):
         self.assertEqual(_first_number("0,14"), 0.14)
         self.assertEqual(_first_number("1,234.50"), 1234.5)
+
+    def test_engineering_markers_are_not_confused_with_profile_identifiers(self):
+        self.assertEqual(_first_number('R0.50'), .5)
+        self.assertEqual(_first_number('%%c0.44'), .44)
+        self.assertEqual(_first_number('DIA0.44'), .44)
+        self.assertEqual(_first_number('P4000\n53.25'), 53.25)
+        self.assertIsNone(_first_number('BAR0.50'))
 
     def test_unreadable_dimension_placeholder_uses_unverified_native_value(
         self,
@@ -341,3 +378,87 @@ class DxfExtractionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DxfFractionTextTests(unittest.TestCase):
+    def test_fractional_dimension_text_reads_its_real_value(self):
+        from input.dxf import _display_matches, normalize_dxf_text
+
+        doc = ezdxf.new()
+        stacked = doc.modelspace().add_mtext(normalize_dxf_text(r"2\S1/4;"))
+        self.assertEqual(_first_number(stacked.plain_text()), 2.25)
+        self.assertEqual(_first_number("1/2"), 0.5)
+        self.assertEqual(_first_number("2-1/4"), 2.25)
+        self.assertEqual(_first_number("4X 1/4"), 0.25)
+        self.assertIsNone(_first_number("1/0"))
+        self.assertTrue(_display_matches("1/2", 0.5, 0.5))
+        self.assertFalse(_display_matches("1/2", 0.5, 1.0))
+
+
+class LegacyParsingTests(unittest.TestCase):
+    def test_zero_denominator_and_size_decimals_are_not_values(self):
+        from parsing.dimensions import extract_quantity, extract_value
+
+        self.assertIsNone(extract_value("3/0"))
+        self.assertEqual(extract_quantity("1.25 X 2.00"), 1)
+        self.assertEqual(extract_quantity("M6X1.0"), 1)
+        self.assertEqual(extract_quantity("4X Ø.88"), 4)
+
+    def test_mixed_fractions_and_stated_units(self):
+        from parsing.dimensions import extract_value, stated_unit
+        from pipeline.processor import extract_dimensions_from_ocr
+
+        cases = {
+            '1 1/2"': (1.5, "inch"),
+            "Ø 1/2": (0.5, None),
+            "Ø1 1/2": (1.5, None),
+            "Ø12.5mm": (12.5, "mm"),
+            "1-3/16": (1.1875, None),
+            "Ø.88": (0.88, None),
+        }
+        for text, (value, unit) in cases.items():
+            with self.subTest(text=text):
+                self.assertAlmostEqual(extract_value(text), value)
+                self.assertEqual(stated_unit(text), unit)
+        [measurement] = extract_dimensions_from_ocr(
+            [{"text": "Ø12.5mm", "confidence": 0.9, "bbox": None}]
+        )
+        self.assertEqual((measurement["value"], measurement["unit"]), (12.5, "mm"))
+
+
+class InchCalloutRegressionTests(unittest.TestCase):
+    """Audit fixes: wrong inch callouts must never come out as verified."""
+
+    def _callouts(self, text, mtext=False):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "callout.dxf"
+            document = ezdxf.new()
+            document.units = 1
+            model = document.modelspace()
+            if mtext:
+                model.add_mtext(text, dxfattribs={"insert": (0, 0)})
+            else:
+                model.add_text(text, dxfattribs={"insert": (0, 0), "height": 0.1})
+            document.saveas(path)
+            return extract_dxf(path)["hole_callouts"]
+
+    def test_leading_dot_display_keeps_its_decimal_precision(self):
+        from input.dxf import _display_matches
+
+        self.assertFalse(_display_matches(".188", 0.188, 0.5))
+        self.assertFalse(_display_matches("2X Ø.250", 0.25, 0.7))
+        self.assertTrue(_display_matches(".188", 0.188, 0.1884))
+
+    def test_space_separated_mixed_fractions_read_whole_value(self):
+        hole = self._callouts(r"4X %%C2\S1/4; THRU", mtext=True)[0]
+        self.assertEqual((hole["value"], hole["quantity"]), (2.25, 4))
+        radius = self._callouts("R1 1/2")[0]
+        self.assertEqual(radius["value"], 1.5)
+
+    def test_zero_denominator_callout_is_skipped_not_fatal(self):
+        self.assertEqual(self._callouts("%%C1/0"), [])
+
+    def test_autocad_diameter_code_keeps_quantity(self):
+        hole = self._callouts("4X %%C.25 THRU")[0]
+        self.assertEqual((hole["value"], hole["quantity"]), (0.25, 4))
+        self.assertFalse(hole["quantity_unresolved"])

@@ -64,7 +64,13 @@ def _render_dxf(
     from ezdxf.addons.drawing.config import BackgroundPolicy, Configuration
     from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
 
-    document = ezdxf.readfile(path)
+    try:
+        document = ezdxf.readfile(path)
+    except ezdxf.DXFError:
+        # Match extract_dxf: a file it recovered must also preview.
+        from ezdxf import recover
+
+        document, _ = recover.readfile(path)
     # Normalize literal DXF Unicode escapes only in the in-memory preview.
     # Extraction retains the original source text and entity provenance.
     for entity in document.entitydb.values():
@@ -182,7 +188,14 @@ def _render_dxf(
     return _tighten_to_visible_ink(png) if region else png
 
 
-def _render_pdf(path, page_number=1, highlight_bbox=None):
+def _render_pdf(
+    path,
+    page_number=1,
+    highlight_bbox=None,
+    focus=False,
+    highlight_space="unrotated",
+):
+    import math
     import pymupdf
 
     pymupdf.TOOLS.mupdf_display_errors(False)
@@ -190,35 +203,63 @@ def _render_pdf(path, page_number=1, highlight_bbox=None):
     pymupdf.TOOLS.mupdf_warnings()
     document = pymupdf.open(path)
     try:
+        if document.needs_pass:
+            raise ValueError("PDF requires a password")
         if type(page_number) is not int or not 1 <= page_number <= len(
             document
         ):
             raise ValueError(f"PDF page must be between 1 and {len(document)}")
         page = document[page_number - 1]
+        clip = None
         if highlight_bbox is not None:
             if (
                 not isinstance(highlight_bbox, (list, tuple))
                 or len(highlight_bbox) != 4
                 or any(
                     not isinstance(value, (int, float))
+                    or not math.isfinite(value)
                     for value in highlight_bbox
                 )
             ):
                 raise ValueError(
                     "PDF highlight requires a four-value source bounding box"
                 )
-            page.set_rotation(0)
+            if highlight_space not in {"unrotated", "display"}:
+                raise ValueError("Unknown PDF evidence coordinate space")
+            if highlight_space == "unrotated":
+                page.set_rotation(0)
             rect = pymupdf.Rect(*highlight_bbox) & page.rect
+            if rect.is_empty:
+                raise ValueError(
+                    "PDF evidence bounding box is outside the page"
+                )
+            if focus:
+                padding = max(35, min(120, max(rect.width, rect.height) * 0.3))
+                clip = (
+                    pymupdf.Rect(
+                        rect.x0 - padding,
+                        rect.y0 - padding,
+                        rect.x1 + padding,
+                        rect.y1 + padding,
+                    )
+                    & page.rect
+                )
             if not rect.is_empty:
                 page.draw_rect(
-                    rect,
+                    rect * page.derotation_matrix
+                    if highlight_space == "display"
+                    else rect,
                     color=(1.0, 0.0, 0.18),
                     fill=(1.0, 0.9, 0.0),
                     fill_opacity=0.42,
-                    width=6.0,
+                    width=1.2 if focus else 6.0,
                     overlay=True,
                 )
-        pixmap = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
+        pixmap = page.get_pixmap(
+            matrix=pymupdf.Matrix(3 if clip else 1.5, 3 if clip else 1.5),
+            clip=clip,
+            alpha=False,
+        )
         warnings = pymupdf.TOOLS.mupdf_warnings()
         if warnings and any(
             word in warnings.lower()
@@ -244,6 +285,8 @@ def render_drawing_png(
     highlight_handles=None,
     page_number=1,
     highlight_bbox=None,
+    focus=False,
+    highlight_space="unrotated",
 ):
     path = Path(path)
     if path.suffix.lower() == ".dxf":
@@ -260,5 +303,7 @@ def render_drawing_png(
             raise ValueError(
                 "CAD-coordinate region cropping is only available for DXF"
             )
-        return _render_pdf(path, page_number, highlight_bbox)
+        return _render_pdf(
+            path, page_number, highlight_bbox, focus, highlight_space
+        )
     raise ValueError("Preview rendering requires a DXF or PDF file")

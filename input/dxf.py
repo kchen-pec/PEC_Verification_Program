@@ -7,12 +7,14 @@ verified part measurements or component identities.
 from __future__ import annotations
 
 from collections import Counter
+import math
 from pathlib import Path
 import re
 from typing import Any
 
 from grouping.ownership import assign_callouts, assign_measurements, build_part_hierarchy
 from grouping.view_detector import detect_view_regions
+from parsing.pdf_dimensions import numeric
 
 UNIT_NAMES = {
     0: "unitless",
@@ -35,6 +37,10 @@ DXF_TEXT_REPLACEMENTS = {
     r"\U+2205": "∅",
     r"\U+00B0": "°",
     r"\U+00B1": "±",
+    # AutoCAD control codes; plain TEXT and DIMENSION overrides keep them raw.
+    "%%C": "Ø",
+    "%%D": "°",
+    "%%P": "±",
 }
 
 
@@ -46,7 +52,8 @@ def normalize_dxf_text(text):
         normalized = re.sub(
             re.escape(encoded), decoded, normalized, flags=re.IGNORECASE
         )
-    return normalized
+    # MTEXT stacked fractions (2\S1/4;) would otherwise flatten to "21/4".
+    return re.sub(r"\\S(\d+)[/#](\d+);", r" \1/\2", normalized)
 
 
 def _point(value: Any):
@@ -79,6 +86,11 @@ def _preview_bounds(entity):
     from ezdxf import bbox
 
     try:
+        if entity.dxftype() == 'LINE' and not _dxf(entity, 'thickness', 0):
+            start, end = entity.dxf.start, entity.dxf.end
+            if all(math.isfinite(value) for value in (start.x, start.y, end.x, end.y)):
+                return {'x0': min(start.x, end.x), 'y0': min(start.y, end.y),
+                        'x1': max(start.x, end.x), 'y1': max(start.y, end.y)}
         bounds = bbox.extents([entity])
         if bounds.has_data:
             return {
@@ -231,6 +243,8 @@ def _dimension_entity(entity, layout_name, unit):
         "measurement": calculated,
         "display_value": display_value,
         "display_numeric_value": display_number,
+        "quantity": _quantity_from_callout(display_value or "") or 1,
+        "quantity_unresolved": _quantity_from_callout(display_value or "") is None,
         "display_numeric_inferred": display_number_inferred,
         "display_matches_calculated": display_matches,
         "unit": unit if unit != "unitless" else None,
@@ -277,14 +291,26 @@ def _first_number(text):
         normalized = normalized.replace(",", "")
     else:
         normalized = normalized.replace(",", "")
-    for match in re.finditer(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized):
+    for match in re.finditer(
+        r"[-+]?(?:\d+[- ]\d+/\d+|\d+/\d+|\d+(?:\.\d*)?|\.\d+)", normalized
+    ):
+        marker = re.search(r'(?:^|[^A-Z0-9_])(?:R|DIA(?:METER)?\.?|%%C)$',
+                           normalized[:match.start()], re.I)
+        if (match.start() and normalized[match.start() - 1].isascii()
+                and normalized[match.start() - 1].isalnum() and not marker):
+            continue  # Profile identifiers such as P4000 are not dimensions.
         suffix = normalized[match.end() :]
         # Counts such as "3 PLC'S", "4 HOLES", and "2X" are quantities,
         # not the displayed dimensional value.
-        if re.match(
+        if not any(c in match.group() for c in './,') and re.match(
             r"\s*(?:PLC'?S?|PLACES?|HOLES?|X\b)", suffix, re.IGNORECASE
         ):
             continue
+        if "/" in match.group():
+            try:
+                return numeric(match.group())
+            except ZeroDivisionError:
+                continue
         return float(match.group())
     return None
 
@@ -292,7 +318,11 @@ def _first_number(text):
 def _display_matches(text, displayed, calculated):
     if displayed is None or calculated is None:
         return None
-    match = re.search(r"[-+]?\d+[.,](\d+)", text or "")
+    fraction = re.search(r"\d+/(\d+)", normalize_dxf_text(text) or "")
+    if fraction and int(fraction.group(1)):
+        # Fractional display is exact to half of its smallest step.
+        return abs(calculated - displayed) <= 0.5 / int(fraction.group(1)) + 1e-10
+    match = re.search(r"[.,](\d+)", text or "")  # Inch drawings print ".188".
     decimals = len(match.group(1)) if match else 0
     # CAD display precision permits a half-last-digit difference; binary
     # rounding of 2.125 must not reject an explicitly displayed 2.13.
@@ -569,6 +599,9 @@ def _dimension_requirements(path, layouts):
             requirement = {
                 "category": names.get(dimension["dimension_type"], "dimension"),
                 "display_value": dimension["display_value"],
+                "quantity": dimension.get("quantity", 1),
+                "quantity_unresolved": dimension.get("quantity_unresolved", False),
+                "measurement_scale_factor": dimension.get("measurement_scale_factor", 1),
                 "display_numeric_value": dimension["display_numeric_value"],
                 "display_numeric_inferred": dimension[
                     "display_numeric_inferred"
@@ -589,6 +622,7 @@ def _dimension_requirements(path, layouts):
                     and not dimension["display_numeric_inferred"]
                     and dimension["unit"] is not None
                     and dimension["display_matches_calculated"] is True
+                    and not dimension.get("quantity_unresolved")
                 ),
                 "source": _measurement_source(path, dimension),
             }
@@ -599,21 +633,22 @@ def _dimension_requirements(path, layouts):
 
 
 def _quantity_from_callout(text):
-    match = re.search(
-        r"\b(\d+)\s*(?:HOLES?|PLCS?|PLACES?)\b", text, re.IGNORECASE
-    )
-    return int(match.group(1)) if match else 1
+    counts = {int(m[1]) for m in re.finditer(
+        r"(?<![\w.,/+-])([0-9]+)\s*(?:HOLES?|PLC['\u2019]?S?|PLACES?)\b", text, re.I
+    ) if not re.search(r'/\s*$', text[:m.start()])}
+    prefix = re.match(r'^\s*(\d+)\s*[Xx\u00d7]\s*(?=[\u00d8\u2205\u2300R\d.])', text)
+    if prefix:
+        counts.add(int(prefix[1]))
+    if counts:
+        return next(iter(counts)) if len(counts) == 1 and min(counts) > 0 else None
+    return None if re.search(r"\b(?:HOLES?|PLC['\u2019]?S?|PLACES?)\b", text, re.I) else 1
 
 
 def _callout_number(text):
-    if "-" in text and "/" in text:
-        whole, fraction = text.split("-", 1)
-        numerator, denominator = fraction.split("/", 1)
-        return float(whole) + float(numerator) / float(denominator)
-    if "/" in text:
-        numerator, denominator = text.split("/", 1)
-        return float(numerator) / float(denominator)
-    return float(text)
+    try:
+        return numeric(text)
+    except ZeroDivisionError:
+        return None
 
 
 def _engineering_callouts(path, layouts, unit):
@@ -622,7 +657,7 @@ def _engineering_callouts(path, layouts, unit):
     known_unit = None if unit == "unitless" else unit
     diameter_pattern = re.compile(
         r"(?:Ø|∅|⌀|%%[Cc]|\\U\+2205|DIA(?:METER)?\.?)\s*"
-        r"(\d*\.\d+|\d+-\d+/\d+|\d+/\d+|\d+)",
+        r"(\d*\.\d+|\d+[- ]\d+/\d+|\d+/\d+|\d+)",
         re.IGNORECASE,
     )
     thread_pattern = re.compile(
@@ -630,13 +665,14 @@ def _engineering_callouts(path, layouts, unit):
         re.IGNORECASE,
     )
     radius_pattern = re.compile(
-        r"(?<![A-Z])R\s*(\d*\.\d+|\d+-\d+/\d+|\d+/\d+|\d+)",
+        r"(?<![A-Z])R\s*(\d*\.\d+|\d+[- ]\d+/\d+|\d+/\d+|\d+)",
         re.IGNORECASE,
     )
     for layout in layouts:
         for item in layout["texts"]:
             text = item["text"].strip()
-            quantity = _quantity_from_callout(text)
+            raw_quantity = _quantity_from_callout(text)
+            quantity = raw_quantity or 1
             thread = thread_pattern.search(text)
             if thread:
                 threads.append(
@@ -646,15 +682,16 @@ def _engineering_callouts(path, layouts, unit):
                         .replace(" - ", "-")
                         .upper(),
                         "quantity": quantity,
+                        "quantity_unresolved": raw_quantity is None,
                         "detail": None,
                         "raw_text": text,
                         "anchor": item["insert"],
-                        "verified": True,
+                        "verified": raw_quantity is not None,
                         "source": _measurement_source(path, item),
                     }
                 )
             diameter = diameter_pattern.search(text)
-            if diameter:
+            if diameter and _callout_number(diameter.group(1)) is not None:
                 displayed = diameter.group(1)
                 holes.append(
                     {
@@ -666,18 +703,19 @@ def _engineering_callouts(path, layouts, unit):
                         "value": _callout_number(displayed),
                         "unit": known_unit,
                         "quantity": quantity,
+                        "quantity_unresolved": raw_quantity is None,
                         "detail": None,
                         "typical": bool(
                             re.search(r"\bTYP\.?\b", text, re.IGNORECASE)
                         ),
                         "raw_text": text,
                         "anchor": item["insert"],
-                        "verified": known_unit is not None,
+                        "verified": known_unit is not None and raw_quantity is not None,
                         "source": _measurement_source(path, item),
                     }
                 )
             radius = radius_pattern.search(text)
-            if radius:
+            if radius and _callout_number(radius.group(1)) is not None:
                 displayed = radius.group(1)
                 holes.append(
                     {
@@ -687,13 +725,14 @@ def _engineering_callouts(path, layouts, unit):
                         "value": _callout_number(displayed),
                         "unit": known_unit,
                         "quantity": quantity,
+                        "quantity_unresolved": raw_quantity is None,
                         "detail": None,
                         "typical": bool(
                             re.search(r"\bTYP\.?\b", text, re.IGNORECASE)
                         ),
                         "raw_text": text,
                         "anchor": item["insert"],
-                        "verified": known_unit is not None,
+                        "verified": known_unit is not None and raw_quantity is not None,
                         "source": _measurement_source(path, item),
                     }
                 )

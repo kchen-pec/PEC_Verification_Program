@@ -1,6 +1,7 @@
 """OCR setup, result normalization, and vertical-text correction."""
 
 import os
+import math
 from pathlib import Path
 import tempfile
 
@@ -9,6 +10,7 @@ import numpy as np
 
 from config import MIN_CONFIDENCE
 from parsing.dimensions import clean_text
+from parsing.pdf_dimensions import parse_annotation
 
 # PaddleOCR imports Matplotlib internally. Keep its cache in a writable
 # location for CLI runs as well as the desktop application.
@@ -93,6 +95,11 @@ def run_ocr(ocr, image, min_confidence=MIN_CONFIDENCE):
 
             score = float(scores[i]) if i < len(scores) else None
 
+            if score is not None and (
+                not math.isfinite(score) or not 0 <= score <= 1
+            ):
+                continue
+
             if score is not None and score < min_confidence:
 
                 continue
@@ -119,26 +126,136 @@ def is_vertical_bbox(bbox, ratio=2.0):
     return height / width >= ratio
 
 
-def reocr_vertical_item(ocr, page_image, item, padding=15):
-
+def _vertical_crops(page_image, item, padding=15):
     bbox = item["bbox"]
 
     height, width = page_image.shape[:2]
 
-    x0 = max(0, bbox["x0"] - padding)
+    x0 = min(width, max(0, bbox["x0"] - padding))
 
-    y0 = max(0, bbox["y0"] - padding)
+    y0 = min(height, max(0, bbox["y0"] - padding))
 
-    x1 = min(width, bbox["x1"] + padding)
+    x1 = max(0, min(width, bbox["x1"] + padding))
 
-    y1 = min(height, bbox["y1"] + padding)
+    y1 = max(0, min(height, bbox["y1"] + padding))
 
     crop = page_image[y0:y1, x0:x1]
 
-    # Rotate clockwise
-    rotated = cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE)
+    if crop.size == 0:
+        return []
+    return [
+        cv2.rotate(crop, rotation)
+        for rotation in (
+            cv2.ROTATE_90_CLOCKWISE,
+            cv2.ROTATE_90_COUNTERCLOCKWISE,
+        )
+    ]
 
-    results = run_ocr(ocr, rotated)
+
+def _read_vertical_words(ocr, page_image, items, progress):
+    pipeline = getattr(ocr, "__dict__", {}).get("paddlex_pipeline")
+    recognize = (
+        getattr(pipeline, "text_rec_model", None)
+        if pipeline is not None
+        else None
+    )
+    if not callable(recognize):
+        return {}
+    vertical = [
+        (i, item)
+        for i, item in enumerate(items)
+        if "bbox" in item and is_vertical_bbox(item["bbox"])
+    ]
+    readings = {}
+    for offset in range(0, len(vertical), 16):
+        positions, images = [], []
+        for index, item in vertical[offset : offset + 16]:
+            crops = _vertical_crops(page_image, item)
+            if crops:
+                positions.append(index)
+                images.extend(crops)
+        if not images:
+            continue
+        order = sorted(
+            range(len(images)),
+            key=lambda index: images[index].shape[1] / images[index].shape[0],
+        )
+        try:
+            results = iter(
+                recognize(
+                    [images[index] for index in order], return_word_box=False
+                )
+            )
+        except Exception:
+            return {}
+        found = [None] * len(images)
+        for index in range(len(images)):
+            if progress:
+                progress(
+                    f"reading vertical text crop {index + 1}/{len(images)}"
+                )
+            try:
+                data = get_result_dictionary(next(results))
+                data = data.get("res", data)
+                score = float(data["rec_score"])
+                if (
+                    not isinstance(data["rec_text"], str)
+                    or isinstance(data["rec_score"], bool)
+                    or not math.isfinite(score)
+                    or not 0 <= score <= 1
+                ):
+                    return {}
+                found[order[index]] = {
+                    "text": clean_text(data["rec_text"]),
+                    "confidence": score,
+                }
+            except Exception:
+                return {}
+        try:
+            next(results)
+        except StopIteration:
+            pass
+        except Exception:
+            return {}
+        else:
+            return {}
+        for index, position in enumerate(positions):
+            best = max(
+                found[index * 2 : index * 2 + 2],
+                key=lambda value: value["confidence"],
+            )
+            original = items[position]
+            if not best["text"] or best["confidence"] < 0.95:
+                continue
+            if (
+                best["confidence"] <= (original.get("confidence") or 0)
+                and clean_text(best["text"]).upper()
+                != clean_text(original["text"]).upper()
+            ):
+                continue
+            original_value = parse_annotation(original["text"])
+            new_value = parse_annotation(best["text"])
+            if original_value != new_value and (
+                original_value is not None or new_value is not None
+            ):
+                continue
+            readings[position] = best
+    return readings
+
+
+def reocr_vertical_item(
+    ocr, page_image, item, padding=15, *, progress=None, reading=None
+):
+    crops = _vertical_crops(page_image, item, padding)
+    if not crops:
+        return item
+
+    results = [reading] if reading is not None else []
+    if reading is None:
+        for index, crop in enumerate(crops, 1):
+            if progress:
+                progress(f"rotation retry {index}/2")
+            results.extend(run_ocr(ocr, crop))
 
     if not results:
         return item
@@ -148,6 +265,13 @@ def reocr_vertical_item(ocr, page_image, item, padding=15):
         results,
         key=lambda x: (x["confidence"] if x["confidence"] is not None else 0),
     )
+
+    if (
+        not best["text"]
+        or best["confidence"] is None
+        or best["confidence"] <= (item.get("confidence") or 0)
+    ):
+        return item
 
     corrected = item.copy()
 
@@ -162,15 +286,28 @@ def reocr_vertical_item(ocr, page_image, item, padding=15):
     return corrected
 
 
-def fix_vertical_dimensions(ocr, page_image, items):
+def fix_vertical_dimensions(ocr, page_image, items, *, progress=None):
 
     corrected = []
+    readings = _read_vertical_words(ocr, page_image, items, progress)
 
-    for item in items:
+    for index, item in enumerate(items, 1):
 
         if "bbox" in item and is_vertical_bbox(item["bbox"]):
 
-            item = reocr_vertical_item(ocr, page_image, item)
+            item = reocr_vertical_item(
+                ocr,
+                page_image,
+                item,
+                progress=(
+                    lambda message: progress(
+                        f"vertical text {index}/{len(items)}; {message}"
+                    )
+                )
+                if progress
+                else None,
+                reading=readings.get(index - 1),
+            )
 
         corrected.append(item)
 

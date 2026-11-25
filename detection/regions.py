@@ -200,38 +200,26 @@ def find_dimension_cluster(
         cluster = [item]
         used.add(i)
 
-        changed = True
-
-        while changed:
-
-            changed = False
+        # Walk the growing cluster by index so newly found neighbors become
+        # search origins without mutating a list during iteration.
+        cluster_index = 0
+        while cluster_index < len(cluster):
+            existing_center = bbox_center(cluster[cluster_index]["bbox"])
 
             for j, candidate in enumerate(dimension_items):
-
                 if j in used:
                     continue
 
                 candidate_center = bbox_center(candidate["bbox"])
+                dx = candidate_center[0] - existing_center[0]
+                dy = candidate_center[1] - existing_center[1]
+                distance = (dx**2 + dy**2) ** 0.5
 
-                for existing in cluster:
+                if distance <= distance_threshold:
+                    cluster.append(candidate)
+                    used.add(j)
 
-                    existing_center = bbox_center(existing["bbox"])
-
-                    dx = candidate_center[0] - existing_center[0]
-
-                    dy = candidate_center[1] - existing_center[1]
-
-                    distance = (dx**2 + dy**2) ** 0.5
-
-                    if distance <= distance_threshold:
-
-                        cluster.append(candidate)
-
-                        used.add(j)
-
-                        changed = True
-
-                        break
+            cluster_index += 1
 
         clusters.append(cluster)
 
@@ -329,23 +317,6 @@ def crop_cutout_region(image, label):
     crop = image[crop_y0:crop_y1, crop_x0:crop_x1]
 
     return crop, {"x0": crop_x0, "y0": crop_y0, "x1": crop_x1, "y1": crop_y1}
-
-
-def crop_dimension_cluster(image, cluster_bbox, padding=250):
-
-    height, width = image.shape[:2]
-
-    x0 = max(0, cluster_bbox["x0"] - padding)
-
-    y0 = max(0, cluster_bbox["y0"] - padding)
-
-    x1 = min(width, cluster_bbox["x1"] + padding)
-
-    y1 = min(height, cluster_bbox["y1"] + padding)
-
-    crop = image[y0:y1, x0:x1]
-
-    return crop, {"x0": x0, "y0": y0, "x1": x1, "y1": y1}
 
 
 def find_detail_labels(ocr_items):
