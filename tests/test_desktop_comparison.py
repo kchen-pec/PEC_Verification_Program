@@ -699,6 +699,20 @@ class DesktopComparisonTests(unittest.TestCase):
         self.assertEqual(len(table.rows), 1)
         self.assertEqual(table.rows[0][0], 'PDF coverage')
 
+    def test_pending_row_is_one_line_and_carries_its_pdf_reasons_once(self):
+        table = Table()
+        reading = {'value': 5.47, 'unit': 'inch',
+                   'reason': 'OCR transcription needs review'}
+        pending = {'measurements': [{
+            'key': ['linear', 5.47, 'inch'], 'display_value': '5.47\nCUTOUT',
+            'count': 1, 'candidates': [reading, dict(reading)],
+        }]}
+        PanelPartApp._fill_review_table(table, {'unresolved': []}, pending)
+        self.assertEqual(table.rows, [(
+            'linear', '5.47 CUTOUT', 'inch', 1,
+            'Possible PDF match; approval needed; OCR transcription needs review',
+        )])
+
     def test_report_link_comes_from_matched_extraction(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

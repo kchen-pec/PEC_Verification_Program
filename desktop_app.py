@@ -54,6 +54,11 @@ from input.part import extract_part, load_part_json, ExtractionRequiredError
 from rendering.drawing import render_drawing_png
 
 
+def _one_line(values):
+    """Table rows are one line high; a DXF label like "5.47\\nCUTOUT" would be clipped."""
+    return tuple(' '.join(v.split()) if isinstance(v, str) else v for v in values)
+
+
 class PanelPartApp(tk.Tk):
 
     def __init__(self):
@@ -2352,16 +2357,13 @@ class PanelPartApp(tk.Tk):
                 self.tables['missing'], detail['missing_from_part']
             )
         quality = dict(detail.get('panel_quality', {}))
+        # Relevant PDF readings are the candidates of pending rows, which
+        # already show their reasons and highlight them; listing them again
+        # here duplicated every value.
         quality['unresolved'] = [
             dict(item, _source_side='panel')
             for item in quality.get('unresolved', [])
         ]
-        quality['unresolved'].extend(
-            dict(item, _source_side='part')
-            for item in detail.get('part_quality', {}).get(
-                'relevant_unresolved', []
-            )
-        )
         remaining_pdf = len(
             detail.get('part_quality', {}).get('unresolved', [])
         )
@@ -3025,12 +3027,12 @@ class PanelPartApp(tk.Tk):
             row = table.insert(
                 '',
                 'end',
-                values=(
+                values=_one_line((
                     label,
                     value,
                     item.get('unit', ''),
                     item.get('quantity', 1),
-                ),
+                )),
             )
             row_sources[row] = {'kind': 'layout', 'item': item}
         return row_sources
@@ -3055,7 +3057,7 @@ class PanelPartApp(tk.Tk):
                 row = table.insert(
                     '',
                     'end',
-                    values=(category, value, unit, item['count'], source),
+                    values=_one_line((category, value, unit, item['count'], source)),
                 )
                 row_sources[row] = {'kind': kind, 'item': item}
         return row_sources
@@ -3070,7 +3072,7 @@ class PanelPartApp(tk.Tk):
             if item.get('feature'):
                 category += f" ({item['feature']})"
             row = table.insert(
-                '', 'end', values=(category, value, unit, item['count'])
+                '', 'end', values=_one_line((category, value, unit, item['count']))
             )
             row_sources[row] = {'kind': 'measurements', 'item': item}
         for item in section.get('threads', []):
@@ -3078,12 +3080,12 @@ class PanelPartApp(tk.Tk):
             row = table.insert(
                 '',
                 'end',
-                values=(
+                values=_one_line((
                     'thread',
                     thread,
                     f'quantity {quantity}',
                     item['count'],
-                ),
+                )),
             )
             row_sources[row] = {'kind': 'threads', 'item': item}
         return row_sources
@@ -3093,6 +3095,13 @@ class PanelPartApp(tk.Tk):
         row_sources = {}
         for item in table.get_children():
             table.delete(item)
+
+        def reason_for(item, review_reason):
+            # The PDF readings behind a pending row keep their own reasons here, once.
+            notes = dict.fromkeys(
+                c['reason'] for c in item.get('candidates', []) if c.get('reason')
+            )
+            return '; '.join([review_reason, *notes])
 
         def add_measurements(section, review_reason, source_kind):
             section = section or {}
@@ -3121,13 +3130,13 @@ class PanelPartApp(tk.Tk):
                 row = table.insert(
                     '',
                     'end',
-                    values=(
+                    values=_one_line((
                         category,
                         item.get('display_value', value),
                         unit,
                         item.get('count', 1),
-                        review_reason,
-                    ),
+                        reason_for(item, review_reason),
+                    )),
                 )
                 row_sources[row] = {'kind': source_kind, 'item': item}
             for item in section.get('threads', []):
@@ -3143,13 +3152,13 @@ class PanelPartApp(tk.Tk):
                 row = table.insert(
                     '',
                     'end',
-                    values=(
+                    values=_one_line((
                         'thread',
                         thread,
                         f'quantity {quantity}',
                         item.get('count', 1),
-                        review_reason,
-                    ),
+                        reason_for(item, review_reason),
+                    )),
                 )
                 row_sources[row] = {'kind': source_kind, 'item': item}
 
@@ -3166,13 +3175,13 @@ class PanelPartApp(tk.Tk):
                 row = table.insert(
                     '',
                     'end',
-                    values=(
+                    values=_one_line((
                         item.get('category', group),
                         value,
                         item.get('unit', ''),
                         'Unknown' if item.get('quantity_unresolved') else item.get('quantity', item.get('count', 1)),
                         reason,
-                    ),
+                    )),
                 )
                 row_sources[row] = {'kind': 'quality', 'item': item}
         return row_sources
