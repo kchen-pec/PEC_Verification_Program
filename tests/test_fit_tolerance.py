@@ -32,18 +32,21 @@ def test_cad_geometry_matches_metric_cutout_within_default_band():
     assert result['status'] == 'PASS'
 
 
-def test_undersized_hole_fails_printed_minus_zero_tolerance():
-    hole = panel_item('diameter', 0.88, 0.875)  # 22.225 mm
+def test_printed_callout_is_the_hole_size_not_the_drafted_circle():
+    # Pilot light: ABB needs 22.3 +0.4/-0 mm; the panel prints ∅0.88 (22.35 mm)
+    # but the CAD circle is drawn at 0.875 (22.225 mm). The label wins.
     light = part_item('diameter', 22.3, tolerance=dict(plus=0.4, minus=0, unit='mm'))
-    assert not part_fits_panel(light, hole)
-    assert compare([hole], [light])['status'] in {'MISSING', 'FAIL'}
-    assert part_fits_panel(part_item('diameter', 22.3), hole)  # default +/-0.254 mm
+    assert part_fits_panel(light, panel_item('diameter', 0.88, 0.875))
+    assert compare([panel_item('diameter', 0.88, 0.875)], [light])['status'] == 'PASS'
+    undersized = panel_item('diameter', 0.87, 0.87)  # printed 22.098 mm
+    assert not part_fits_panel(light, undersized)
+    assert compare([undersized], [light])['status'] in {'MISSING', 'FAIL'}
 
 
 def test_min_callout_requires_at_least_the_nominal():
-    hole = panel_item('diameter', 0.88, 0.875)
-    assert not part_fits_panel(part_item('diameter', 22.3, text='∅22.3 MIN'), hole)
-    assert part_fits_panel(part_item('diameter', 22.2, text='∅22.2 MIN'), hole)
+    hole = panel_item('diameter', 0.88, 0.875)  # printed 22.352 mm
+    assert not part_fits_panel(part_item('diameter', 22.4, text='∅22.4 MIN'), hole)
+    assert part_fits_panel(part_item('diameter', 22.3, text='∅22.3 MIN'), hole)
 
 
 def test_values_outside_default_band_do_not_match_after_rounding():
@@ -76,7 +79,7 @@ def test_side_holes_by_a_cutout_block_a_clean_pass():
 
 def test_split_stacked_minus_zero_tolerance_is_a_minimum():
     from comparison.detail_part import mark_stacked_minus_zero
-    hole = panel_item('diameter', 0.88, 0.875)  # 22.225 mm
+    hole = panel_item('diameter', 0.87, 0.87)  # printed 22.098 mm: under 22.3 -0
     readings = [
         dict(part_item('diameter', 22.3, text='∅ 22.3'), source=dict(page=54, bbox=[361, 392.7, 380, 399.7])),
         dict(part_item('linear', 0, text='0', ident='z'), display_value='0', source=dict(page=54, bbox=[387.4, 396.0, 389.9, 400.8])),

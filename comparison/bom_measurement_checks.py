@@ -135,42 +135,63 @@ def _half_step(value):
     return 0.5 * 10 ** -(len(match.group(1)) if match else 0)
 
 
-def _unit_twin_confirmed(value, others):
-    """An OCR reading is trusted when its separately read inch/mm twin is
-    stacked right beside it and the two agree to their printed precision,
-    e.g. 5.47 over (139.0). Two independent misreads that still convert
-    correctly are very unlikely."""
+def _unit_twin(value, others):
+    """Find the same size printed in the other unit right beside this value.
+
+    Drawings print "5.47" over "(139.0)", or "Ø 22.3" beside '0.88"'. A twin
+    must be stacked or on the same row, on the same page, and agree after
+    conversion to the printed precision. Returns (unit, category): a value
+    without a unit takes the one its twin implies, and the Ø on either twin
+    makes both diameters. Two independent readings that still convert
+    correctly are very unlikely to be misreads.
+    """
     source = value.get("source", {})
-    box, unit = source.get("bbox"), value.get("unit")
-    other_unit = {"inch": "mm", "mm": "inch"}.get(unit)
+    box = source.get("bbox")
+    # Whole numbers are too coarse to prove anything ("10" ~ 0.4" within rounding).
     if (
-        not str(source.get("extraction", "")).startswith("ocr")
-        or value.get("conflicting_text")
+        value.get("conflicting_text")
         or value.get("value") is None
-        or not other_unit
         or not box
+        or _half_step(value) >= 0.5
     ):
-        return False
+        return None
     height = box[3] - box[1]
+    units = [value["unit"]] if value.get("unit") else ["inch", "mm"]
     for twin in others:
         twin_box = twin.get("source", {}).get("bbox")
         if (
             twin is value
-            or twin.get("unit") != other_unit
             or twin.get("value") is None
             or twin.get("conflicting_text")
             or twin.get("source", {}).get("page") != source.get("page")
             or not twin_box
-            or min(box[2], twin_box[2]) <= max(box[0], twin_box[0])
-            or max(twin_box[1] - box[3], box[1] - twin_box[3]) > height
+            or _half_step(twin) >= 0.5
         ):
             continue
-        inch, mm = (value, twin) if unit == "inch" else (twin, value)
-        if abs(inch["value"] * 25.4 - mm["value"]) <= (
-            _half_step(inch) * 25.4 + _half_step(mm) + 1e-9
-        ):
-            return True
-    return False
+        stacked = min(box[2], twin_box[2]) > max(box[0], twin_box[0]) and (
+            max(twin_box[1] - box[3], box[1] - twin_box[3]) <= height
+        )
+        same_row = min(box[3], twin_box[3]) > max(box[1], twin_box[1]) and (
+            max(twin_box[0] - box[2], box[0] - twin_box[2]) <= 4 * height
+        )
+        if not (stacked or same_row):
+            continue
+        for unit in units:
+            other = {"inch": "mm", "mm": "inch"}.get(unit)
+            # At least one of the pair must print its unit.
+            if not other or twin.get("unit") not in (
+                {other} if not value.get("unit") else {other, None}
+            ):
+                continue
+            inch, mm = (value, twin) if unit == "inch" else (twin, value)
+            if abs(inch["value"] * 25.4 - mm["value"]) <= (
+                _half_step(inch) * 25.4 + _half_step(mm) + 1e-9
+            ):
+                category = value.get("category")
+                if category == "linear" and twin.get("category") == "diameter":
+                    category = "diameter"
+                return unit, category
+    return None
 
 
 def numeric_part(part, *, all_dimensions=False):
@@ -178,19 +199,22 @@ def numeric_part(part, *, all_dimensions=False):
 
     The original extraction is never modified or marked verified. OCR, edited
     evidence, uncertain numbers and unspecified units remain pending review,
-    except an OCR value confirmed by its printed inch/mm twin.
+    except a value confirmed by its printed inch/mm twin, which also supplies
+    a missing unit (e.g. "Ø 22.3" beside '0.88"' is 22.3 mm).
     """
     result = deepcopy(part)
     accepted, unresolved = [], []
     pending = result.get("unresolved_dimensions", [])
-    for value in pending:
-        twin_confirmed = _unit_twin_confirmed(value, pending)
-        if twin_confirmed:
+    # Pair against the printed units only, so one inferred unit never seeds another.
+    twins = [_unit_twin(value, pending) for value in pending]
+    for value, twin in zip(pending, twins):
+        if twin:
             value["unit_twin_confirmed"] = True
+            value["unit"], value["category"] = twin
         usable = (
             (
                 value.get("source", {}).get("extraction") == "native_text"
-                or twin_confirmed
+                or twin is not None
             )
             and value.get("value") is not None
             and value.get("unit") in {"inch", "mm", "cm", "degree"}

@@ -76,14 +76,9 @@ def _to_mm(value, unit):
 
 
 def panel_actual_mm(item):
-    """Panel size in mm, using CAD geometry when it rounds to the printed value."""
-    value = item['value']
-    calculated = item.get('calculated_value')
-    if isinstance(calculated, (int, float)) and not isinstance(calculated, bool):
-        half_step = float(Decimal(1).scaleb(Decimal(str(value)).as_tuple().exponent)) / 2
-        if abs(calculated - float(value)) <= half_step + 1e-9:
-            value = calculated
-    return _to_mm(value, item.get('unit'))
+    """Panel size in mm from the printed callout: the shop cuts to the label
+    (∅0.88"), not to a drafting circle drawn at 0.875"."""
+    return _to_mm(item['value'], item.get('unit'))
 
 
 def part_range_mm(item):

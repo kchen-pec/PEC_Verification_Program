@@ -246,3 +246,38 @@ def test_ocr_value_confirmed_by_its_stacked_mm_twin():
     result, _ = numeric_part({"unresolved_dimensions": [dict(inch, conflicting_text=["547"]), mm]},
                              all_dimensions=True)
     assert not result["measurements"]  # an unsure reading confirms nothing
+
+
+def test_unitless_diameter_takes_mm_from_inch_twin_on_the_same_row():
+    # ABB catalogue p. 118: 'Ø 22.3' (no unit) beside '0.88"' on one row.
+    def native(text, value, unit, category, box):
+        return dict(category=category, display_value=text, value=value, unit=unit,
+                    source=dict(page=118, bbox=box, extraction="native_text"))
+
+    mm = native("Ø  22.3", 22.3, None, "diameter", [361, 393, 380, 400])
+    inch = native('0.88"', 0.88, "inch", "linear", [407, 393, 422, 400])
+    result, _ = numeric_part({"unresolved_dimensions": [mm, inch]}, all_dimensions=True)
+    assert [(m["unit"], m["category"]) for m in result["measurements"]] == [
+        ("mm", "diameter"), ("inch", "diameter")]
+    far = dict(inch, source=dict(inch["source"], bbox=[520, 393, 535, 400]))
+    result, _ = numeric_part({"unresolved_dimensions": [mm, far]}, all_dimensions=True)
+    assert result["unresolved_dimensions"][0]["unit"] is None  # too far apart to pair
+    assert result["measurements"][0]["category"] == "linear"
+    coarse = dict(mm, display_value="Ø 22", value=22.0)  # whole number proves nothing
+    result, _ = numeric_part({"unresolved_dimensions": [coarse, inch]}, all_dimensions=True)
+    assert result["unresolved_dimensions"][0]["unit"] is None
+
+
+def test_inferred_unit_never_seeds_another_inference():
+    # '0.88"' prints its unit; 'Ø 22.3' borrows mm from it. The unitless 0.878
+    # under 22.3 must not then borrow inch from that borrowed unit.
+    def native(text, value, unit, category, box):
+        return dict(category=category, display_value=text, value=value, unit=unit,
+                    source=dict(page=118, bbox=box, extraction="native_text"))
+
+    inch = native('0.88"', 0.88, "inch", "linear", [407, 393, 422, 400])
+    mm = native("Ø  22.3", 22.3, None, "diameter", [361, 393, 380, 400])
+    loose = native("0.878", 0.878, None, "linear", [361, 401, 380, 408])
+    result, _ = numeric_part({"unresolved_dimensions": [inch, mm, loose]}, all_dimensions=True)
+    assert [m["display_value"] for m in result["measurements"]] == ['0.88"', "Ø  22.3"]
+    assert result["unresolved_dimensions"][0]["unit"] is None
