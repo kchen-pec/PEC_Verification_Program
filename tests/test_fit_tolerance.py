@@ -89,3 +89,38 @@ def test_split_stacked_minus_zero_tolerance_is_a_minimum():
     assert not part_fits_panel(marked[0], hole)
     assert part_fits_panel(marked[0], panel_item('diameter', 0.88, 0.8800))  # 22.352 mm
     assert part_fits_panel(readings[0], hole)  # unmarked: default band
+
+
+def test_max_callout_allows_up_to_the_nominal():
+    hole = panel_item('diameter', 0.88, 0.875)  # printed 22.352 mm
+    assert part_fits_panel(part_item('diameter', 22.4, text='∅22.4 MAX'), hole)
+    assert not part_fits_panel(part_item('diameter', 22.3, text='∅22.3 MAX'), hole)
+
+
+def test_iso_hole_fit_and_square_cutout_match_the_panel():
+    from parsing.pdf_dimensions import parse_annotation
+
+    fit = parse_annotation('∅22.3 H11')  # +0.13/-0 mm
+    assert part_fits_panel(dict(fit, verified=True), panel_item('diameter', 0.88, 0.875))
+    square = dict(parse_annotation('3.62" SQ'), id='sq', verified=True, source=dict(sha256='part'))
+    panel = [panel_item('linear', 3.62, feature='cutout', handle='A'),
+             panel_item('linear', 3.62, feature='cutout', handle='B')]
+    assert compare(panel, [square])['status'] == 'PASS'
+
+
+def test_one_uncounted_pdf_hole_is_review_not_fail():
+    panel = [panel_item('diameter', 0.17, quantity=4)]
+    hole = part_item('diameter', 0.17, 'inch')
+    pdf = dict(purpose='part_measurements', part_number='P-1', measurements=[hole],
+               source=dict(format='PDF'), coverage_confirmed=True)
+    from comparison.detail_part import compare_detail_to_part
+    result = compare_detail_to_part(
+        dict(details={'DETAIL X': dict(measurements=panel)}), pdf, 'DETAIL X'
+    )
+    assert result['status'] == 'REVIEW'
+    assert any('without a count' in r for r in result['review_reasons'])
+    counted = dict(hole, quantity=2, explicit_quantity=True)
+    result = compare_detail_to_part(
+        dict(details={'DETAIL X': dict(measurements=panel)}), dict(pdf, measurements=[counted]), 'DETAIL X'
+    )
+    assert not any('without a count' in r for r in result['review_reasons'])

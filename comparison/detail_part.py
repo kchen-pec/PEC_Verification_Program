@@ -98,6 +98,8 @@ def part_range_mm(item):
     text = str(item.get('display_value') or item.get('text') or '')
     if re.search(r'\bMIN\b', text, re.I):
         return nominal, nominal + FIT_TOLERANCE_MM
+    if re.search(r'\bMAX\b', text, re.I):
+        return nominal - FIT_TOLERANCE_MM, nominal
     return nominal - FIT_TOLERANCE_MM, nominal + FIT_TOLERANCE_MM
 
 
@@ -477,6 +479,20 @@ def compare_detail_to_part(
     )
     missing_measurements = panel_measurements - comparison_part_measurements
     missing_threads = panel_threads - part_threads
+    # Datasheets often draw one hole of a pattern without printing a count:
+    # a short hole count is then unconfirmed, not a definite mismatch.
+    uncounted_pattern = False
+    for item in detail.get('measurements', []):
+        try:
+            key = measurement_key(item)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not key[0].startswith('diameter') or not missing_measurements[key]:
+            continue
+        fitting = [p for p in part_items if part_fits_panel(p, item)]
+        # One PDF callout with no count; CAD parts list every hole separately.
+        if is_pdf and len(fitting) == 1 and not fitting[0].get('explicit_quantity'):
+            uncounted_pattern = True
     matched_measurements = panel_measurements & comparison_part_measurements
     matched_threads = panel_threads & part_threads
     measurements_match = not missing_measurements
@@ -570,6 +586,10 @@ def compare_detail_to_part(
     if invalid_panel:
         review_reasons.append(
             'panel detail has measurements without numeric values'
+        )
+    if uncounted_pattern:
+        review_reasons.append(
+            'part drawing shows the hole size without a count; confirm how many holes it needs'
         )
     if missing_measurements and invalid_part:
         review_reasons.append(

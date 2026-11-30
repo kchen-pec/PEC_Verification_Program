@@ -41,6 +41,20 @@ def size_pair(text):
     ]
 
 
+# ISO 286-1 standard tolerance grades in µm, by nominal size up to (mm).
+_IT_SIZES = (3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500)
+_H_HOLE_IT = {
+    6: (6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40),
+    7: (10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63),
+    8: (14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97),
+    9: (25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155),
+    10: (40, 48, 58, 70, 84, 100, 120, 140, 160, 185, 210, 230, 250),
+    11: (60, 75, 90, 110, 130, 160, 190, 220, 250, 290, 320, 360, 400),
+    12: (100, 120, 150, 180, 210, 250, 300, 350, 400, 460, 520, 570, 630),
+    13: (140, 180, 220, 270, 330, 390, 460, 540, 630, 720, 810, 890, 970),
+}
+
+
 def numeric(text):
     text = text.replace('-', ' ')
     return sum(float(Fraction(p)) for p in text.split())
@@ -60,7 +74,7 @@ def unit_name(text):
 
 def declared_units(text):
     matches = re.findall(
-        r'(?:ALL\s*)?DIMENSIONS\s*(?:ARE\s*)?IN\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH)\b',
+        r'(?:ALL\s*)?(?:DIMENSIONS|MEASUREMENTS)\s*(?:ARE\s*)?(?:SHOWN\s*|GIVEN\s*)?IN\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH)\b',
         text,
         re.I,
     )
@@ -77,7 +91,7 @@ def declared_units(text):
         'mm' if value.upper() == 'MM' else 'inch' for value in captions
     )
     labels = re.findall(
-        r'\b(?:UNITS|DIMENSIONS)\s*[:=]\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH|IN)\b',
+        r'\b(?:UNITS?|DIMENSIONS)\s*[:=]\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH|IN)\b',
         text,
         re.I,
     )
@@ -88,10 +102,15 @@ def declared_units(text):
     return next(iter(units)) if len(units) == 1 else None
 
 
+def _unit(word):
+    return 'mm' if word.upper().startswith(('MM', 'MILLI')) else 'inch'
+
+
 def alternate_units(text):
     """Only use an explicit drawing legend to interpret parenthesized units."""
+    # "IN MM (INCHES)" or "IN INCHES [MM]": the bracketed unit is the alternate.
     matches = re.findall(
-        r'DIMENSIONS\s*(?:ARE\s*)?IN\s*(?:MILLIMETERS|MILLIMETRES|MM)\s*\(\s*(INCHES|INCH|IN)\s*\)',
+        r'DIMENSIONS\s*(?:ARE\s*)?(?:SHOWN\s*)?IN\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH)\s*[\[(]\s*(MILLIMETERS|MILLIMETRES|MM|INCHES|INCH|IN)\s*[\])]',
         text,
         re.I,
     )
@@ -105,8 +124,11 @@ def alternate_units(text):
         for first, second in ordered
         if unit_name(first) == declared_units(text)
     }
-    if matches and declared_units(text) == 'mm':
-        alternatives.add('inch')
+    alternatives.update(
+        _unit(second)
+        for first, second in matches
+        if _unit(first) == declared_units(text) != _unit(second)
+    )
     return next(iter(alternatives)) if len(alternatives) == 1 else None
 
 
@@ -132,6 +154,11 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
     ).strip()
     # European decimal comma ("22,3"); 3 trailing digits would be a thousands separator.
     text = re.sub(r'(?<=\d),(?=\d{1,2}(?!\d))', '.', text)
+    # OCR reads the diameter glyph as 0 or O: "022.3", "O.88". A drawing never
+    # prints a leading zero before more digits, and "0.88" is left untouched.
+    text, glyph_guess = re.subn(
+        r'^((?:\d+\s*[Xx×]\s*)?)(?:0(?=\d+\.\d)|[Oo](?=\.?\d))', r'\1Ø', text
+    )
     # "68 x 68" is a width-by-height pair, not 68 holes; callers split it.
     if size_pair(text):
         return None
@@ -142,24 +169,27 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         default_unit = alternate_unit
     quantity = 1
     q = re.match(
-        r'^(?:(\d+)\s*(?:[Xx×]|HOLES?\b)|\((\d+)\))\s*(?=[Ø⌀∅ΦRM#\d.])',
+        r'^(?:(\d+)\s*(?:[Xx×]|HOLES?\b)|\((\d+)\)|(\d+)\s*-(?=\s*[Ø⌀∅Φ]))\s*(?=[Ø⌀∅ΦRM#\d.])',
         text,
         re.I,
     )
     if q:
-        quantity, text = int(q[1] or q[2]), text[q.end() :]
-    suffix = re.search(r'\s+(\d+)\s*(?:PL|PLCS?|PLACES|HOLES?)\.?$', text, re.I)
+        quantity, text = int(q[1] or q[2] or q[3]), text[q.end() :]
+    suffix = re.search(
+        r'\s+(?:(\d+)\s*(?:PL|PLCS?|PLACES|HOLES?)\.?|\(?(\d+)\s*[Xx×]\)?)$', text, re.I
+    )
     if suffix:
-        if q and quantity != int(suffix[1]):
+        count = int(suffix[1] or suffix[2])
+        if q and quantity != count:
             return None
-        quantity, text = int(suffix[1]), text[: suffix.start()].rstrip(' ,;')
+        quantity, text = count, text[: suffix.start()].rstrip(' ,;')
     if quantity < 1:
         return None
     # Quantity notes commonly follow the diameter marker, for example
     # ".125 DIA., 2 HOLES". Remove the quantity before classifying the suffix.
-    suffix_diameter = bool(re.search(r'\s+(?:DIA\.?|DIAMETER)$', text, re.I))
-    if suffix_diameter:
-        text = 'Ø ' + re.sub(r'\s+(?:DIA\.?|DIAMETER)$', '', text, flags=re.I)
+    dia = r'\s+(?:DIA\.?|DIAMETER)(?:\s+THRU\.?)?$'
+    if re.search(dia, text, re.I):
+        text = 'Ø ' + re.sub(dia, '', text, flags=re.I)
     # These suffixes describe an explicit linear size, not unrelated prose.
     descriptor = re.search(r'\s+(?:LETTERING|THK(?:\s+SHT\.?)?)$', text, re.I)
     if descriptor:
@@ -167,10 +197,12 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
     reference = bool(re.search(r'\bREF\.?$', text, re.I)) or (
         parenthesized and not alternate_unit
     )
-    # THRU/SQ do not change the size; MIN stays in display_value for part_range_mm.
-    text = re.sub(
-        r'(?:\s*(?:REF|TYP|THRU|SQ|MIN)\.?)+$', '', text, flags=re.I
-    ).strip()
+    # THRU does not change the size; MIN/MAX stay in display_value for
+    # part_range_mm; a square cutout has two equal sides.
+    tail = re.search(r'(?:\s*(?:REF|TYP|THRU|SQ|MIN|MAX)\.?)+$', text, re.I)
+    square = bool(tail and re.search(r'SQ', tail[0], re.I))
+    if tail:
+        text = text[: tail.start()].strip()
     # Threads are never interpreted as a linear value or a tolerance.
     thread = re.sub(
         r'\s+(?:TAP(?:PED)?(?:\s+HOLE)?|THRU)\.?$', '', text, flags=re.I
@@ -208,17 +240,24 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         try:
             alternate = {
                 'value': numeric(dual[1] or dual[3]),
-                'unit': unit_name(dual[2] or dual[4])
-                or (alternate_unit if dual[3] else None),
+                # The drawing legend ("INCHES [MM]") names the bracketed unit.
+                'unit': unit_name(dual[2] or dual[4]) or alternate_unit,
             }
         except (ValueError, ZeroDivisionError):
             return None
         rest = rest[: dual.start()].strip()
+    # ISO hole fit ("Ø22.3 H11"): basic-hole tolerance is +IT grade / -0, in mm.
+    iso = re.fullmatch(r'\s*([A-Z]{1,2}|[a-z]{1,2})(\d{1,2})', rest)
+    if iso:
+        rest = ''
+    if re.fullmatch(r'\(\s*[+-].*\)', rest):
+        rest = rest[1:-1].strip()  # "(+0.4/-0)"
     symmetric = re.fullmatch(rf'\+/-\s*({NUMBER})\s*({UNIT})?', rest, re.I)
     asymmetric = re.fullmatch(rf'\+\s*({NUMBER})\s*/?\s*-\s*({NUMBER})', rest)
     # "-0 +0.6" (reversed) or a lone "+0.8" (DIN cutouts: implied -0).
     reversed_ = re.fullmatch(rf'-\s*({NUMBER})\s*/?\s*\+\s*({NUMBER})', rest)
-    plus_only = re.fullmatch(rf'\+\s*({NUMBER})', rest)
+    # A lone "+0.8", or a stacked "+0.4 0" whose lower line lost its minus.
+    plus_only = re.fullmatch(rf'\+\s*({NUMBER})(?:\s*/?\s*0(?:\.0*)?)?', rest)
     if reversed_:
         asymmetric = [None, reversed_[2], reversed_[1]]
     elif plus_only:
@@ -247,8 +286,20 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         tolerance = {'unresolved': rest}
     elif rest and rest not in {'°', 'DEG'}:
         return None
+    if iso:
+        grade = _H_HOLE_IT.get(int(iso[2])) if iso[1] == 'H' else None
+        band = next(
+            (it for top, it in zip(_IT_SIZES, grade or ()) if value <= top), None
+        )
+        tolerance = (
+            {'plus': band / 1000, 'minus': 0, 'unit': 'mm', 'fit': iso[0]}
+            if band
+            else {'unresolved': iso[0]}  # shaft or unsupported fit class
+        )
     # "10.5 ± 0.1 mm": a unit written once at the end applies to the value too.
     value_unit = match['unit'] or (symmetric[2] if symmetric else None)
+    if iso and not value_unit:
+        value_unit, default_unit = 'mm', 'mm'  # ISO 286 fits are metric
     prefix = (match['prefix'] or '').upper()
     category = (
         'angle'
@@ -264,11 +315,14 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         if category == 'angle'
         else unit_name(value_unit) or default_unit
     )
+    if square and category == 'linear':
+        quantity *= 2
     return {
         'category': category,
         'value': value,
         'unit': unit,
         'quantity': quantity,
+        **({'square': True} if square and category == 'linear' else {}),
         'explicit_quantity': bool(q or suffix),
         'display_value': raw,
         'tolerance': tolerance,
@@ -281,8 +335,10 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
             if tolerance and 'unresolved' in tolerance
             else {}
         ),
+        **({'glyph_inferred': True} if glyph_guess else {}),
         'bare_integer': match['number'].isdigit()
         and not prefix
         and not match['unit']
-        and not rest,
+        and not rest
+        and not iso,
     }

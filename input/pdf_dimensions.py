@@ -98,6 +98,15 @@ def _cutout_pairs(items):
             scalar + r'\s*[x\u00d7]\s*' + scalar, item['text'], re.I
         )
         if not match:
+            # "PANEL CUTOUT 92 x 45": no units printed, the page unit applies.
+            split = size_pair(
+                re.sub(r'^.*?\bCUT[- ]?OUT\b\s*[:=]?\s*', '', item['text'], flags=re.I)
+            )
+            label = dict(text=item['text'], bbox=item['bbox'], method=item['method'])
+            pairs.extend(
+                dict(item, text=text, size_pair=True, cutout_label=label)
+                for text in split or ()
+            )
             continue
         for value, tolerance, unit in (match.groups()[:3], match.groups()[3:]):
             text = value + ' ' + unit
@@ -219,29 +228,53 @@ def _cutout_labels(items, unit, alternate_unit):
     return features
 
 
+def _raster_lines(page, dpi=150):
+    """Straight lines in the rendered page, in PDF points (for scanned drawings)."""
+    import cv2
+    import numpy as np
+    import pymupdf
+
+    from config import CV_CANNY_HIGH, CV_CANNY_LOW, CV_MIN_LINE_LENGTH
+
+    pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
+    image = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.stride)
+    found = cv2.HoughLinesP(
+        cv2.Canny(image[:, : pix.width], CV_CANNY_LOW, CV_CANNY_HIGH),
+        1, np.pi / 180, 50,
+        minLineLength=CV_MIN_LINE_LENGTH,
+        maxLineGap=2,  # small gap: lettering must not merge into a line
+    )
+    scale, x0, y0 = 72 / dpi, page.rect.x0, page.rect.y0
+    return [
+        (ax * scale + x0, ay * scale + y0, bx * scale + x0, by * scale + y0)
+        for (ax, ay, bx, by), in (found if found is not None else ())
+    ]
+
+
 def _on_dimension_lines(page, items, parsed):
     """Indexes of bare integers printed along a vector dimension line.
 
     Balloons sit in circles and page numbers stand alone; a dimension value
     sits on (or in a gap of) a straight line parallel to its text.
-    shortcut: vector lines only, so raster/OCR pages keep integers in review.
+    Scanned pages use straight lines found in the rendered image.
     """
-    wanted = [
-        i
-        for i, p in enumerate(parsed)
-        if p and p.get('bare_integer') and items[i]['method'] == 'native_text'
-    ]
+    wanted = [i for i, p in enumerate(parsed) if p and p.get('bare_integer')]
     if not wanted:
         return set()
     limit = 0.5 * max(page.rect.width, page.rect.height)  # not frames/footer rules
+    lines = [
+        (*entry[1], *entry[2])
+        for drawing in page.get_drawings()
+        for entry in drawing['items']
+        if entry[0] == 'l'
+    ]
+    if any(items[i]['method'] != 'native_text' for i in wanted):
+        lines += _raster_lines(page)
     segments = []
-    for drawing in page.get_drawings():
-        for entry in drawing['items']:
-            if entry[0] == 'l':
-                (ax, ay), (bx, by) = entry[1], entry[2]
-                length = math.hypot(bx - ax, by - ay)
-                if 0 < length <= limit:
-                    segments.append((ax, ay, bx - ax, by - ay, length))
+    for ax, ay, bx, by in lines:
+        length = math.hypot(bx - ax, by - ay)
+        if 0 < length <= limit:
+            segments.append((ax, ay, bx - ax, by - ay, length))
     found = set()
     for i in wanted:
         x0, y0, x1, y1 = items[i]['bbox']
@@ -843,6 +876,15 @@ def extract_pdf_dimensions(
                 parse_annotation(item['text'], unit, alternate_unit)
                 for item in items
             ]
+            sizes = [
+                p['value']
+                for p in parsed_items
+                if p and p.get('value') and p['category'] in {'linear', 'diameter', 'radius'}
+            ]
+            # Flag only, never applied: no value under 3 and some over 20 reads as mm.
+            looks_metric = (
+                unit is None and len(sizes) >= 3 and min(sizes) >= 3 and max(sizes) >= 20
+            )
             on_lines = _on_dimension_lines(page, items, parsed_items)
             parsed_items = [
                 dict(p, bare_integer=False)
@@ -934,6 +976,14 @@ def extract_pdf_dimensions(
                     and parsed['category'] != 'thread'
                 ):
                     reasons.append('Unit is not established')
+                    if looks_metric:
+                        reasons.append(
+                            'Page values look metric (mm); confirm the drawing legend'
+                        )
+                if parsed.get('glyph_inferred'):
+                    reasons.append(
+                        'Leading 0/O read as the diameter symbol; confirm in the source'
+                    )
                 if parsed.get('bare_integer'):
                     reasons.append(
                         'Isolated integer may be a balloon, count, or page number'

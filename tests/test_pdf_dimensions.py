@@ -107,6 +107,35 @@ class PdfDimensionTests(unittest.TestCase):
         self.assertEqual(parse_annotation('4X .88')['quantity'], 4)
         self.assertEqual(size_pair('92 x 45 mm'), ['92 mm', '45 mm'])
         self.assertIsNone(size_pair('4X .88'))
+        # Stacked tolerances whose lower line lost its minus, or in parentheses.
+        self.assertEqual(tol('Ø22.3 +0.4 0'), (22.3, 0.4, 0))
+        self.assertEqual(tol('Ø22.3 (+0.4/-0)'), (22.3, 0.4, 0))
+        self.assertEqual(parse_annotation('.88 DIA THRU')['category'], 'diameter')
+        for text in ['4-Ø.20', 'Ø.20 (4x)', 'Ø.20 4X']:
+            self.assertEqual(parse_annotation(text)['quantity'], 4, text)
+
+    def test_ocr_diameter_glyph_misread_as_zero_or_o(self):
+        for text in ['022.3', 'O22.3', 'O.88']:
+            parsed = parse_annotation(text)
+            self.assertEqual(
+                (parsed['category'], parsed['glyph_inferred']), ('diameter', True)
+            )
+        for text in ['0.88', '08', '0123']:
+            self.assertNotEqual(parse_annotation(text)['category'], 'diameter')
+
+    def test_more_unit_legends(self):
+        from parsing.pdf_dimensions import alternate_units, declared_units
+
+        for text in ['Unit: mm', 'Dimensions shown in mm', 'Measurements in mm']:
+            self.assertEqual(declared_units(text), 'mm', text)
+        self.assertEqual(alternate_units('Dimensions in inches (mm)'), 'mm')
+        self.assertEqual(alternate_units('DIMENSIONS ARE IN INCHES [MM]'), 'mm')
+        self.assertEqual(alternate_units('Dimensions in mm (inches)'), 'inch')
+        # The legend's alternate unit applies to square brackets too.
+        self.assertEqual(
+            parse_annotation('.88 [22.4]', 'inch', 'mm')['alternate'],
+            {'value': 22.4, 'unit': 'mm'},
+        )
 
     def test_all_pages_native_repeat_preservation(self):
         self.make_pdf(
@@ -153,6 +182,33 @@ class PdfDimensionTests(unittest.TestCase):
         )
         self.assertFalse(found['45 +0.6']['bare_integer'])
         self.assertEqual(found['45 +0.6']['unit'], 'mm')
+
+    def test_unitless_cutout_prose_and_metric_hint(self):
+        self.make_pdf([['PANEL CUTOUT 92 x 45', '35.5', '60']])
+        result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
+        found = {c['display_value']: c for c in result['unresolved_dimensions']}
+        self.assertEqual(found['92']['feature'], 'cutout')
+        self.assertFalse(found['45']['bare_integer'])
+        self.assertIn('look metric', found['35.5']['reason'])
+
+    def test_scanned_integer_on_a_drawn_line_is_a_dimension(self):
+        from input.pdf_dimensions import _on_dimension_lines
+
+        image = np.full((300, 400), 255, np.uint8)
+        image[148:150, 60:190] = 0  # dimension line under "68"
+        image[228:230, 60:190] = 0  # table rules around "12"
+        image[250:252, 60:190] = 0
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=300)
+            pix = pymupdf.Pixmap(pymupdf.csGRAY, 400, 300, image.tobytes(), False)
+            page.insert_image(page.rect, pixmap=pix)
+            items = [
+                dict(text=t, bbox=b, method='ocr', direction=(1, 0))
+                for t, b in [('68', [100, 132, 116, 146]), ('12', [100, 233, 116, 247]),
+                             ('317', [360, 20, 380, 34])]
+            ]
+            found = _on_dimension_lines(page, items, [parse_annotation(i['text']) for i in items])
+        self.assertEqual(found, {0})
 
     def test_page_selection_validated(self):
         self.assertEqual(select_pages('2-4,1,2', 4), [1, 2, 3, 4])
