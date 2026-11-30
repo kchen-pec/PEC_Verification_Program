@@ -17,7 +17,7 @@ from input.pdf_dimensions import (
     _native,
     _ocr_tiles,
 )
-from parsing.pdf_dimensions import parse_annotation
+from parsing.pdf_dimensions import parse_annotation, size_pair
 from output.pdf_review import apply_pdf_review, write_pdf_review
 from input.part import load_part_json, ExtractionRequiredError
 from comparison.detail_part import compare_detail_to_part
@@ -85,6 +85,29 @@ class PdfDimensionTests(unittest.TestCase):
         self.assertEqual(parse_annotation('2-1/4\u201d')['value'], 2.25)
         self.assertIsNone(parse_annotation('10 +1/0/-1'))
 
+    def test_common_datasheet_callouts(self):
+        def tol(text):
+            parsed = parse_annotation(text)
+            return parsed['value'], parsed['tolerance']['plus'], parsed['tolerance']['minus']
+
+        # DIN cutouts print a one-sided tolerance with an implied -0.
+        self.assertEqual(tol('92+0.8'), (92, 0.8, 0))
+        self.assertEqual(tol('Ø22.5 +0.4'), (22.5, 0.4, 0))
+        self.assertEqual(tol('45 -0 +0.6'), (45, 0.6, 0))
+        self.assertEqual(parse_annotation('Ø 22,3')['value'], 22.3)
+        self.assertEqual(parse_annotation('1,250 mm'), None)
+        thru = parse_annotation('Ø.17 THRU 4 PL')
+        self.assertEqual((thru['value'], thru['quantity']), (0.17, 4))
+        self.assertEqual(parse_annotation('3.62" SQ.')['value'], 3.62)
+        self.assertEqual(parse_annotation('Ø22.3 MIN')['display_value'], 'Ø22.3 MIN')
+        self.assertEqual(parse_annotation('M6 THRU')['category'], 'thread')
+        # A size pair is never read as 68 holes of 68.
+        self.assertIsNone(parse_annotation('68 x 68'))
+        self.assertIsNone(parse_annotation('92 x 45.5'))
+        self.assertEqual(parse_annotation('4X .88')['quantity'], 4)
+        self.assertEqual(size_pair('92 x 45 mm'), ['92 mm', '45 mm'])
+        self.assertIsNone(size_pair('4X .88'))
+
     def test_all_pages_native_repeat_preservation(self):
         self.make_pdf(
             [
@@ -103,6 +126,33 @@ class PdfDimensionTests(unittest.TestCase):
         self.assertEqual(candidates[0]['unit'], 'inch')
         self.assertEqual(candidates[2]['source']['page'], 2)
         self.assertEqual(result['measurements'], [])
+
+    def test_metric_integers_on_dimension_lines_and_size_pairs(self):
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=500)
+            page.insert_text((30, 40), 'Dimensions in mm')
+            page.insert_text((60, 100), '68')  # above a dimension line
+            page.draw_line((40, 104), (140, 104))
+            page.insert_text((60, 160), '12')  # table cell: rules both sides
+            page.draw_line((40, 150), (140, 150))
+            page.draw_line((40, 165), (140, 165))
+            page.insert_text((30, 220), '92+0.8 x 45+0.6')
+            page.insert_text((370, 480), '317')  # page number
+            doc.save(self.pdf)
+        result = extract_pdf_dimensions(self.pdf, 'P1', ocr_mode='never')
+        found = {
+            c['display_value']: c for c in result['unresolved_dimensions']
+        }
+        self.assertFalse(found['68']['bare_integer'])
+        self.assertEqual(found['68']['unit'], 'mm')
+        self.assertTrue(found['12']['bare_integer'])
+        self.assertTrue(found['317']['bare_integer'])
+        self.assertEqual(
+            (found['92 +0.8']['value'], found['92 +0.8']['tolerance']['plus']),
+            (92, 0.8),
+        )
+        self.assertFalse(found['45 +0.6']['bare_integer'])
+        self.assertEqual(found['45 +0.6']['unit'], 'mm')
 
     def test_page_selection_validated(self):
         self.assertEqual(select_pages('2-4,1,2', 4), [1, 2, 3, 4])

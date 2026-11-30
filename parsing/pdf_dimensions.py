@@ -11,6 +11,36 @@ VALUE = re.compile(
 )
 
 
+_SIDE = rf'({NUMBER})\s*((?:\+/-|±|-\s*0\s*/?\s*\+|\+)\s*{NUMBER}(?:\s*/?\s*-\s*{NUMBER})?)?\s*({UNIT})?'
+_PAIR = re.compile(rf'{_SIDE}\s*[xX×]\s*{_SIDE}', re.I)
+
+
+def size_pair(text):
+    """Split '92+0.8 x 45+0.6 mm' into its two sizes; None if not a pair.
+
+    '4X .88' (small integer, then a plain decimal) stays a quantity.
+    """
+    match = _PAIR.fullmatch(text.strip())
+    if not match:
+        return None
+    left, left_tol, left_unit, right, right_tol, right_unit = match.groups()
+    if (
+        left.isdigit()
+        and int(left) <= 12
+        and not (left_tol or right_tol or left_unit)
+        and not right.isdigit()
+    ):
+        return None
+    left_unit = left_unit or right_unit  # "92 x 45 mm": one unit for both
+    return [
+        ' '.join(p for p in (value, tol, unit) if p)
+        for value, tol, unit in (
+            (left, left_tol, left_unit),
+            (right, right_tol, right_unit),
+        )
+    ]
+
+
 def numeric(text):
     text = text.replace('-', ' ')
     return sum(float(Fraction(p)) for p in text.split())
@@ -100,6 +130,11 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         .replace('\u201d', '"')
         .replace('\u201c', '"'),
     ).strip()
+    # European decimal comma ("22,3"); 3 trailing digits would be a thousands separator.
+    text = re.sub(r'(?<=\d),(?=\d{1,2}(?!\d))', '.', text)
+    # "68 x 68" is a width-by-height pair, not 68 holes; callers split it.
+    if size_pair(text):
+        return None
     parenthesized = text.startswith('(') and text.endswith(')')
     if parenthesized:
         text = text[1:-1].strip()
@@ -132,7 +167,10 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
     reference = bool(re.search(r'\bREF\.?$', text, re.I)) or (
         parenthesized and not alternate_unit
     )
-    text = re.sub(r'\s*(?:REF|TYP)\.?$', '', text, flags=re.I).strip()
+    # THRU/SQ do not change the size; MIN stays in display_value for part_range_mm.
+    text = re.sub(
+        r'(?:\s*(?:REF|TYP|THRU|SQ|MIN)\.?)+$', '', text, flags=re.I
+    ).strip()
     # Threads are never interpreted as a linear value or a tolerance.
     thread = re.sub(
         r'\s+(?:TAP(?:PED)?(?:\s+HOLE)?|THRU)\.?$', '', text, flags=re.I
@@ -178,6 +216,13 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         rest = rest[: dual.start()].strip()
     symmetric = re.fullmatch(rf'\+/-\s*({NUMBER})\s*({UNIT})?', rest, re.I)
     asymmetric = re.fullmatch(rf'\+\s*({NUMBER})\s*/?\s*-\s*({NUMBER})', rest)
+    # "-0 +0.6" (reversed) or a lone "+0.8" (DIN cutouts: implied -0).
+    reversed_ = re.fullmatch(rf'-\s*({NUMBER})\s*/?\s*\+\s*({NUMBER})', rest)
+    plus_only = re.fullmatch(rf'\+\s*({NUMBER})', rest)
+    if reversed_:
+        asymmetric = [None, reversed_[2], reversed_[1]]
+    elif plus_only:
+        asymmetric = [None, plus_only[1], '0']
     if symmetric:
         try:
             tolerance = {

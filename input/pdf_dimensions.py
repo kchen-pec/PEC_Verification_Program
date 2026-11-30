@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from parsing.pdf_dimensions import declared_units, alternate_units, parse_annotation, unit_name
-from parsing.pdf_dimensions import NUMBER
+from parsing.pdf_dimensions import NUMBER, size_pair
 
 
 class PdfExtractionCancelled(Exception):
@@ -85,9 +85,14 @@ def _cutout_pairs(items):
     scalar = rf'({NUMBER})(?:\s*(?:\u00b1|\+/-)\s*({NUMBER}))?\s*(mm|inches|inch|in\b)'
     pairs = []
     for item in items:
-        if item.get('cutout_label') or not re.search(
-            r'\bCUTOUT\b', item['text'], re.I
-        ):
+        if item.get('cutout_label') or item.get('size_pair'):
+            continue
+        # A standalone "92+0.8 x 45+0.6" label: two sizes, page unit applies.
+        split = size_pair(item['text'])
+        if split:
+            pairs.extend(dict(item, text=text, size_pair=True) for text in split)
+            continue
+        if not re.search(r'\bCUTOUT\b', item['text'], re.I):
             continue
         match = re.search(
             scalar + r'\s*[x\u00d7]\s*' + scalar, item['text'], re.I
@@ -102,6 +107,7 @@ def _cutout_pairs(items):
                 dict(
                     item,
                     text=text,
+                    size_pair=True,
                     cutout_label=dict(
                         text=item['text'],
                         bbox=item['bbox'],
@@ -213,6 +219,56 @@ def _cutout_labels(items, unit, alternate_unit):
     return features
 
 
+def _on_dimension_lines(page, items, parsed):
+    """Indexes of bare integers printed along a vector dimension line.
+
+    Balloons sit in circles and page numbers stand alone; a dimension value
+    sits on (or in a gap of) a straight line parallel to its text.
+    shortcut: vector lines only, so raster/OCR pages keep integers in review.
+    """
+    wanted = [
+        i
+        for i, p in enumerate(parsed)
+        if p and p.get('bare_integer') and items[i]['method'] == 'native_text'
+    ]
+    if not wanted:
+        return set()
+    limit = 0.5 * max(page.rect.width, page.rect.height)  # not frames/footer rules
+    segments = []
+    for drawing in page.get_drawings():
+        for entry in drawing['items']:
+            if entry[0] == 'l':
+                (ax, ay), (bx, by) = entry[1], entry[2]
+                length = math.hypot(bx - ax, by - ay)
+                if 0 < length <= limit:
+                    segments.append((ax, ay, bx - ax, by - ay, length))
+    found = set()
+    for i in wanted:
+        x0, y0, x1, y1 = items[i]['bbox']
+        dx, dy = items[i].get('direction', (1, 0))
+        width = abs(dx) * (x1 - x0) + abs(dy) * (y1 - y0)
+        height = max(1, abs(dy) * (x1 - x0) + abs(dx) * (y1 - y0))
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        sides = set()
+        for ax, ay, vx, vy, length in segments:
+            if abs(vx * dx + vy * dy) / length < 0.99 or length < 1.5 * width:
+                continue
+            across = ((cx - ax) * vy - (cy - ay) * vx) / length
+            along = ((cx - ax) * vx + (cy - ay) * vy) / length
+            # Collinear with a dimension line broken around the text.
+            if abs(across) <= 0.3 * height and (
+                min(abs(along), abs(along - length)) <= width
+            ):
+                sides = {0}
+                break
+            if abs(across) <= 1.5 * height and 0 <= along <= length:
+                sides.add(across > 0)
+        # A rule on both sides is a table row, not a dimension line.
+        if len(sides) == 1:
+            found.add(i)
+    return found
+
+
 def _native(page):
     items = []
     # TEXTFLAGS_TEXT excludes image bytes from the extracted dictionary.
@@ -256,7 +312,6 @@ def _native(page):
                         'direction': list(direction),
                     },
                 )
-    items.extend(_cutout_pairs(items))
     return items
 
 
@@ -599,7 +654,9 @@ def extract_pdf_dimensions(
                     if area and saved['page'].get('mounting_area') != area:
                         raise ValueError('Mounting cache scope changed.')
                     for index, item in enumerate(
-                        _cutout_pairs(saved['page'].get('text', []))
+                        i
+                        for i in _cutout_pairs(saved['page'].get('text', []))
+                        if 'cutout_label' in i
                     ):
                         parsed = parse_annotation(item['text'])
                         if not parsed or any(
@@ -653,6 +710,10 @@ def extract_pdf_dimensions(
                                     candidate['display_value'], unit, alternate
                                 )
                                 if parsed:
+                                    # Keep a size-pair/dimension-line clearance.
+                                    parsed['bare_integer'] = parsed.get(
+                                        'bare_integer'
+                                    ) and candidate.get('bare_integer', True)
                                     if candidate.get('quantity_evidence'):
                                         parsed['quantity'] = candidate[
                                             'quantity'
@@ -772,6 +833,7 @@ def extract_pdf_dimensions(
             page_warnings = pymupdf.TOOLS.mupdf_warnings()
             if page_warnings:
                 issues.append(f'MuPDF page diagnostics: {page_warnings}')
+            items.extend(_cutout_pairs(items))
             page_text = '\n'.join(i['text'] for i in items)
             unit, alternate_unit = _page_units(items)
             if area and area['unit']:
@@ -780,6 +842,15 @@ def extract_pdf_dimensions(
             parsed_items = [
                 parse_annotation(item['text'], unit, alternate_unit)
                 for item in items
+            ]
+            on_lines = _on_dimension_lines(page, items, parsed_items)
+            parsed_items = [
+                dict(p, bare_integer=False)
+                if p
+                and p.get('bare_integer')
+                and (items[i].get('size_pair') or i in on_lines)
+                else p
+                for i, p in enumerate(parsed_items)
             ]
             quantity_labels, consumed_counts = _quantity_labels(
                 items, parsed_items
