@@ -213,18 +213,21 @@ def test_assignment_digest_checks_every_file_and_retains_single_file_reports(
     panel = combine_panel_details([grouped(p) for p in paths])
     detail = panel['details']['DETAIL AC']
     handle = detail['measurements'][0]['source']['handle']
-    mapping = {'DETAIL AC': {f'measurements:{handle}': 'part.json'}}
+    part = str(tmp_path / 'part.json')
+    Path(part).write_text('part version 1')
+    mapping = {'DETAIL AC': {f'measurements:{handle}': part}}
     report = {
         'panel_sha256': panel_digest(paths),
         'component_assignments': mapping,
+        'assignment_part_sha256': {part: file_digest(part)},
     }
-    assert restore_assignments(report, paths, panel, ['part.json']) == mapping
+    assert restore_assignments(report, paths, panel, [part]) == mapping
     assert panel_digest(paths[:1]) == file_digest(paths[0])
     assert panel_digest(paths[0]) == file_digest(paths[0])
     assert panel_digest(paths[::-1]) != report['panel_sha256']
     paths[1].write_text('changed second sheet')
     with pytest.raises(ValueError, match='exact panel'):
-        restore_assignments(report, paths, panel, ['part.json'])
+        restore_assignments(report, paths, panel, [part])
 
 
 def test_picker_selects_multiple_sheets_and_cancel_preserves_selection(

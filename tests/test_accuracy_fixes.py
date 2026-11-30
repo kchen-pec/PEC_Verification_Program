@@ -350,6 +350,7 @@ class AccuracyFixTests(unittest.TestCase):
             path = Path(directory) / 'panel.dxf'
             path.write_text('panel version 1')
             part = str(Path(directory) / 'light.json')
+            Path(part).write_text('part version 1')
             panel = {
                 'details': {
                     'G': {
@@ -366,6 +367,7 @@ class AccuracyFixTests(unittest.TestCase):
             report = {
                 'component_assignments': mappings,
                 'panel_sha256': file_digest(path),
+                'assignment_part_sha256': {part: file_digest(part)},
             }
             self.assertEqual(
                 restore_assignments(report, path, panel, [part]), mappings

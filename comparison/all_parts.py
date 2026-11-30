@@ -1491,15 +1491,31 @@ def _inherit_report_references(manifest, *, cancel=None):
                 known.add(key)
 
 
-def _report_page_evidence(candidate):
+def _report_page_evidence(candidate, *, page_text_cache=None, cancel=None):
     """Refresh automatic page hints without changing reviewed selections or fit status."""
+    check_search_cancel(cancel)
+    digest = None
+    if page_text_cache is not None:
+        digest = file_digest(candidate['path'])
+        if digest != candidate.get('content_sha256'):
+            raise ValueError('PDF changed; search again before exporting: ' + candidate['path'])
     if candidate.get('manual') or candidate.get('pdf_review'):
         return candidate
     import pymupdf
     from input.pdf_search import related_mounting_pages
 
-    with pymupdf.open(candidate['path']) as document:
-        texts = [page.get_text() for page in document]
+    texts = page_text_cache.get(digest) if page_text_cache is not None else None
+    if texts is None:
+        texts = []
+        with pymupdf.open(candidate['path']) as document:
+            for page in document:
+                check_search_cancel(cancel)
+                texts.append(page.get_text())
+        check_search_cancel(cancel)
+        if page_text_cache is not None:
+            if file_digest(candidate['path']) != digest:
+                raise ValueError('PDF changed while reading report pages: ' + candidate['path'])
+            page_text_cache[digest] = texts
     identity = candidate.get('identity_pages') or candidate.get('pages_hint') or []
     if not isinstance(identity, list) or any(type(p) is not int for p in identity):
         return candidate
@@ -1612,12 +1628,13 @@ def export_parts_bundle(result, target, *, cancel=None, progress=None):
 
     manifest.setdefault('report_roots', list(DEFAULT_SEARCH_ROOTS))
     documents, content, screened = {}, {}, {}
+    page_text_cache = {}
     for record in manifest['records']:
         references = []
         for candidate in reference_choices(record):
-            if file_digest(candidate['path']) != candidate.get('content_sha256'):
-                raise ValueError('PDF changed; search again before exporting: ' + candidate['path'])
-            candidate = _report_page_evidence(candidate)
+            candidate = _report_page_evidence(
+                candidate, page_text_cache=page_text_cache, cancel=cancel
+            )
             reference = report_reference(
                 dict(record, candidates=[candidate]),
                 manifest['report_roots'],

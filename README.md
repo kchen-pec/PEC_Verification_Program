@@ -32,6 +32,11 @@ until **Assign Detail Components > Apply reviewed assignments**; rerunning or
 correcting a value does not approve ownership. Numeric PASS and review quality
 remain separate.
 
+Component ownership is reused only when the panel and assigned part files match
+their saved content fingerprints. Changed parts and older assignments without part
+fingerprints require a fresh ownership review. Save JSON Report rejects source-file
+destinations and preserves the previous report if writing the replacement fails.
+
 Verification reuses unchanged panel extraction and previews during the app session,
 including linked PDF previews when checking an All Parts report. It checks file
 contents before reuse and again before publishing results; changed files are

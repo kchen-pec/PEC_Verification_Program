@@ -75,7 +75,9 @@ def _render_dxf(
     # Extraction retains the original source text and entity provenance.
     for entity in document.entitydb.values():
         try:
-            if entity.dxf.hasattr("text"):
+            if entity.dxftype() == "MTEXT":  # MTEXT keeps its content in .text, not dxf.text
+                entity.text = normalize_dxf_text(entity.text)
+            elif entity.dxf.hasattr("text"):
                 text = entity.dxf.text
                 normalized = normalize_dxf_text(text)
                 if normalized != text:

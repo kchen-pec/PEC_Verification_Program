@@ -51,6 +51,7 @@ from input.dxf import extract_dxf
 from input.pdf_folder_index import app_cache_root
 from input.panels import combine_panel_details, panel_digest, validate_panel_sources, detail_sort_key
 from input.part import extract_part, load_part_json, ExtractionRequiredError
+from output.serialization import save_progress
 from rendering.drawing import render_drawing_png
 
 
@@ -1564,6 +1565,9 @@ class PanelPartApp(tk.Tk):
                         restore_assignments(
                             {
                                 'component_assignments': previous,
+                                'assignment_part_sha256': self.__dict__.get(
+                                    '_assignment_part_sha256', {}
+                                ),
                                 'panel_sha256': self.__dict__.get(
                                     '_assignment_panel_sha256'
                                 ),
@@ -1596,6 +1600,9 @@ class PanelPartApp(tk.Tk):
                 mappings = restore_assignments(
                     {
                         'component_assignments': previous,
+                        'assignment_part_sha256': self.__dict__.get(
+                            '_assignment_part_sha256', {}
+                        ),
                         'panel_sha256': self.__dict__.get(
                             '_assignment_panel_sha256'
                         ),
@@ -1788,6 +1795,21 @@ class PanelPartApp(tk.Tk):
             changed = dict(assignments)
         valid = [result for result in self.results if not result.get('error')]
         parts = {result['path']: result['part'] for result in valid}
+        part_hashes = {
+            result['path']: result['prepared_sha256']
+            for result in valid
+            if result.get('prepared_sha256')
+        }
+        owners = {
+            owner for mapping in assignments.values() for owner in mapping.values()
+            if owner not in (None, 'assembly')
+        }
+        for owner in owners:
+            try:
+                if owner in part_hashes and file_digest(owner) != part_hashes[owner]:
+                    raise ValueError('Part drawing changed; prepare and assign the drawings again.')
+            except OSError as error:
+                raise ValueError('Part drawing unavailable; prepare and assign the drawings again.') from error
         # Calculate every changed detail before updating state, so errors leave
         # existing results intact. Untouched details retain their comparisons.
         reports = {
@@ -1804,6 +1826,7 @@ class PanelPartApp(tk.Tk):
             for name, mapping in changed.items()
         }
         self.component_assignments.update(changed)
+        self._assignment_part_sha256 = part_hashes
         self.component_reports.update(reports)
         self._unreviewed_assignments = set(unreviewed)
         for name in changed:
@@ -3259,7 +3282,7 @@ class PanelPartApp(tk.Tk):
             return
         try:
             self._write_report(path)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             messagebox.showerror(
                 'Cannot save comparison', str(error), parent=self
             )
@@ -3267,6 +3290,22 @@ class PanelPartApp(tk.Tk):
         self.status_label.configure(text=f'Report saved: {path}')
 
     def _write_report(self, path):
+        target = Path(path).resolve()
+        inputs = [
+            *self._selected_panel_paths(), *self.part_paths,
+            *self.pdf_review_sources.values(), self.verification_report_path,
+        ]
+        for result in self.results:
+            part = result.get('part', {})
+            inputs.extend([
+                result['path'], result.get('report_path'),
+                part.get('source', {}).get('pdf_file'),
+                part.get('source', {}).get('cad_file'),
+                part.get('review_import', {}).get('extraction_file'),
+                part.get('review_import', {}).get('decisions_file'),
+            ])
+        if target.suffix.lower() != '.json' or target in {Path(p).resolve() for p in inputs if p}:
+            raise ValueError('Choose a JSON report path separate from the source and part files.')
         report_mode = bool(self.results and 'report_row' in self.results[0])
         report = {
             'panel': str(self.panel_path),
@@ -3298,6 +3337,9 @@ class PanelPartApp(tk.Tk):
             'component_assignments': {}
             if report_mode
             else self.component_assignments,
+            'assignment_part_sha256': {} if report_mode else self.__dict__.get(
+                '_assignment_part_sha256', {}
+            ),
             'component_reports': {} if report_mode else self.component_reports,
             'unreviewed_component_assignments': []
             if report_mode
@@ -3337,7 +3379,7 @@ class PanelPartApp(tk.Tk):
                 for result in self.results
             ],
         }
-        Path(path).write_text(json.dumps(report, indent=2), encoding='utf-8')
+        save_progress(report, target)
 
 
 if __name__ == '__main__':
