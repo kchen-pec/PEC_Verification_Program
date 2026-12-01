@@ -71,15 +71,24 @@ def check_nameplate(bounds, holes, unit):
                 status='PASS' if passed else 'FAIL',
             )
         )
+    middle = (x0 + x1) / 2
+    one_hole_each_end = (
+        len(holes) == 2
+        and sum(hole['x'] < middle for hole in holes) == 1
+        and sum(hole['x'] > middle for hole in holes) == 1
+    )
     result['status'] = (
         'FAIL'
         if any(h['status'] == 'FAIL' for h in result['holes'])
+        or (holes and not one_hole_each_end)
         else 'PASS'
         if holes
         else 'REVIEW'
     )
     result['reason'] = (
-        'Geometry check only; plate identity and hole ownership require review.'
+        'Expected two holes, one near each end of the plate.'
+        if holes and not one_hole_each_end
+        else 'Geometry check only; plate identity and hole ownership require review.'
         if holes
         else 'No circular holes found; check missing or unsupported geometry.'
     )

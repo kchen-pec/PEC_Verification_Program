@@ -193,6 +193,10 @@ def stated_unit(text):
 
 
 def extract_quantity(text):
+    from parsing.pdf_dimensions import size_pair
+
+    if size_pair(text):
+        return 1  # "92 x 45.5 mm" is a size, not 92 holes
 
     # Examples:
     # 3 PL

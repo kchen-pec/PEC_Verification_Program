@@ -281,3 +281,26 @@ def test_inferred_unit_never_seeds_another_inference():
     result, _ = numeric_part({"unresolved_dimensions": [inch, mm, loose]}, all_dimensions=True)
     assert [m["display_value"] for m in result["measurements"]] == ['0.88"', "Ø  22.3"]
     assert result["unresolved_dimensions"][0]["unit"] is None
+
+
+def test_dual_dimensions_without_unit_words():
+    # Trumeter 4916 p. 3: "1.46" over "(37.1)"; "Ø 0.138 ( 3.5 )" inline. No units printed.
+    def native(text, value, box, **extra):
+        return dict(category="linear", display_value=text, value=value, unit=None,
+                    source=dict(page=3, bbox=box, extraction="native_text"), **extra)
+
+    inch = native("1.46", 1.46, [384, 469.8, 391.9, 475.2])
+    mm = native("(37.1)", 37.1, [382.8, 474.8, 393.2, 480.2], parenthesized=True)
+    result, _ = numeric_part({"unresolved_dimensions": [inch, mm]}, all_dimensions=True)
+    assert result["measurements"][0]["unit"] == "inch"
+    hole = native("Ø 0.138 ( 3.5 )", 0.138, [472, 383, 498, 389],
+                  alternate=dict(value=3.5, unit=None))
+    result, _ = numeric_part({"unresolved_dimensions": [hole]}, all_dimensions=True)
+    assert result["measurements"][0]["unit"] == "inch"
+    typo = dict(hole, display_value="0.068 ( 25.4 )", value=0.068,
+                alternate=dict(value=25.4, unit=None))  # a misprint stays unresolved
+    result, _ = numeric_part({"unresolved_dimensions": [typo]}, all_dimensions=True)
+    assert not result["measurements"]
+    plain = dict(mm, parenthesized=False, display_value="37.1")  # no dual-dimension form
+    result, _ = numeric_part({"unresolved_dimensions": [inch, plain]}, all_dimensions=True)
+    assert not result["measurements"]

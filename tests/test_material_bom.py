@@ -343,3 +343,11 @@ class MaterialBomTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_location_words_are_not_device_tags():
+    from comparison.material_bom import _tags
+
+    assert _tags('FRONT DOOR') == set()
+    assert _tags('CS1 TO CS3') == {'CS1', 'CS2', 'CS3'}
+    assert _tags('PB2 (PROVIDED BY OTHERS)') == {'PB2'}

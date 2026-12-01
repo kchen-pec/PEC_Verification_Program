@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from comparison.geometry_rules import DEFAULT_RULE, check_geometry, validate_rule
+from output.serialization import save_progress
 
 
 class GeometryRulesWindow(tk.Toplevel):
@@ -90,6 +91,6 @@ class GeometryRulesWindow(tk.Toplevel):
             rule = self.rule()
             path = filedialog.asksaveasfilename(parent=self, defaultextension='.json', filetypes=[('Geometry rule JSON', '*.json')])
             if path:
-                Path(path).write_text(json.dumps(rule, indent=2), encoding='utf-8')
+                save_progress(rule, path)
         except (ValueError, OSError) as error:
             messagebox.showerror('Save geometry rule', str(error), parent=self)

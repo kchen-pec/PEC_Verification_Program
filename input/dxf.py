@@ -294,7 +294,8 @@ def _first_number(text):
     for match in re.finditer(
         r"[-+]?(?:\d+[- ]\d+/\d+|\d+/\d+|\d+(?:\.\d*)?|\.\d+)", normalized
     ):
-        marker = re.search(r'(?:^|[^A-Z0-9_])(?:R|DIA(?:METER)?\.?|%%C)$',
+        # A leading count ("4XR.25", "4X.88") also introduces the value.
+        marker = re.search(r'(?:(?:^|[^A-Z0-9_])(?:R|DIA(?:METER)?\.?|%%C)|(?:^|[^A-Z0-9_])\d+X(?:R|DIA(?:METER)?\.?|%%C)?)$',
                            normalized[:match.start()], re.I)
         if (match.start() and normalized[match.start() - 1].isascii()
                 and normalized[match.start() - 1].isalnum() and not marker):
@@ -302,8 +303,9 @@ def _first_number(text):
         suffix = normalized[match.end() :]
         # Counts such as "3 PLC'S", "4 HOLES", and "2X" are quantities,
         # not the displayed dimensional value.
+        # "2X%%C.188" and "4XR.25" are counts too; only "6X6" (a size) is not.
         if not any(c in match.group() for c in './,') and re.match(
-            r"\s*(?:PLC'?S?|PLACES?|HOLES?|X\b)", suffix, re.IGNORECASE
+            r"\s*(?:PLC'?S?|PLACES?|HOLES?|X(?!\d))", suffix, re.IGNORECASE
         ):
             continue
         if "/" in match.group():

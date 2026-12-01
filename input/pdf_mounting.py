@@ -3,13 +3,13 @@
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import re
-import tempfile
 
 from config import CUTOUT_KEYWORDS
 from parsing.pdf_dimensions import parse_annotation
+from input.pdf_folder_index import app_cache_root
+from output.serialization import save_progress
 
 
 def validate_area(area, bounds=None):
@@ -105,14 +105,7 @@ def _area_path(digest, identity, directory=None):
     root = (
         Path(directory)
         if directory is not None
-        else (
-            Path(
-                os.environ.get('LOCALAPPDATA')
-                or Path.home() / 'AppData' / 'Local'
-            )
-            / 'PanelPartVerification'
-            / 'mounting-areas'
-        )
+        else app_cache_root() / 'PanelPartVerification' / 'mounting-areas'
     )
     return root / f'{key}.json'
 
@@ -140,20 +133,9 @@ def save_area(digest, identity, area, directory=None):
         return
     area = validate_area(area)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode='w', encoding='utf-8', dir=path.parent, delete=False
-        ) as stream:
-            temporary = Path(stream.name)
-            json.dump(
-                dict(version=1, sha256=digest, identity=identity, area=area),
-                stream,
-            )
-        temporary.replace(path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    save_progress(
+        dict(version=1, sha256=digest, identity=identity, area=area), path
+    )
 
 
 def part_identity(row):

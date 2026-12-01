@@ -8,7 +8,6 @@ import sqlite3
 from comparison.pdf_choices import (
     is_excluded_part,
     pdf_priority,
-    scanned_part_reference,
 )
 from input.bom_lookup import (
     _brand_names,
@@ -558,6 +557,24 @@ def _project_document(path, pages):
     )
 
 
+def _inch_mm_twin(value, following):
+    """'1.46' over '(37.1)', or '1.00 (25.4)': a unitless value that converts
+    to its printed twin is inch, with the twin in mm."""
+    twins = [(value.get('alternate') or {}).get('value')] + [
+        (parse_annotation(line) or {}).get('value')
+        for line in following
+        if re.fullmatch(r'\(\s*\d*\.?\d+\s*\)', line.strip())
+    ]
+    printed = re.search(r'\.(\d+)', str(value.get('display_value') or ''))
+    if not printed:  # whole numbers are too coarse to prove a conversion
+        return False
+    step = 0.5 * 10 ** -len(printed[1]) * 25.4 + 0.05
+    return any(
+        twin is not None and abs(value['value'] * 25.4 - twin) <= step
+        for twin in twins
+    )
+
+
 def dimensional_pages(path, pages):
     """Locate dimensional evidence, excluding recognizable project documents."""
     from comparison.pdf_choices import mounting_document
@@ -594,7 +611,10 @@ def dimensional_pages(path, pages):
                 continue
             if not marked and any(
                 re.search(
-                    r'\b(?:SCREEN|DISPLAY|DIAGONAL|TOUCHSCREEN)\b',
+                    # Screen sizes and panel properties (wall thickness,
+                    # evenness) are not mounting or cutout sizes.
+                    r'\b(?:SCREEN|DISPLAY|DIAGONAL|TOUCHSCREEN|THICKNESS'
+                    r'|EVENNESS|FLATNESS|ROUGHNESS)\b',
                     neighbor,
                     re.I,
                 )
@@ -616,6 +636,9 @@ def dimensional_pages(path, pages):
                 annotation,
                 flags=re.I,
             ).strip(' :=')
+            # A ratio such as "SCALE 1:2" has no space after its colon.
+            # "... cutout for this variant: 130.8 ±1 mm x 86.8 ±1 mm"
+            annotation = re.sub(r'^.*:\s+(?=[\d.Ø⌀∅])', '', annotation)
             parts = re.split(r'\s*[xX\u00d7]\s*', annotation)
             values = [parse_annotation(part.strip(), unit) for part in parts]
             explicit_units = {
@@ -631,7 +654,11 @@ def dimensional_pages(path, pages):
                 and v['category'] in {'linear', 'diameter', 'radius'}
                 and v.get('value') is not None
                 and v['value'] > 0
-                and (v.get('unit') or v['category'] == 'diameter')
+                and (
+                    v.get('unit')
+                    or v['category'] == 'diameter'
+                    or _inch_mm_twin(v, lines[i + 1 : i + 2])
+                )
                 for v in values
             ):
                 found.append(number)
@@ -1236,17 +1263,6 @@ def search_scanned_text(
         return []
     scan_paths = list(paths)
     if not deep_scan:
-        pending_brands = {
-            _compact(name)
-            for item in pending
-            for name in _brand_names(
-                _manufacturer_parts(item['bom'].get('manufacturer_info', ''))[0]
-            )
-        }
-        unknown_brand = any(
-            not _manufacturer_parts(item['bom'].get('manufacturer_info', ''))[0]
-            for item in pending
-        )
         from comparison.pdf_choices import part_number_match
 
         needed_paths = set()
@@ -1270,33 +1286,10 @@ def search_scanned_text(
             )
             needed_paths.update(c['path'] for c in candidates[:2])
         needed_paths.update(map(str, known_scanned_paths))
-        other_catalogues = set()
-        for item in items:
-            brands = {
-                _compact(name)
-                for name in _brand_names(
-                    _manufacturer_parts(
-                        item['bom'].get('manufacturer_info', '')
-                    )[0]
-                )
-            }
-            if (
-                brands
-                and not unknown_brand
-                and not brands.intersection(pending_brands)
-                and has_model_reference(item)
-            ):
-                other_catalogues.update(
-                    candidate['path']
-                    for candidate in item.get('candidates', [])
-                    if candidate.get('identity_in_content') is True
-                    or scanned_part_reference(candidate, item['bom'])
-                )
         scan_paths = [
             path
             for path in scan_paths
             if str(path) in needed_paths
-            and (str(path) not in other_catalogues or str(path) in needed_paths)
         ]
         ranks = {}
         for priority, item in enumerate(pending):

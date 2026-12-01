@@ -92,6 +92,8 @@ class ComponentCrossReferenceWindow(tk.Toplevel):
         threading.Thread(target=worker, daemon=True).start()
 
     def _poll(self):
+        if not self.winfo_exists():
+            return  # closed: stop polling and release the window
         try:
             while True:
                 kind, value = self.events.get_nowait()

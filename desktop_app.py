@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+import os
+import sys
+
+# A --windowed exe has no console, so these are None; PaddleOCR writes
+# download progress to stderr on first run and would crash.
+for _stream in ('stdout', 'stderr'):
+    if getattr(sys, _stream) is None:
+        setattr(sys, _stream, open(os.devnull, 'w', encoding='utf-8'))
+
 from drawing_preview import ZoomablePreview
 
 import json
-import os
 from pathlib import Path
 import queue
 import threading
@@ -1213,6 +1221,15 @@ class PanelPartApp(tk.Tk):
                             comparison.setdefault('notes', []).append(
                                 'Only the saved mounting area was read. The rest of its page and other pages are unchecked. Area selection does not confirm values, model or placement.'
                             )
+                            if comparison.get('results') and not any(
+                                any(check.get('matched', {}).values())
+                                or any(check.get('pending_review', {}).values())
+                                for check in comparison['results'].values()
+                            ):
+                                comparison['notes'].append(
+                                    f"Nothing in the saved mounting area on page {mounting_area['page']} matches the assigned details. "
+                                    'Open Mounting area... and check that the box covers the cutout or drilling drawing, or remove the saved area.'
+                                )
                         comparison.setdefault('notes', []).append(
                             f'PDF pages checked: {selected_pages}; unchecked: {omitted_pages}. '
                             'For imported reports, use Review selected PDF pages to inspect or expand the selection; otherwise extract the required PDF pages again. Page selection does not approve measurements or model applicability.'
@@ -3282,7 +3299,7 @@ class PanelPartApp(tk.Tk):
             return
         try:
             self._write_report(path)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, TypeError) as error:
             messagebox.showerror(
                 'Cannot save comparison', str(error), parent=self
             )

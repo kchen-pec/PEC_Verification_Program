@@ -1,6 +1,5 @@
 """Reusable nameplate reference checks, independent of part PDFs."""
 
-import json
 from copy import deepcopy
 import queue
 import threading
@@ -10,6 +9,7 @@ from tkinter import Canvas, filedialog, messagebox, ttk
 from comparison.nameplate_checks import NAMEPLATE_REFERENCE, find_nameplates
 from input.dxf import extract_dxf
 from input.pdf_dimensions import file_digest
+from output.serialization import save_progress
 
 
 class NameplateChecksFrame(ttk.Frame):
@@ -267,9 +267,7 @@ class NameplateChecksFrame(ttk.Frame):
             return
         report = self.report()
         try:
-            Path(path).write_text(
-                json.dumps(report, indent=2), encoding='utf-8'
-            )
+            save_progress(report, path)
         except OSError as error:
             messagebox.showerror('Save nameplate report', str(error))
 

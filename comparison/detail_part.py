@@ -559,10 +559,11 @@ def compare_detail_to_part(
         for item in detail.get('measurements', [])
         if item.get('source', {}).get('handle') is not None
     }
-    if any(
+    unchecked_callouts = any(
         item.get('source', {}).get('handle') not in measured_handles
         for item in detail.get('hole_callouts', [])
-    ):
+    )
+    if unchecked_callouts:
         review_reasons.append('hole callouts require feature comparison')
     if (
         not detail.get('measurements')
@@ -702,6 +703,7 @@ def compare_detail_to_part(
         and not invalid_panel_threads
         and (comparison_mode == 'displayed_values' or not requirement_review)
         and not unchecked_holes
+        and not unchecked_callouts
     )
     if comparison_mode == 'displayed_values' and requirements_satisfied:
         status = 'PASS'

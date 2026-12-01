@@ -94,3 +94,9 @@ def test_mm_drawing_with_rounded_hole_size_passes():
     holes = [{'x': x, 'y': 12.7, 'radius': radius}
              for x in (3.175 + radius, 50.8 - 3.175 - radius)]
     assert check_nameplate([0, 0, 50.8, 25.4], holes, 'mm')['status'] == 'PASS'
+
+
+@pytest.mark.parametrize('xs', [(0.235,), (0.235, 0.235)])
+def test_plate_needs_one_hole_at_each_end(xs):
+    holes = [{'x': x, 'y': 0.5, 'radius': 0.11} for x in xs]
+    assert check_nameplate([0, 0, 2, 1], holes, 'inch')['status'] == 'FAIL'

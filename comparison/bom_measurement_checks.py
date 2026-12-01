@@ -1,6 +1,7 @@
 """Candidate drawing checks keep numeric compatibility separate from identity."""
 
 from copy import deepcopy
+import re
 
 from comparison.compatibility_scope import cutout_requirement, spacing_feature
 from comparison.pdf_choices import recommended_pdf, supporting_document, mounting_document, pdf_priority, preferred_pdf_candidates
@@ -155,6 +156,23 @@ def _unit_twin(value, others):
         or _half_step(value) >= 0.5
     ):
         return None
+    alternate = value.get("alternate") or {}
+    printed = re.search(
+        r"[(\[]\s*(\d*\.?\d+)\s*[)\]]\s*$", str(value.get("display_value") or "")
+    )
+    if not value.get("unit") and alternate.get("value") is not None and printed:
+        # Inline "1.00 (25.4)": the bracketed twin has no unit word either.
+        step = 0.5 * 10 ** -len(printed[1].partition(".")[2])
+        for unit, inch, mm in (
+            ("inch", value["value"], alternate["value"]),
+            ("mm", alternate["value"], value["value"]),
+        ):
+            if abs(inch * 25.4 - mm) <= (
+                (_half_step(value) if unit == "inch" else step) * 25.4
+                + (step if unit == "inch" else _half_step(value))
+                + 1e-9
+            ):
+                return unit, value.get("category")
     height = box[3] - box[1]
     units = [value["unit"]] if value.get("unit") else ["inch", "mm"]
     for twin in others:
@@ -178,9 +196,18 @@ def _unit_twin(value, others):
             continue
         for unit in units:
             other = {"inch": "mm", "mm": "inch"}.get(unit)
-            # At least one of the pair must print its unit.
-            if not other or twin.get("unit") not in (
-                {other} if not value.get("unit") else {other, None}
+            # At least one of the pair must print its unit, or the pair uses the
+            # dual-dimension form: "1.41" over "(35.9)", with no unit words.
+            bare_pair = (
+                not value.get("unit")
+                and not twin.get("unit")
+                and bool(value.get("parenthesized"))
+                != bool(twin.get("parenthesized"))
+            )
+            if not other or (
+                twin.get("unit")
+                not in ({other} if not value.get("unit") else {other, None})
+                and not bare_pair
             ):
                 continue
             inch, mm = (value, twin) if unit == "inch" else (twin, value)

@@ -257,3 +257,34 @@ def test_local_workflow_does_not_depend_on_public_search(tmp_path, monkeypatch):
     assert not message[2]['errors']
     assert all(not row['candidates'] for row in message[2]['records'])
     assert Path(message[2]['report_path']).is_file()
+
+
+def test_online_search_keeps_saved_pdf_rejections(tmp_path):
+    from comparison.pdf_match_memory import review_identity
+
+    pdf = tmp_path / 'a.pdf'
+    make_pdf(pdf, ['TERMINAL 123'])
+    bom_file = tmp_path / 'bom.pdf'
+    bom_file.write_bytes(b'bom')
+    bom = {'part_number': '123', 'description': 'TERMINAL', 'manufacturer_info': ''}
+    review = dict(status='rejected', path=str(pdf), model='', revision='',
+                  review_note='wrong part', checked_at='2026-01-01T00:00:00+00:00',
+                  part_identity=review_identity(bom, file_digest(bom_file)),
+                  sha256=file_digest(pdf), pages=[1])
+    result = {'records': [{'id': '1', 'origin': 'BOM', 'bom': bom, 'pdf_reviews': [review],
+                           'candidates': [dict(path=str(pdf), rejected=True, pdf_review=review,
+                                               part_document=True)]}],
+              'errors': [], 'sources': []}
+    updated = download_missing_pdfs(result, tmp_path / 'dl', tmp_path / 'text.sqlite',
+                                    search=lambda query: [], bom_path=bom_file)
+    record = updated['records'][0]
+    assert record['candidates'][0]['rejected'] and record['pdf_reviews']
+
+
+def test_stock_numbers_never_reach_a_search_engine():
+    from comparison.pdf_shortlist import drawing_rank  # noqa: F401  (import check)
+    from input.bom_lookup import is_stock_number
+
+    for model in ('PEC W12345', 'PEC W-123', 'PEC 73 1234', 'PEC 73-154-221'):
+        assert public_model_query({'manufacturer_info': model}) is None
+    assert [is_stock_number(v) for v in ('PWR-24V', 'SW-100', 'W12345')] == [False, False, True]

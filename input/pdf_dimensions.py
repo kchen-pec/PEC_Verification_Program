@@ -1071,21 +1071,20 @@ def extract_pdf_dimensions(
             if cache_file and (
                 not _ocr_issues(issues) or ocr_mode in {'cached', 'never'}
             ):
-                temporary = cache_file.with_suffix('.tmp')
-                temporary.write_text(
-                    json.dumps(
-                        {
-                            'page': page_records[-1],
-                            'candidates': [
-                                c
-                                for c in candidates
-                                if c['source']['page'] == number
-                            ],
-                        }
-                    ),
-                    encoding='utf-8',
+                from input.pdf_folder_index import _write_snapshot
+
+                _write_snapshot(
+                    cache_file,
+                    {
+                        'page': page_records[-1],
+                        'candidates': [
+                            c
+                            for c in candidates
+                            if c['source']['page'] == number
+                        ],
+                    },
+                    None,
                 )
-                temporary.replace(cache_file)
         count = len(document)
     extraction_id = hashlib.sha256(
         json.dumps(

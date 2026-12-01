@@ -13,7 +13,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from comparison.pdf_choices import visible_pdf_choices
 from comparison.parts_view import description_tokens, matches_device_tag
-from input.bom_lookup import _manufacturer_parts, _brand_names, _text_pattern, _type_pattern, _compact, supplier_identities
+from input.bom_lookup import _manufacturer_parts, _brand_names, _text_pattern, _type_pattern, _compact, is_stock_number, supplier_identities
 from input.pdf_dimensions import PdfExtractionCancelled
 
 
@@ -155,12 +155,12 @@ def browser_search_reference(row):
     brand, model = _manufacturer_parts(row.get('manufacturer_info', ''))
     part = row['part_number']
     model = re.sub(r'(?<=[-/])\s+(?=[A-Za-z0-9])', '', model).strip()
-    identifier = model if len(_compact(model)) >= 4 and not re.match(r'^(?:W[ -]*\d|73[ -]+\d)', model, re.I) else ''
+    identifier = model if len(_compact(model)) >= 4 and not is_stock_number(model) else ''
     identity_query = f'"{identifier.replace(chr(34), "")}"' if identifier else ''
     description = ' '.join(row.get('description', '').split())
     remarks = ' '.join((row.get('remarks') or row.get('location') or row.get('device') or '').split())
     for value in (part, model):
-        if re.match(r'^(?:W[ -]*\d|73[ -]+\d)', value, re.I):
+        if is_stock_number(value):
             pattern = _text_pattern(value)
             description = pattern.sub(' ', description)
             remarks = pattern.sub(' ', remarks)

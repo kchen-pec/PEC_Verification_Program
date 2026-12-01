@@ -97,9 +97,8 @@ def apply_pdf_review(result, review):
         if item['category'] == 'thread':
             from parsing.pdf_dimensions import parse_annotation
 
-            parsed = parse_annotation(
-                decision.get('thread', item.get('thread', ''))
-            )
+            thread = decision.get('thread', item.get('thread', ''))
+            parsed = parse_annotation(thread) if isinstance(thread, str) else None
             if not parsed or parsed['category'] != 'thread':
                 raise ValueError(
                     f'Valid thread specification required for {identifier}'
@@ -307,6 +306,7 @@ def write_pdf_review(result, directory):
 
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
+    result = copy.deepcopy(result)  # issues added below stay out of the caller's data
     pymupdf.TOOLS.mupdf_warnings()
     directory = Path(directory)
     if directory.exists() and any(directory.iterdir()):
@@ -318,7 +318,7 @@ def write_pdf_review(result, directory):
     evidence = {}
     with pymupdf.open(source) as doc:
         opening_warnings = pymupdf.TOOLS.mupdf_warnings()
-        if opening_warnings:
+        if opening_warnings and result['pages']:
             result['pages'][0]['issues'].append(
                 f'MuPDF diagnostics while opening preview: {opening_warnings}'
             )

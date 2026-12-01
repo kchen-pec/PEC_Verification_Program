@@ -59,6 +59,7 @@ def search_rules_fingerprint():
         'pdf',
         'comparison.pdf_choices',
         'comparison.all_parts',
+        'comparison.part_discovery',
     ):
         module = importlib.import_module(name)
         digest.update(marshal.dumps(module.__loader__.get_code(name)))

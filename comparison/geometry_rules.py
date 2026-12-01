@@ -2,13 +2,14 @@
 
 import math
 
-from comparison.nameplate_checks import UNIT_INCH
+from comparison.nameplate_checks import NAMEPLATE_REFERENCE, UNIT_INCH
 
 
 DEFAULT_RULE = {
     'name': 'Mounting holes', 'diameter_inch': 0.22,
     'minimum_clearance_inch': 0.125, 'spacing_inch': None,
-    'hole_count': 2, 'tolerance_inch': 0.0,
+    'hole_count': 2,
+    'tolerance_inch': NAMEPLATE_REFERENCE['rounding_allowance_inch'],
 }
 
 

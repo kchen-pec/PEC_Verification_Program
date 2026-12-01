@@ -63,16 +63,19 @@ class ComparisonTests(unittest.TestCase):
         data["components"][0]["measurements"][0]["value"] = "30.1625"
         self.assertEqual(build_report(data)["status"], "PASS")
 
-    def test_rounded_dual_units_are_not_equal(self):
+    def test_rounded_dual_units_fit(self):
+        # Same fit rule as the desktop app: default band of +/-0.254 mm.
         data = project()
         data["parts"][0]["measurements"][0]["value"] = ".88"
         data["components"][0]["measurements"][0]["value"] = "22.3"
-        self.assertEqual(build_report(data)["status"], "FAIL")
+        self.assertEqual(build_report(data)["status"], "PASS")
 
-    def test_no_tolerance(self):
-        data = project()
-        data["components"][0]["measurements"][0]["value"] = "25.40000000000001"
-        self.assertEqual(build_report(data)["status"], "FAIL")
+    def test_default_band_edges(self):
+        for value, status in (("25.40000000000001", "PASS"), ("25.7", "FAIL")):
+            with self.subTest(value=value):
+                data = project()
+                data["components"][0]["measurements"][0]["value"] = value
+                self.assertEqual(build_report(data)["status"], status)
 
     def test_missing_unknown_unverified_or_ambiguous_is_review(self):
         for change in (

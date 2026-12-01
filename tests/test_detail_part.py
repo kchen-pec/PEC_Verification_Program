@@ -25,7 +25,6 @@ class DetailPartComparisonTests(unittest.TestCase):
         detail['unresolved_dimensions'] = [
             {'display_value': 'unclear annotation'}
         ]
-        detail['hole_callouts'] = [{'source': {'handle': 'H1'}}]
         detail['thread_callouts'][0]['status'] = 'REVIEW'
         report = compare_detail_to_part(
             panel, part, 'DETAIL A', comparison_mode='displayed_values'
@@ -469,3 +468,25 @@ class UnresolvedToleranceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_unchecked_hole_callout_blocks_displayed_value_pass():
+    cutout = dict(category='diameter', value=0.88, unit='inch', verified=True,
+                  display_value='%%c0.88', source={'type': 'DXF', 'handle': 'A'})
+    holes = dict(category='diameter', value=0.19, unit='inch', quantity=4,
+                 display_value='4X %%c0.19 THRU', typical=False,
+                 status='RESOLVED', source={'type': 'DXF', 'handle': 'B'})
+    panel = {'details': {'D': {'measurements': [cutout], 'hole_callouts': [holes]}}}
+    part = {
+        'purpose': 'part_measurements', 'part_number': 'P',
+        'source': {'format': 'PDF'}, 'coverage_confirmed': True,
+        'measurements': [dict(category='diameter', value=22.3, unit='mm',
+                              verified=False, display_value='22.3',
+                              source={'extraction': 'native_text', 'page': 1})],
+    }
+    result = compare_all_details(
+        panel, part, comparison_mode='displayed_values',
+        comparison_scope='cutout_diameter',
+    )
+    assert result['status'] != 'PASS'
+    assert not result['results']['D']['requirements_satisfied']

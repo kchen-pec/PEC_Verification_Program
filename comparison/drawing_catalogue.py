@@ -118,7 +118,7 @@ def import_drawing_list(path, store, project_key, *, cancel=None):
     return len(links)
 
 
-def read_links(store):
+def read_links(store, errors=None):
     if store is None or not Path(store).exists():
         return []
     connection = _connect(store)
@@ -127,12 +127,21 @@ def read_links(store):
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='drawing_links'"
         ).fetchone():
             return []
-        links = [
-            json.loads(row[0])
-            for row in connection.execute('SELECT link FROM drawing_links')
-        ]
-        for link in links:
-            validate_link(link)
+        links = []
+        for (payload,) in connection.execute('SELECT link FROM drawing_links'):
+            # One damaged row is ignored, not allowed to hide the rest
+            # (the same rule as read_reviews).
+            try:
+                link = json.loads(payload)
+                validate_link(link)
+            except (ValueError, TypeError) as error:
+                if errors is not None:
+                    errors.append(
+                        'Saved drawing catalogue unavailable for one damaged '
+                        f'link; the other links are still used: {error}'
+                    )
+                continue
+            links.append(link)
         return links
     finally:
         connection.close()

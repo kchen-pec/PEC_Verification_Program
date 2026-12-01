@@ -462,3 +462,11 @@ class InchCalloutRegressionTests(unittest.TestCase):
         hole = self._callouts("4X %%C.25 THRU")[0]
         self.assertEqual((hole["value"], hole["quantity"]), (0.25, 4))
         self.assertFalse(hole["quantity_unresolved"])
+
+
+def test_leading_count_before_value_is_not_the_value():
+    from input.dxf import _first_number
+
+    cases = {'2X%%C.188': 0.188, '4XR.25': 0.25, '4X.88': 0.88,
+             '6X6': 6.0, 'M6X1.0': None, 'P4000': None}
+    assert {text: _first_number(text) for text in cases} == cases

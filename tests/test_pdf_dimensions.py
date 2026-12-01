@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pymupdf
+import pytest
 
 from input.pdf_dimensions import (
     PdfExtractionCancelled,
@@ -78,7 +79,7 @@ class PdfDimensionTests(unittest.TestCase):
         parsed = parse_annotation('1.00 inch +/- .01 [25.4 mm]')
         self.assertEqual(parsed['value'], 1)
         self.assertEqual(parsed['alternate'], {'value': 25.4, 'unit': 'mm'})
-        self.assertEqual(parse_annotation('10 +.2/-.1 mm'), None)
+        self.assertEqual(parse_annotation('10 +.2/-.1 mm')['unit'], 'mm')
         self.assertEqual(
             parse_annotation('10 mm +.2/-.1')['tolerance']['minus'], 0.1
         )
@@ -657,3 +658,57 @@ class PdfDimensionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_unit_after_any_tolerance_form():
+    from parsing.pdf_dimensions import parse_annotation, size_pair
+
+    for text, plus, minus in [
+        ('92 +0.8 mm', 0.8, 0),
+        ('10 +0.2/-0.1 mm', 0.2, 0.1),
+        ('10 -0 +0.6 mm', 0.6, 0),
+    ]:
+        parsed = parse_annotation(text)
+        assert parsed['unit'] == 'mm'
+        assert parsed['tolerance'] == {'plus': plus, 'minus': minus, 'unit': 'mm'}
+    assert [parse_annotation(t)['unit'] for t in size_pair('92+0.8 x 45+0.6 mm')] == ['mm', 'mm']
+
+
+def test_size_pair_shares_unit_both_ways_and_is_not_a_count():
+    from parsing.dimensions import extract_quantity
+    from parsing.pdf_dimensions import size_pair
+
+    assert size_pair('92 mm x 45') == ['92 mm', '45 mm']
+    assert extract_quantity('92 x 45.5 mm') == 1
+    assert extract_quantity('4X .88') == 4
+
+
+def test_parenthesized_quantity_suffix_without_space():
+    from parsing.pdf_dimensions import parse_annotation
+
+    parsed = parse_annotation('0.138(2X)')
+    assert (parsed['value'], parsed['quantity']) == (0.138, 2)
+
+
+def test_part_file_cannot_name_its_own_review_page(tmp_path):
+    part = tmp_path / 'part.json'
+    part.write_text(json.dumps({
+        'purpose': 'part_measurements', 'part_number': 'P1', 'measurements': [],
+        'review_import': {'extraction_file': r'\host\share\extraction.json'},
+    }), encoding='utf-8')
+    assert 'review_import' not in load_part_json(part)
+
+
+def test_review_with_non_text_thread_is_rejected(tmp_path):
+    pdf = tmp_path / 'thread.pdf'
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 72), '1/4-20 UNC')
+        doc.save(pdf)
+    result = extract_pdf_dimensions(pdf, 'P1', ocr_mode='never')
+    thread = next(c for c in result['thread_callouts'] + result['unresolved_dimensions']
+                  if c.get('category') == 'thread')
+    review = {'sha256': result['source']['sha256'], 'extraction_id': result['extraction_id'],
+              'selected_pages': [1], 'coverage_confirmed': True,
+              'decisions': {thread['id']: {'action': 'accept', 'thread': None}}}
+    with pytest.raises(ValueError, match='thread'):
+        apply_pdf_review(result, review)

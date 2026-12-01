@@ -1,4 +1,4 @@
-"""Join reviewed BOM/instance mappings and produce an exact-comparison report.
+"""Join reviewed BOM/instance mappings and produce a comparison report.
 
 Extraction candidates are deliberately not treated as approved measurements.
 Part numbers join the BOM to references; feature names join dimensions.
@@ -6,6 +6,7 @@ Part numbers join the BOM to references; feature names join dimensions.
 
 from collections import defaultdict
 
+from comparison.detail_part import part_fits_panel
 from comparison.measurements import feature_key, length_mm
 from comparison.matching import (
     bom_key,
@@ -15,6 +16,14 @@ from comparison.matching import (
     part_index,
     scoped_bom_index,
 )
+
+
+def _in_mm(item, mm):
+    """Item restated in mm; a unitless tolerance keeps the item's own unit."""
+    tolerance = item.get("tolerance")
+    if isinstance(tolerance, dict) and not tolerance.get("unit"):
+        tolerance = dict(tolerance, unit=item.get("unit"))
+    return dict(item, value=float(mm), unit="mm", tolerance=tolerance)
 
 
 def index_by(records, field):
@@ -77,7 +86,13 @@ def compare_component(component, reference):
                     expected_mm=str(reference_value),
                     observed_mm=str(panel_value),
                     difference_mm=str(panel_value - reference_value),
-                    status="PASS" if reference_value == panel_value else "FAIL",
+                    # Same fit rule as the desktop app: printed tolerance or default band.
+                    status="PASS"
+                    if part_fits_panel(
+                        _in_mm(left[0], reference_value),
+                        _in_mm(right[0], panel_value),
+                    )
+                    else "FAIL",
                 )
                 if "quantity" in left[0] or "quantity" in right[0]:
                     expected_count, observed_count = left[0].get(

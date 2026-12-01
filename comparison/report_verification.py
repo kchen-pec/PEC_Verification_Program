@@ -784,10 +784,19 @@ def _measurement_status(result, detail_name=None):
         return 'CHECK UNITS'
     if any(d.get('association_status') == 'PATTERN_CANDIDATE' for d in details):
         return 'POSSIBLE MATCH'
-    if any(any(d.get('matched', {}).values()) for d in details):
-        return 'PARTIAL MATCH'
-    if any(any(d.get('pending_review', {}).values()) for d in details):
+    # Same order as bom_auto_compare._result_status.
+    if any(
+        any(d.get('pending_review', {}).values())
+        and not any(d.get('missing_from_part', {}).values())
+        for d in details
+    ):
         return 'POSSIBLE MATCH'
+    if any(
+        any(d.get('matched', {}).values())
+        or any(d.get('pending_review', {}).values())
+        for d in details
+    ):
+        return 'PARTIAL MATCH'
     return (
         'NEEDS OCR'
         if needs_ocr

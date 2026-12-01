@@ -190,6 +190,12 @@ def index_pdfs(roots, *, progress=None, cancel=None, root_reports=None):
     return files, errors
 
 
+def is_stock_number(value):
+    """Internal stock numbers (W12345, W-123, 73-154-221) stay on this computer
+    and never identify a supplier drawing by file name."""
+    return bool(re.match(r'^(?:W[ -]*\d|73[ -]+\d)', str(value).strip(), re.I))
+
+
 def _compact(value):
     return re.sub(r"[^A-Z0-9]", "", value.upper())
 

@@ -25,6 +25,9 @@ def rules_fingerprint(kind):
         "parsing.pdf_dimensions",
         "parsing.dimensions",
         "ocr.engine",
+        "ocr.cache",
+        "input.pdf_mounting",
+        "input.bom_sources",
         "config",
     ]
     if kind == "comparison":

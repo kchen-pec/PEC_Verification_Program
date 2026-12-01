@@ -629,3 +629,15 @@ def test_linked_catalogue_is_suggested_for_siblings_printed_inside(tmp_path):
     assert not found.get('manual') and 'catalogue_link' not in found
     assert reference_candidates(blue) == [found]
     assert database_pdf(found, [tmp_path / 'library'])  # outside search roots
+
+
+def test_one_damaged_link_row_does_not_hide_the_others(catalogue):
+    bom, _, _, _, store, csv_path = catalogue
+    import_drawing_list(csv_path, store, file_digest(bom))
+    before = read_links(store)
+    assert before
+    with sqlite3.connect(store) as connection:
+        connection.execute(
+            "INSERT INTO drawing_links VALUES ('x', 'y', '{not json')"
+        )
+    assert read_links(store) == before

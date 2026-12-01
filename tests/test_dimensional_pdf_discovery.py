@@ -40,6 +40,11 @@ from test_bom_pdf_inventory import make_bom, make_pdf
     ('HMI mounting.pdf', ['SCREEN SIZE\n4.3 inch\nPANEL CUTOUT\nSee separate drawing'], []),
     ('HMI manual.pdf', ['PANEL CUTOUT\nSee separate drawing\n4.3 inch'], []),
     ('HMI manual.pdf', ['7 inch touch screen\nPANEL CUTOUT 96 x 96 mm'], [1]),
+    ('ABB HMI manual.pdf', ['Dimensions of the installation cutout for this Power Panel variant: 130.8 ±1 mm x 86.8 ±1 mm'], [1]),
+    ('ABB HMI manual.pdf', ['Properties of the installation cutout\nMin. wall thickness\n2mm'], []),
+    ('Trumeter datasheet.pdf', ['Panel Cutout Dimensions\n1.46\n(37.1)'], [1]),
+    ('Trumeter datasheet.pdf', ['Panel Cutout Dimensions\n1.46\n(41.0)'], []),
+    ('Supplier drawing.pdf', ['MOUNTING DIMENSIONS SCALE 1:2\nDimensions in inches'], []),
 ])
 def test_document_type_and_actual_dimension_evidence(name, pages, expected):
     found, reason = dimensional_pages(Path(name), pages)

@@ -847,7 +847,7 @@ def find_all_parts(
 
     try:
         drawing_links = read_links(
-            Path(directory).parent / 'reviewed-pdfs.sqlite'
+            Path(directory).parent / 'reviewed-pdfs.sqlite', result['errors']
         )
     except (OSError, ValueError, sqlite3.DatabaseError) as error:
         result['errors'].append(f'Saved drawing links unavailable: {error}')

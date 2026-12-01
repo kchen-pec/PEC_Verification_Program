@@ -312,3 +312,10 @@ class ZeroPaddedTagRangeTest(unittest.TestCase):
         self.assertEqual(device_tags("CS01-CS03"), ["CS01", "CS02", "CS03"])
         self.assertIn("CS02", _tags("CS01-CS03"))
         self.assertIn("CS2", _tags("CS1-CS3"))
+
+
+def test_device_tag_ranges_written_with_to():
+    from comparison.part_discovery import device_tags
+
+    assert device_tags("CS1 TO CS3") == ["CS1", "CS2", "CS3"]
+    assert device_tags("N/A") == []

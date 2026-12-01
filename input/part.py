@@ -24,6 +24,9 @@ def load_part_json(path, *, extraction_path=None, search_root=None):
     if document.get('purpose') == 'part_measurements' and document.get(
         'part_number'
     ):
+        # Only this loader records where review decisions came from; a file's
+        # own value could point the app at any local or network HTML page.
+        document.pop('review_import', None)
         return document
     if not isinstance(document.get('decisions'), dict):
         raise ValueError(

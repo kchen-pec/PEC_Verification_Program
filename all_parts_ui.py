@@ -210,7 +210,10 @@ class AllPartsWindow(tk.Toplevel):
 
     def _online(self):
         if self.result:
-            self._start('online', dict(result=deepcopy(self.result)))
+            self._start(
+                'online',
+                dict(result=deepcopy(self.result), bom_path=self.bom_path or None),
+            )
 
     def _export(self, *, pdf=False):
         if self.result:

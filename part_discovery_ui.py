@@ -41,6 +41,7 @@ from comparison.pdf_choices import (
 from input.search_folders import format_search_folders, parse_search_folders
 from grouping.details import extract_detail_measurements
 from utils.worker_queue import WorkerQueue
+from output.serialization import save_progress
 from input.bom_lookup import DEFAULT_SEARCH_ROOTS, index_pdfs
 from input.dxf import extract_dxf
 from input.pdf_dimensions import file_digest
@@ -1294,10 +1295,7 @@ class PartDiscoveryTab(ttk.Frame):
         )
         if path:
             try:
-                Path(path).write_text(
-                    json.dumps(self.tree_data, indent=2, ensure_ascii=False),
-                    encoding="utf-8",
-                )
+                save_progress(self.tree_data, path)
             except OSError as error:
                 messagebox.showerror(
                     "Cannot save tree", str(error), parent=self

@@ -5,9 +5,9 @@ from pathlib import Path
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-import os
 
 from drawing_preview import ZoomablePreview
+from pdf_open_ui import open_pdf
 from input.pdf_dimensions import file_digest
 from input.panels import panel_digest, validate_panel_sources, detail_sort_key
 
@@ -191,7 +191,7 @@ def assign_before_verification(app):
         path = filedialog.askopenfilename(parent=window, title='Open outline for visual reference',
                                          filetypes=(('Outline PDF', '*.pdf'),))
         if path:
-            os.startfile(path)
+            open_pdf(path, window)
 
     detail_list.bind('<<ListboxSelect>>', show_detail)
     part_list.bind('<<ListboxSelect>>', show_part)

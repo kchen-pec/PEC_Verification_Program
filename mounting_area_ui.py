@@ -10,6 +10,22 @@ from input.pdf_dimensions import _native
 from input.pdf_mounting import suggest_area, validate_area
 
 
+def _labelled_page(result):
+    """First selected page with a unique mounting label (e.g. "Drilling plan"),
+    so the box is not drawn on a product photo page by default."""
+    pages = result['part'].get('selected_pages') or [1]
+    try:
+        with pymupdf.open(result['path']) as document:
+            for number in pages:
+                page = document[number - 1]
+                page.set_rotation(0)
+                if suggest_area(_native(page), page.rect.width, page.rect.height):
+                    return number
+    except (OSError, RuntimeError, ValueError, IndexError):
+        pass
+    return pages[0]
+
+
 class MountingAreaDialog(tk.Toplevel):
 
     def __init__(self, parent, result, area, on_apply):
@@ -24,7 +40,7 @@ class MountingAreaDialog(tk.Toplevel):
         self.box, self._start = None, None
         self.bounds, self.items = None, []
         self.page = tk.IntVar(
-            value=area['page'] if area else result['part']['selected_pages'][0]
+            value=area['page'] if area else _labelled_page(result)
         )
         self.unit = tk.StringVar(
             value=(area.get('unit') if area else None) or 'Read from drawing'

@@ -734,9 +734,7 @@ class BomPdfTab(ttk.Frame):
             )
 
     def _search_inputs_match(self, project):
-        normalize = lambda paths: [
-            ntpath.normcase(ntpath.normpath(str(p))) for p in paths
-        ]
+        normalize = lambda paths: [source_key(p) for p in paths]
         return (
             Path(self.bom_path.get().strip()) == Path(project["bom"]["path"])
             and normalize(parse_search_folders(self.roots.get()))
@@ -1816,10 +1814,10 @@ class BomPdfTab(ttk.Frame):
                             for item in self.project["items"]:
                                 item.pop("candidate_comparisons", None)
                                 item.pop("measurement_comparison", None)
+                        # Keep the current project: the worker's copy is from
+                        # the start of the job and may be half updated.
                         if getattr(self, "_job_kind", None) == "organize":
                             self.outline_error = event[1]
-                        elif event[2] and not self._job_key:
-                            self.project = event[2]
                         self._populate()
                         self.status.set(event[1])
                         if (
@@ -2648,6 +2646,11 @@ class BomPdfTab(ttk.Frame):
             self.switch_summary.set(str(error))
 
     def _confirm_switch(self):
+        if self.running:
+            # A running job replaces the project when it finishes, which
+            # would silently discard this link change.
+            self.switch_summary.set("Wait for the current task to finish.")
+            return
         try:
             self._check_switch_sources()
             switch = self._current_switch()
@@ -2681,6 +2684,11 @@ class BomPdfTab(ttk.Frame):
         self._populate()
 
     def _clear_switch_link(self):
+        if self.running:
+            # A running job replaces the project when it finishes, which
+            # would silently discard this link change.
+            self.switch_summary.set("Wait for the current task to finish.")
+            return
         switch = self._current_switch()
         if switch:
             clear_switch_link(self.project, switch["np_tag"])
@@ -4187,7 +4195,7 @@ class BomPdfTab(ttk.Frame):
         label = self.tree.item(row, "text") if row else "Visible BOM parts"
         self._summary_scope = (
             (
-                ntpath.normcase(ntpath.normpath(self.project["bom"]["path"])),
+                source_key(self.project["bom"]["path"]),
                 self.project["bom"]["sha256"],
             ),
             tuple(
@@ -4213,7 +4221,7 @@ class BomPdfTab(ttk.Frame):
         if (
             not self.project
             or (
-                ntpath.normcase(ntpath.normpath(self.project["bom"]["path"])),
+                source_key(self.project["bom"]["path"]),
                 self.project["bom"]["sha256"],
             )
             != bom_reference

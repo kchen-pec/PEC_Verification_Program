@@ -31,7 +31,8 @@ def size_pair(text):
         and not right.isdigit()
     ):
         return None
-    left_unit = left_unit or right_unit  # "92 x 45 mm": one unit for both
+    # "92 x 45 mm" or "92 mm x 45": one unit for both
+    left_unit, right_unit = left_unit or right_unit, right_unit or left_unit
     return [
         ' '.join(p for p in (value, tol, unit) if p)
         for value, tol, unit in (
@@ -176,10 +177,13 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
     if q:
         quantity, text = int(q[1] or q[2] or q[3]), text[q.end() :]
     suffix = re.search(
-        r'\s+(?:(\d+)\s*(?:PL|PLCS?|PLACES|HOLES?)\.?|\(?(\d+)\s*[Xx×]\)?)$', text, re.I
+        r'(?:\s+(?:(\d+)\s*(?:PL|PLCS?|PLACES|HOLES?)\.?|\(?(\d+)\s*[Xx×]\)?)'
+        r'|\s*\((\d+)\s*[Xx×]\))$',  # "0.138(2X)"
+        text,
+        re.I,
     )
     if suffix:
-        count = int(suffix[1] or suffix[2])
+        count = int(suffix[1] or suffix[2] or suffix[3])
         if q and quantity != count:
             return None
         quantity, text = count, text[: suffix.start()].rstrip(' ,;')
@@ -252,7 +256,12 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         rest = ''
     if re.fullmatch(r'\(\s*[+-].*\)', rest):
         rest = rest[1:-1].strip()  # "(+0.4/-0)"
-    symmetric = re.fullmatch(rf'\+/-\s*({NUMBER})\s*({UNIT})?', rest, re.I)
+    # "92 +0.8 mm": a unit after any tolerance form names the value's unit.
+    trailing = re.fullmatch(rf'([+-].*?)\s*({UNIT})', rest, re.I)
+    trailing_unit = trailing[2] if trailing else None
+    if trailing:
+        rest = trailing[1]
+    symmetric = re.fullmatch(rf'\+/-\s*({NUMBER})', rest)
     asymmetric = re.fullmatch(rf'\+\s*({NUMBER})\s*/?\s*-\s*({NUMBER})', rest)
     # "-0 +0.6" (reversed) or a lone "+0.8" (DIN cutouts: implied -0).
     reversed_ = re.fullmatch(rf'-\s*({NUMBER})\s*/?\s*\+\s*({NUMBER})', rest)
@@ -267,7 +276,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
             tolerance = {
                 'plus': numeric(symmetric[1]),
                 'minus': numeric(symmetric[1]),
-                'unit': unit_name(symmetric[2]),
+                'unit': unit_name(trailing_unit),
             }
         except (ValueError, ZeroDivisionError):
             return None
@@ -276,7 +285,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
             tolerance = {
                 'plus': numeric(asymmetric[1]),
                 'minus': numeric(asymmetric[2]),
-                'unit': None,
+                'unit': unit_name(trailing_unit),
             }
         except (ValueError, ZeroDivisionError):
             return None
@@ -297,7 +306,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
             else {'unresolved': iso[0]}  # shaft or unsupported fit class
         )
     # "10.5 ± 0.1 mm": a unit written once at the end applies to the value too.
-    value_unit = match['unit'] or (symmetric[2] if symmetric else None)
+    value_unit = match['unit'] or trailing_unit
     if iso and not value_unit:
         value_unit, default_unit = 'mm', 'mm'  # ISO 286 fits are metric
     prefix = (match['prefix'] or '').upper()

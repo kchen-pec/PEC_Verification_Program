@@ -6,6 +6,7 @@ import hashlib
 import json
 
 from comparison.pdf_choices import mounting_document, supporting_document, pdf_priority
+from input.bom_lookup import is_stock_number
 from input.pdf_dimensions import file_digest, PdfExtractionCancelled
 
 
@@ -101,7 +102,7 @@ def drawing_rank(candidate, bom, context=()):
     _, model = _manufacturer_parts(bom.get("manufacturer_info", ""))
     exact = any(
         value and (pattern := _text_pattern(value)) and pattern.search(name)
-        for value in (part if "W" not in part.upper() else "", model)
+        for value in (part if not is_stock_number(part) else "", model)
     )
     project_match = project_matches(path, context)
     mounting = mounting_document(path) or mounting_document(

@@ -293,3 +293,19 @@ class ClassificationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_cancel_button_reaches_the_running_job():
+    import threading
+    import tkinter as tk
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        tab = MaterialBomTab(root)
+        tab.cancel_event = threading.Event()  # what each new run does
+        tab.cancel_button.configure(state='normal')
+        tab.cancel_button.invoke()
+        assert tab.cancel_event.is_set()
+    finally:
+        root.destroy()

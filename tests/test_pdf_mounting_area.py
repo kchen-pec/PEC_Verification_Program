@@ -442,3 +442,24 @@ def test_mounting_area_never_resolves_model_or_source_conflicts(
         c.get('geometry_verified')
         for c in done[3][0]['comparison']['results'].values()
     )
+
+
+def test_dialog_opens_on_the_page_with_the_mounting_label(tmp_path):
+    from mounting_area_ui import _labelled_page
+
+    path = tmp_path / 'catalogue.pdf'
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 72), 'Pilot lights product photo 29 1.14')
+        page = doc.new_page()
+        page.insert_text((72, 72), 'Drilling plan')
+        page.insert_text((72, 120), '22.3 mm')
+        doc.save(path)
+    result = {'path': str(path), 'part': {'selected_pages': [1, 2]}}
+    assert _labelled_page(result) == 2
+    assert _labelled_page(dict(result, path=str(tmp_path / 'missing.pdf'))) == 1
+
+
+def test_dialog_page_defaults_when_no_pages_are_selected(tmp_path):
+    from mounting_area_ui import _labelled_page
+
+    assert _labelled_page({'path': str(tmp_path / 'x.pdf'), 'part': {}}) == 1

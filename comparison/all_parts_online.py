@@ -4,12 +4,14 @@ from copy import deepcopy
 import hashlib
 from pathlib import Path
 import re
+import sqlite3
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 import xml.etree.ElementTree as ET
 
 from comparison.online_pdf import _Page, _identity, fetch_url, valid_web_url
-from input.bom_lookup import _compact, supplier_identities
+from input.bom_lookup import _compact, is_stock_number, supplier_identities
 from input.part_pdf_sources import MANUFACTURER_PDFS
+from input.pdf_dimensions import file_digest
 from input.pdf_search import search_pdf_text
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_folder_index import _write_snapshot
@@ -50,7 +52,7 @@ def public_model_query(row):
         or not any(c.isdigit() for c in model)
     ):
         return None
-    if model.upper().startswith(('W-', '73-')):
+    if is_stock_number(model):
         return None
     return ' '.join(
         (
@@ -142,6 +144,8 @@ def download_missing_pdfs(
     fetch=fetch_url,
     cancel=None,
     progress=None,
+    bom_path=None,
+    review_store=None,
 ):
     import pymupdf
 
@@ -328,7 +332,17 @@ def download_missing_pdfs(
                 f'Public PDF search unavailable for {query}: {error}'
             )
     validate_sources(updated, cancel=cancel)
-    apply_rejections(updated, cancel=cancel)
+    # Same store and project key as the BOM search, so saved rejections and
+    # reviews survive and also apply to the newly downloaded PDFs.
+    try:
+        apply_rejections(
+            updated,
+            store=review_store or directory.parent / 'reviewed-pdfs.sqlite',
+            project_key=file_digest(bom_path) if bom_path else '',
+            cancel=cancel,
+        )
+    except (OSError, ValueError, sqlite3.DatabaseError) as error:
+        updated['errors'].append(f'Saved PDF rejections unavailable: {error}')
     remaining = sum(not reference_candidates(r) for r in unresolved)
     updated.setdefault('search_stages', []).append(
         dict(

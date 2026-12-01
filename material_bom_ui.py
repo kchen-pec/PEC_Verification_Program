@@ -1,6 +1,5 @@
 """Standalone material-list-to-BOM comparison tab for the desktop app."""
 
-import json
 from pathlib import Path
 import queue
 import re
@@ -8,6 +7,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from pdf_open_ui import open_pdf
+from output.serialization import save_progress
 
 from comparison.material_bom import compare_documents
 from comparison.bom_comparison_summary import source_key
@@ -108,7 +108,8 @@ class MaterialBomTab(ttk.Frame):
         self.cancel_button = ttk.Button(
             toolbar,
             text="Cancel",
-            command=self.cancel_event.set,
+            # Each run replaces cancel_event, so look it up on click.
+            command=lambda: self.cancel_event.set(),
             state="disabled",
         )
         self.cancel_button.pack(side="left", padx=5)
@@ -457,10 +458,7 @@ class MaterialBomTab(ttk.Frame):
         )
         if path:
             try:
-                Path(path).write_text(
-                    json.dumps(self.report, indent=2, ensure_ascii=False),
-                    encoding="utf-8",
-                )
+                save_progress(self.report, path)
             except OSError as error:
                 messagebox.showerror(
                     "Cannot save comparison", str(error), parent=self

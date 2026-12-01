@@ -434,33 +434,27 @@ def read_material_list(
     }
 
 
+# Where a device sits is not which device it is ("FRONT DOOR" names no device).
+_LOCATION_WORDS = {
+    "BY", "OF", "THE", "PROVIDED", "FRONT", "REAR", "BACK", "DOOR", "PANEL",
+    "SWING", "LEFT", "RIGHT", "TOP", "BOTTOM", "SIDE", "INSIDE", "OUTSIDE",
+    "UPPER", "LOWER", "CENTER", "CABINET", "ENCLOSURE", "INTERIOR", "EXTERIOR",
+    "MOUNTED", "ON", "IN",
+}
+
+
 def _tags(value):
-    """Find explicit device tags and expand simple letter-prefixed ranges."""
-    text = re.sub(
-        r"\(?\bPROVIDED\s+BY\b.*?(?:\)|$)", "", value.upper()
-    ).replace("THRU", "-")
-    tags = set()
-    pattern = re.compile(r"([A-Z0-9]*[A-Z])(\d+)\s*-\s*([A-Z0-9]*[A-Z])(\d+)")
-    for match in pattern.finditer(text):
-        if match.group(1) == match.group(3):
-            start, stop = int(match.group(2)), int(match.group(4))
-            if 0 <= stop - start <= 100:
-                # Keep zero padding so CS01-CS03 yields CS02, as location_tags does.
-                width = (
-                    len(match.group(2)) if match.group(2).startswith("0") else 0
-                )
-                tags.update(
-                    match.group(1) + str(number).zfill(width)
-                    for number in range(start, stop + 1)
-                )
-    for token in re.findall(r"[A-Z0-9]+(?:-[A-Z0-9]+)?", text):
-        if (
-            len(token) >= 2
-            and (any(char.isalpha() for char in token) or token.isdigit())
-            and token not in {"BY", "OF", "THE", "AND", "PROVIDED"}
-        ):
-            tags.add(token)
-    return tags
+    """Device tags (CS1, HMI, 52CC and its alias YE), with ranges expanded."""
+    from comparison.switch_links import location_tags
+
+    text = re.sub(r"\(?\bPROVIDED\s+BY\b.*?(?:\)|$)", "", value.upper())
+    # Unlike outline locations, a bracketed alias such as "(YE)" is a tag here.
+    text = text.replace("(", " ").replace(")", " ")
+    return {
+        tag
+        for tag in location_tags(text)
+        if len(tag) >= 2 and tag not in _LOCATION_WORDS
+    }
 
 
 def _model_parts(value):

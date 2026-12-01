@@ -423,7 +423,7 @@ class ComponentAssignmentTests(unittest.TestCase):
                 self.panel, 'DETAIL A', self.parts, {'measurements:OLD': 'one'}
             )
 
-    def test_matched_values_pass_with_hole_review_note(self):
+    def test_unchecked_hole_callout_blocks_pass(self):
         self.panel['details']['DETAIL A']['hole_callouts'] = [
             {'category': 'hole', 'value': 1, 'source': {'handle': 'H1'}}
         ]
@@ -437,10 +437,13 @@ class ComponentAssignmentTests(unittest.TestCase):
                 'hole_callouts:H1': 'one',
             },
         )
-        self.assertEqual(result['status'], 'PASS')
-        self.assertEqual(result['parts']['one']['status'], 'PASS')
-        self.assertEqual(result['parts']['one']['quality_status'], 'REVIEW')
-        self.assertTrue(result['parts']['one']['review_reasons'])
+        # Matched values alone must not pass while the hole callout is unchecked.
+        self.assertNotEqual(result['status'], 'PASS')
+        self.assertNotEqual(result['parts']['one']['status'], 'PASS')
+        self.assertIn(
+            'hole callouts require feature comparison',
+            result['parts']['one']['review_reasons'],
+        )
 
 
 if __name__ == '__main__':

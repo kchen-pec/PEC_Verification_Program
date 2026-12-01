@@ -697,29 +697,10 @@ def is_cs_tag(value):
 
 def device_tags(value):
     """Expand device ranges without losing numeric tags or inventing aliases."""
-    text = (
-        re.sub(r"\([^)]*\)", "", value.upper())
-        .replace("THRU", " - ")
-        .replace("\u2013", "-")
-    )
-    pattern = re.compile(
-        r"(?<![A-Z0-9/-])([A-Z0-9]*[A-Z]|[A-Z0-9]+-)(\d+)"
-        r"\s*-\s*\1(\d+)(?![A-Z0-9/-])"
-    )
+    # switch_links imports this module, so import its parser here.
+    from comparison.switch_links import location_tags
 
-    def expand(match):
-        start, end = int(match[2]), int(match[3])
-        if 0 <= end - start <= 100:
-            width = len(match[2]) if match[2].startswith("0") else 0
-            return ", ".join(
-                match[1] + str(n).zfill(width) for n in range(start, end + 1)
-            )
-        return match[0]
-
-    text = pattern.sub(expand, text)
-    return sorted(
-        set(re.findall(r"[A-Z0-9]+(?:[-/][A-Z0-9]+)*", text)) - {"AND", "TO"}
-    )
+    return location_tags(value)
 
 
 def equipment_family(text):

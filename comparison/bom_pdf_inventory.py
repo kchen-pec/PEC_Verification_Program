@@ -464,7 +464,7 @@ def build_bom_inventory(
     saved_reviews, catalogue_links, catalogue_errors = {}, [], []
     try:
         saved_reviews = read_reviews(store)
-        catalogue_links = read_links(store)
+        catalogue_links = read_links(store, catalogue_errors)
     except (OSError, ValueError, TypeError, sqlite3.DatabaseError) as error:
         catalogue_errors.append(
             f"Saved PDF reviews/drawing catalogue unavailable: {error}"
