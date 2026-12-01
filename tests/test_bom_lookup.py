@@ -169,3 +169,35 @@ class BomLookupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_catalogue_family_codes_find_configured_parts(tmp_path):
+    # Westport: C3controls MRL125DLB (B = blue) is printed as MRL125DL in the
+    # catalogue; Vulcan OS1408-400B is filed as "Vulcan OS14.pdf".
+    import pymupdf
+    from input.bom_lookup import _model_fallbacks, candidate_matches
+    from input.pdf_search import search_pdf_text
+
+    assert _model_fallbacks('MRL125DLB- MPLLBE')[1] == 'MRL125DL'
+    assert _model_fallbacks('E10T106AS')[1] is None
+
+    series = tmp_path / 'Vulcan OS14.pdf'
+    other = tmp_path / 'Acme OS14.pdf'
+    for path in (series, other):
+        with pymupdf.open() as doc:
+            doc.new_page()
+            doc.save(path)
+    heater = dict(part_number='W-653-400', manufacturer_info='VULCAN - OS1408-400B',
+                  description='STRIP HEATER')
+    hits = candidate_matches(heater, [str(series), str(other)])
+    assert [(Path(h['path']).name, h['score']) for h in hits] == [('Vulcan OS14.pdf', 40)]
+
+    catalogue = tmp_path / 'C3Controls 16mm Indicating Light.pdf'
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 72), 'c3controls indicating lights MRL125DL 125V')
+        doc.save(catalogue)
+    lamp = dict(bom=dict(part_number='W-654-923', manufacturer_info='C3CONTROLS - MRL125DLB- MPLLBE',
+                         description='LED LAMP, INDICATING, BLUE'), candidates=[])
+    search_pdf_text([lamp], [catalogue], tmp_path / 'text.sqlite')
+    assert [(c['score'], c['matched_terms'], c['lookup_kind']) for c in lamp['candidates']] == [
+        (70, ['MRL125DL'], 'model_family')]  # a family reference, never the exact part

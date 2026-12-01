@@ -148,3 +148,23 @@ def test_callout_repeating_a_nameplate_is_not_listed_twice(monkeypatch):
     result = dict(sources=[], records=[callout(1, 'DISCONNECT SWITCH 89-041'), callout(2, 'GROUND SWITCH 57-042')])
     scope_outline_parts(result, dict(outline_organization=dict(tree=tree)))
     assert [r['bom']['description'] for r in result['records'] if r['origin'] == 'Outline component callout'] == ['GROUND SWITCH 57-042']
+
+
+def test_nameplate_tag_matches_bom_location_despite_separators(monkeypatch):
+    # Westport: outline "143LR/52-04" (REMOTE / LOCAL SWITCH) is BOM "143LR-52-04".
+    from comparison.all_parts import scope_outline_parts
+    import comparison.bom_outline
+    switch = dict(location='143LR-52-04', description='SERIES 24 CONTROL SWITCH, LOCAL- REMOTE',
+                  manufacturer_info='ELECTROSWITCH - 24205C')
+    other = dict(location='43B', description='SWITCH', manufacturer_info='E - 2')
+    tree = dict(outline=dict(path='outline.pdf', sha256='hash'), nodes=[
+        dict(kind='nameplate', tag='143LR/52-04', nameplate=dict(text='REMOTE / LOCAL SWITCH')),
+        dict(kind='nameplate', tag='43BA', nameplate=dict(text='SELECTOR')),
+    ])
+    monkeypatch.setattr(comparison.bom_outline, 'outline_pdf_targets', lambda project: [])
+    result = dict(sources=[], records=[dict(id=str(i), origin='BOM', bom=row, candidates=[])
+                                       for i, row in enumerate([switch, other])])
+    scope_outline_parts(result, dict(outline_organization=dict(tree=tree)))
+    tags = {r['bom']['location']: r.get('outline_tags') for r in result['records']}
+    assert tags['143LR-52-04'] == ['143LR/52-04']
+    assert 'outline:143LR/52-04' not in {r['id'] for r in result['records']}

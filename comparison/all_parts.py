@@ -666,6 +666,7 @@ def scope_outline_parts(result, project):
         )
     selected = {}
     from comparison.switch_links import location_tags
+    from input.bom_lookup import _compact
     nodes = {n['tag']: n for n in tree['nodes'] if n['kind'] == 'nameplate'}
     bindings = project['outline_organization'].get('bom_bindings', {})
     for tag, node in nodes.items():
@@ -686,7 +687,11 @@ def scope_outline_parts(result, project):
                 # An indicating light is often tagged after its device, e.g.
                 # S67/O for the light beside pushbutton S67.
                 names = [device, device.split('/')[0]] if light and '/' in device else [device]
-                if device == tag or any(re.search(r'(?<![A-Z0-9/-])' + re.escape(name) + r'(?![A-Z0-9/-])', label, re.I) for name in names):
+                # "143LR/52-04" on the outline is "143LR-52-04" in the BOM.
+                same = device == tag or (
+                    len(_compact(tag)) >= 4 and _compact(device) == _compact(tag)
+                )
+                if same or any(re.search(r'(?<![A-Z0-9/-])' + re.escape(name) + r'(?![A-Z0-9/-])', label, re.I) for name in names):
                     targets.append((tag, {'bom': row}))
                     break
     # Material-list links preserve the printed tags even when BOM spelling differs.

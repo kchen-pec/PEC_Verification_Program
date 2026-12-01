@@ -16,6 +16,7 @@ from input.bom_lookup import (
     _internal_family,
     _lookup_keywords,
     _main_model,
+    _model_fallbacks,
     _manufacturer_parts,
     _text_pattern,
     _type_pattern,
@@ -58,6 +59,11 @@ def _queries(items, include_excluded=False):
             keys.append((alias, _type_pattern(alias), 'supplier'))
         base = _main_model(model)
         types = _description_models(row) + ([base] if base != model else [])
+        # A catalogue prints the family ("MRL125DL", "OS1408"), not the ordered
+        # variant; a lettered family is specific enough to find, never approve.
+        family = _model_fallbacks(model)[1]
+        if family and re.search(r'[A-Z]', family) and len(_compact(family)) >= 5:
+            types.append(family)
         for code in dict.fromkeys(types):
             if len(_compact(code)) >= 3 and code != model:
                 keys.append((code, _type_pattern(code), 'type'))
@@ -1802,8 +1808,17 @@ def _search_pdf_text(
                             reference_only=True, comparison_eligible=False
                         )
                     if not strong:
+                        family = _model_fallbacks(
+                            _manufacturer_parts(
+                                item['bom'].get('manufacturer_info', '')
+                            )[1]
+                        )[1]
                         match.update(
-                            lookup_kind='type_model',
+                            # Only the catalogue family ("MRL125DL") is printed:
+                            # a family reference for review, not the exact part.
+                            lookup_kind='model_family'
+                            if identifiers == [family]
+                            else 'type_model',
                             comparison_eligible=has_brand
                             and any(
                                 _type_pattern(i).search(path.stem.upper())

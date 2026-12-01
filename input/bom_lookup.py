@@ -317,6 +317,10 @@ def _model_fallbacks(model):
     family = family_match.group(1) if family_match else None
     if family == first and len(tokens) == 1:
         family = None
+    if family is None and re.fullmatch(r"[A-Z]+\d{3,}[A-Z]{2,}", first):
+        # "MRL125DLB": catalogues print the base "MRL125DL"; the last letter
+        # is usually an ordered option such as colour (B = blue).
+        family = first[:-1]
     return suffix, family
 
 
@@ -416,6 +420,13 @@ def candidate_matches(
     suffix, family = _model_fallbacks(model)
     suffix_pattern = _text_pattern(suffix) if suffix else None
     family_pattern = _text_pattern(family) if family else None
+    # "Vulcan OS14.pdf" names the OS14 series that OS1408-400B belongs to.
+    series_match = re.match(r"([A-Z]{2,}\d{2})\d{2,}", _compact(model))
+    series = series_match.group(1) if series_match else None
+    # The series must stand alone: "AF09-30-01-123" is another variant, not the AF09 series.
+    series_pattern = (
+        re.compile(_text_pattern(series).pattern + r"(?![-/.]?[0-9])") if series else None
+    )
     part_pattern = (
         _text_pattern(part)
         if len(_compact(part)) >= 4
@@ -467,6 +478,7 @@ def candidate_matches(
                 base_model if base_pattern else "",
                 suffix or "",
                 family or "",
+                series or "",
                 internal_family or "",
                 *(code for code, _ in type_patterns),
                 *(term for term, _ in keyword_patterns),
@@ -530,6 +542,13 @@ def candidate_matches(
         ):
             score, reason = 40, "Model family; check variant"
             lookup_kind, matched_terms = "model_family", [family]
+        elif (
+            series_pattern
+            and series_pattern.search(name)
+            and has_brand(name, record.folder_text)
+        ):
+            score, reason = 40, "Model series in filename; check variant"
+            lookup_kind, matched_terms = "model_family", [series]
         elif base_pattern and base_pattern.search(name):
             score, reason = (
                 80 if has_brand(name, record.folder_text) else 60,
