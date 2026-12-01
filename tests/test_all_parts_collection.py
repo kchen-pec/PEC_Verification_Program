@@ -479,6 +479,22 @@ def test_reference_links_open_each_rows_source_page_without_including_drawings(t
         assert destinations == {reference.as_uri() + '#page=2', reference.as_uri() + '#page=3'}
 
 
+def test_catalogue_filename_link_opens_the_drawing_page_not_the_cover(tmp_path):
+    bom, reference = tmp_path / 'bom.pdf', tmp_path / 'reference.pdf'
+    make_bom(bom)
+    make_pdf(reference, ['COVER', 'NOTES', 'CUTOUT_PAGE'])
+    result = collect_parts(bom)
+    result['report_roots'] = [str(tmp_path)]
+    result['records'][0]['candidates'] = [dict(
+        path=str(reference), content_sha256=file_digest(reference), part_document=True,
+        dimensional_pdf=True, manual=True, pages_hint=None, dimension_pages=[3])]
+    target = tmp_path / 'report.pdf'
+    export_parts_bundle(result, target)
+    with pymupdf.open(target) as document:
+        uris = [uri for page in document for uri in pdf_link_uris(document, page)]
+    assert uris and all(uri == reference.as_uri() + '#page=3' for uri in uris)
+
+
 @pytest.mark.parametrize('hints', [None, [], [0, -1, 99, '2', True]])
 def test_reference_without_valid_page_hints_opens_the_first_page(tmp_path, hints):
     bom, reference = tmp_path / 'bom.pdf', tmp_path / 'reference.pdf'

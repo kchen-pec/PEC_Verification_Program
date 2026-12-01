@@ -54,6 +54,19 @@ def _table(headers, rows, widths, *, css_class=''):
     return ''.join(parts)
 
 
+def _open_page(candidate):
+    """Page a link opens: the first dimensioned drawing among the hinted pages."""
+    pages = (
+        candidate.get('pages_hint')
+        or candidate.get('identity_pages')
+        or candidate.get('dimension_pages')
+        or []
+    )
+    drawing = [p for p in candidate.get('dimension_pages') or [] if p in pages]
+    first = drawing[0] if drawing else (pages[0] if pages else None)
+    return first if type(first) is int and first > 0 else None
+
+
 def render_parts_report(manifest, rows, *, linked=False, cancel=None):
     """Return searchable PDF bytes and the same report as HTML."""
     title = str(manifest.get('report_title') or 'All Parts')
@@ -80,6 +93,7 @@ def render_parts_report(manifest, rows, *, linked=False, cancel=None):
                 with pymupdf.open(candidate['path']) as reference:
                     pages = len(reference)
                 catalogue[name] = dict(
+                    first_page=_open_page(candidate),
                     id=f'D{len(catalogue) + 1:03}',
                     filename=Path(
                         candidate.get('original_path') or candidate['path']
@@ -188,14 +202,8 @@ def render_parts_report(manifest, rows, *, linked=False, cancel=None):
                 )
                 page_text = ', '.join(map(str, pages)) or 'review pages'
                 href = name
-                # Open on the dimensioned drawing when the page list starts
-                # with the model/identity page.
-                drawing_pages = [
-                    p for p in candidate.get('dimension_pages') or []
-                    if p in pages
-                ]
-                first = drawing_pages[0] if drawing_pages else (pages[0] if pages else None)
-                if linked and type(first) is int and first > 0:
+                first = _open_page(candidate)
+                if linked and first:
                     href += f'#page={first}'
                 links.append(
                     f'<a href="{escape(href, quote=True)}">{catalogue[name]["id"]}'
@@ -356,7 +364,18 @@ def render_parts_report(manifest, rows, *, linked=False, cancel=None):
             [
                 [
                     entry['id'],
-                    f'<a href="{escape(name, quote=True)}">{escape(entry["filename"])}</a>',
+                    # Same page as the row link, not the PDF's cover page.
+                    '<a href="'
+                    + escape(
+                        name
+                        + (
+                            f'#page={entry["first_page"]}'
+                            if linked and entry['first_page']
+                            else ''
+                        ),
+                        quote=True,
+                    )
+                    + f'">{escape(entry["filename"])}</a>',
                     str(entry['pages']),
                 ]
                 for name, entry in catalogue.items()
