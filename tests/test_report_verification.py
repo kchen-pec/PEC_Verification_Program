@@ -1451,3 +1451,21 @@ def test_report_never_falls_back_to_whole_catalogue_ocr(report, tmp_path, monkey
         assert result['comparison']['ocr_scope_required']
         assert report_result_status(result) == 'CHOOSE PDF PAGES'
         assert 'Review selected PDF pages' in ' '.join(result['comparison']['notes'])
+
+
+def test_report_pages_gain_cutout_pages_found_by_current_rules(tmp_path):
+    # ABB HMI manual: a report made with older rules chose page 2 (wall
+    # thickness only); the cutout size is printed on page 1.
+    from comparison.report_verification import _with_current_dimension_pages
+    from test_bom_pdf_inventory import make_pdf
+
+    pdf = tmp_path / 'HMI manual.pdf'
+    make_pdf(pdf, [
+        'Dimensions of the installation cutout for this variant: 130.8 +/-1 mm x 86.8 +/-1 mm',
+        'Properties of the installation cutout\nMin. wall thickness\n2mm',
+    ])
+    candidate = {'path': str(pdf), 'dimension_pages': [2]}
+    assert _with_current_dimension_pages(candidate, pdf)['dimension_pages'] == [1, 2]
+    assert _with_current_dimension_pages(dict(candidate, dimension_pages=[1]), pdf)[
+        'dimension_pages'] == [1]  # nothing new: unchanged
+    assert _with_current_dimension_pages(candidate, tmp_path / 'gone.pdf') == candidate

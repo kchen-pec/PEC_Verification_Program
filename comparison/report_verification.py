@@ -31,6 +31,36 @@ def is_parts_report(path):
         return False
 
 
+def _with_current_dimension_pages(candidate, filename):
+    """Add cutout pages that today's page finder sees.
+
+    A report keeps the pages found when it was made; older rules can miss the
+    page that prints the cutout (e.g. "...variant: 130.8 x 86.8 mm"). Pages are
+    only added, never removed, and nothing is approved.
+    """
+    import pymupdf
+    from input.pdf_search import dimensional_pages
+
+    stored = candidate.get('dimension_pages') or []
+    if not isinstance(stored, list) or any(
+        type(p) is not int or p < 1 for p in stored
+    ):
+        return candidate
+    try:
+        with pymupdf.open(filename) as document:
+            # shortcut: large catalogues are skipped to keep import fast; raise
+            # the limit if their cutout pages are missed.
+            if len(document) > 60:
+                return candidate
+            texts = [page.get_text() for page in document]
+    except (OSError, ValueError, RuntimeError):
+        return candidate
+    found = dimensional_pages(Path(filename), texts)[0]
+    if set(found) <= set(stored):
+        return candidate
+    return dict(candidate, dimension_pages=sorted(set(stored) | set(found)))
+
+
 def _model_pages(candidate, filename):
     mounting = candidate.get('mounting_pages') or []
     if not isinstance(mounting, list) or any(
@@ -271,6 +301,13 @@ def report_jobs(
                     filename = str(reference_path(candidate))
                 else:
                     filename = candidate['path']
+                if not (
+                    candidate.get('rejected')
+                    or candidate.get('manual')
+                    or candidate.get('pdf_review')
+                    or candidate.get('report_page_scope')
+                ):
+                    candidate = _with_current_dimension_pages(candidate, filename)
                 pages = candidate.get('pages_hint') or None
                 found = [
                     p
