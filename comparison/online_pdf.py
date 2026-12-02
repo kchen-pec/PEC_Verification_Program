@@ -4,12 +4,16 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 from html.parser import HTMLParser
+from http.client import HTTPSConnection
 import ipaddress
 import re
 from pathlib import Path
 import socket
+import time
 from urllib.parse import urlencode, urljoin, urlsplit
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import (
+    HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+)
 
 from comparison.pdf_choices import visible_pdf_choices
 from comparison.parts_view import description_tokens, matches_device_tag
@@ -35,12 +39,39 @@ def valid_web_url(url):
         return False
 
 
+def _public_addresses(host, port=443):
+    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not addresses or any(not ipaddress.ip_address(address[4][0]).is_global for address in addresses):
+        raise ValueError('Document URL resolves to a non-public address')
+    return addresses
+
+
 def _public_url(url):
     if not valid_web_url(url):
         raise ValueError('Only public HTTPS document URLs are supported')
-    addresses = socket.getaddrinfo(urlsplit(url).hostname, 443, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(address[4][0]).is_global for address in addresses):
-        raise ValueError('Document URL resolves to a non-public address')
+    _public_addresses(urlsplit(url).hostname)
+
+
+def _connect_public(address, timeout=None, source_address=None):
+    # Connect to the address that was just checked, so a second DNS answer
+    # cannot point the request at a private host.
+    host, port = address
+    addresses = _public_addresses(host, port)
+    return socket.create_connection((addresses[0][4][0], port), timeout, source_address)
+
+
+class _PublicHTTPSConnection(HTTPSConnection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = _connect_public
+
+
+class _PublicHTTPS(HTTPSHandler):
+    def https_open(self, request):
+        # Through a proxy the proxy resolves the target; keep the normal connection.
+        if getattr(request, '_tunnel_host', None):
+            return super().https_open(request)
+        return self.do_open(_PublicHTTPSConnection, request)
 
 
 class _Redirect(HTTPRedirectHandler):
@@ -49,14 +80,20 @@ class _Redirect(HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, message, headers, url)
 
 
-def fetch_url(url, *, limit=12 * 1024 * 1024):
+def fetch_url(url, *, limit=12 * 1024 * 1024, deadline=60):
     _public_url(url)
     request = Request(url, headers={'User-Agent': 'PEC-PartReference/1.0', 'Accept-Encoding': 'identity'})
-    with build_opener(_Redirect()).open(request, timeout=10) as response:
-        body = response.read(limit + 1)
-        if len(body) > limit:
-            raise ValueError('Online document exceeds download limit')
-        return response.geturl(), body
+    end = time.monotonic() + deadline
+    with build_opener(_Redirect(), _PublicHTTPS()).open(request, timeout=10) as response:
+        chunks, size = [], 0
+        while chunk := response.read(64 * 1024):
+            size += len(chunk)
+            if size > limit:
+                raise ValueError('Online document exceeds download limit')
+            if time.monotonic() > end:
+                raise ValueError('Online document download took too long')
+            chunks.append(chunk)
+        return response.geturl(), b''.join(chunks)
 
 
 class _Page(HTMLParser):

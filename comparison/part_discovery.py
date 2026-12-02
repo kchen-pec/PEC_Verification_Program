@@ -10,6 +10,7 @@ from comparison.pdf_choices import is_excluded_part
 from input.pdf_dimensions import file_digest, select_pages
 from comparison.part_classification import ensure_tree_classifications
 from ocr.cache import read_cached_items
+from output.serialization import atomic_write
 
 OCR_SCALE = 1.5
 CACHE_VERSION = 1
@@ -490,12 +491,14 @@ def read_nameplates(
                 items = recognize(image)
             if cancel_event is not None and cancel_event.is_set():
                 return None
-            temporary = cache_file.with_suffix(".tmp")
-            temporary.write_text(
-                json.dumps({"source_digest": digest, "items": items}),
+            atomic_write(
+                cache_file,
+                lambda stream: json.dump(
+                    {"source_digest": digest, "items": items}, stream
+                ),
+                mode="w",
                 encoding="utf-8",
             )
-            temporary.replace(cache_file)
     try:
         plates = native_plates or parse_nameplates(
             items, page_number=int(page_number)
@@ -617,14 +620,15 @@ def refine_outline_locations(
                         items = recognize(image)
                     if cancel_event is not None and cancel_event.is_set():
                         return None
-                    temporary = cache_file.with_suffix(".tmp")
-                    temporary.write_text(
-                        json.dumps(
-                            {"source_digest": outline["sha256"], "items": items}
+                    atomic_write(
+                        cache_file,
+                        lambda stream: json.dump(
+                            {"source_digest": outline["sha256"], "items": items},
+                            stream,
                         ),
+                        mode="w",
                         encoding="utf-8",
                     )
-                    temporary.replace(cache_file)
                 # Pixmap origins are rounded to device pixels by MuPDF.
                 origin_x, origin_y = int(clip.x0 * 4) / 4, int(clip.y0 * 4) / 4
                 transformed = [

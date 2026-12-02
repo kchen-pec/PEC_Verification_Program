@@ -521,7 +521,11 @@ def extract_pdf_dimensions(
     ocr_progress=None,
     ocr_engine=None,
     mounting_area=None,
+    ocr_pages=None,
 ):
+    """ocr_pages: known dimension pages. When given, other pages with readable
+    text are OCR'd only if their text mentions dimensions; model and ordering
+    pages keep their native reading."""
     import pymupdf
     from input.pdf_mounting import validate_area
 
@@ -684,6 +688,10 @@ def extract_pdf_dimensions(
                         raise ValueError(
                             'Cached native evidence still requires OCR.'
                         )
+                    if saved['page'].get('ocr_scope_skipped') and (
+                        ocr_pages is None or number in ocr_pages
+                    ):
+                        raise ValueError('Page was read without OCR scope.')
                     if area and saved['page'].get('mounting_area') != area:
                         raise ValueError('Mounting cache scope changed.')
                     for index, item in enumerate(
@@ -813,6 +821,24 @@ def extract_pdf_dimensions(
                 or image_area > scope.get_area() * 0.01
                 or any('\ufffd' in i['text'] for i in items)
             )
+            # A readable model/ordering page with product photos is not
+            # scanned: OCR of a 361-page catalogue took 40+ minutes this way.
+            ocr_scope_skipped = bool(
+                needs_ocr
+                and ocr_pages is not None
+                and area is None
+                and number not in ocr_pages
+                and native_chars >= 300
+                and not any('\ufffd' in i['text'] for i in items)
+                and not any(
+                    re.search(r'\b(?:DIMENSION|CUT[- ]?OUT|MOUNTING|DRILLING)', line, re.I)
+                    # "Dimensions. . . . Pages 47-171" is a contents entry.
+                    and not re.search(r'(?:\.\s?){3,}|\bPAGES?\s+\d|\bMOUNTING\s+PER\b', line, re.I)
+                    for line in page.get_text().splitlines()
+                )
+            )
+            if ocr_scope_skipped:
+                needs_ocr = False
             ocr_attempted = ocr_mode == 'always' or (
                 ocr_mode == 'auto' and needs_ocr
             )
@@ -1059,6 +1085,7 @@ def extract_pdf_dimensions(
                     ),
                     'ocr_attempted': ocr_attempted,
                     'needs_ocr': needs_ocr,
+                    'ocr_scope_skipped': ocr_scope_skipped,
                     'has_raster_content': image_area > scope.get_area() * 0.01,
                     'declared_unit': unit,
                     'alternate_unit': alternate_unit,

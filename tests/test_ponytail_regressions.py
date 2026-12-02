@@ -352,8 +352,7 @@ def test_failed_save_keeps_previous_inventory(
         saved = tmp_path / "inventory.json"
         saved.write_text("previous project")
         monkeypatch.setattr(
-            Path,
-            "replace",
+            "os.replace",
             Mock(side_effect=PermissionError("Destination is locked")),
         )
         with patch(

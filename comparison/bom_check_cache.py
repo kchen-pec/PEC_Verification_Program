@@ -7,7 +7,7 @@ from importlib.metadata import version, PackageNotFoundError
 import json
 import marshal
 from pathlib import Path
-import tempfile
+from output.serialization import atomic_write
 
 
 def cache_key(value):
@@ -130,7 +130,6 @@ class BomCheckCache:
     def write(self, kind, key, data):
         if self.directory is None:
             return
-        temporary = None
         try:
             directory = self.directory / kind
             directory.mkdir(parents=True, exist_ok=True)
@@ -143,21 +142,11 @@ class BomCheckCache:
                 },
                 allow_nan=False,
             )
-            with tempfile.NamedTemporaryFile(
+            atomic_write(
+                directory / f"{key}.json",
+                lambda stream: stream.write(encoded),
                 mode="w",
                 encoding="utf-8",
-                dir=directory,
-                suffix=".tmp",
-                delete=False,
-            ) as stream:
-                temporary = Path(stream.name)
-                stream.write(encoded)
-            temporary.replace(directory / f"{key}.json")
+            )
         except (OSError, ValueError, TypeError):
             pass  # Cache failure must not hide parts or prevent a fresh check.
-        finally:
-            if temporary:
-                try:
-                    temporary.unlink(missing_ok=True)
-                except OSError:
-                    pass

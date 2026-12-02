@@ -10,6 +10,7 @@ from input.pdf_dimensions import file_digest, select_pages
 from input.bom_sources import bom_metadata
 from comparison.part_classification import classify_part
 from ocr.cache import read_cached_items
+from output.serialization import atomic_write
 
 OCR_SCALE = 1.5
 CACHE_VERSION = 2
@@ -404,15 +405,16 @@ def read_material_list(
                     items = recognize(image, "page")
                 if cancel_event is not None and cancel_event.is_set():
                     break
-                temporary = cache_file.with_suffix(".tmp")
-                temporary.write_text(
-                    json.dumps(
+                atomic_write(
+                    cache_file,
+                    lambda stream: json.dump(
                         {"source_digest": digest, "items": items},
+                        stream,
                         ensure_ascii=False,
                     ),
+                    mode="w",
                     encoding="utf-8",
                 )
-                temporary.replace(cache_file)
             try:
                 rows = parse_material_rows(items, page_number=page_number)
             except ValueError:

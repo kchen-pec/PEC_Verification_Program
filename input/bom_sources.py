@@ -8,6 +8,7 @@ import re
 import tempfile
 
 from input.pdf_dimensions import file_digest
+from output.serialization import atomic_write
 
 
 BUNDLE_DIR = Path(tempfile.gettempdir()) / 'PanelPartVerification' / 'bom-bundles'
@@ -69,21 +70,6 @@ def verify_bundle(path):
     return data['pdf_sha256'] if data else None
 
 
-def _write(path, data):
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-            temporary = Path(stream.name)
-            stream.write(data)
-        os.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
-
-
 def prepare_bom(paths):
     import pymupdf
 
@@ -111,6 +97,7 @@ def prepare_bom(paths):
     if target.is_file():
         try:
             if bundle_sources(target) == sources:
+                # file_digest compares the PDF with the manifest hash.
                 file_digest(target)
                 with pymupdf.open(target) as document:
                     if len(document) == next_page - 1:
@@ -127,8 +114,8 @@ def prepare_bom(paths):
         if file_digest(source['path']) != source['sha256']:
             raise ValueError('A BOM changed while combining files. Add the PDFs again.')
     target.parent.mkdir(parents=True, exist_ok=True)
-    _write(target.with_suffix('.json'), json.dumps({'version': 1, 'sources': sources, 'pdf_sha256': hashlib.sha256(data).hexdigest()}).encode())
-    _write(target, data)
+    atomic_write(target.with_suffix('.json'), lambda s: s.write(json.dumps({'version': 1, 'sources': sources, 'pdf_sha256': hashlib.sha256(data).hexdigest()}).encode()))
+    atomic_write(target, lambda s: s.write(data))
     return str(target)
 
 

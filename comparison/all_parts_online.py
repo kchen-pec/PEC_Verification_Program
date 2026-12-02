@@ -14,6 +14,7 @@ from input.part_pdf_sources import MANUFACTURER_PDFS
 from input.pdf_dimensions import file_digest
 from input.pdf_search import search_pdf_text
 from input.pdf_catalogue import check_search_cancel
+from output.serialization import atomic_write
 from input.pdf_folder_index import _write_snapshot
 from comparison.pdf_choices import manufacturer_model_match, part_number_match
 from comparison.all_parts import apply_rejections, inspect_references, reference_candidates, validate_sources
@@ -288,9 +289,7 @@ def download_missing_pdfs(
                             'Downloaded PDF cache was modified; remove the damaged cached file and retry'
                         )
                     if not path.exists():
-                        from input.bom_sources import _write
-
-                        _write(path, body)
+                        atomic_write(path, lambda stream: stream.write(body))
                     candidate = dict(
                         path=str(path),
                         score=100,

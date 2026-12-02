@@ -1093,6 +1093,12 @@ class PanelPartApp(tk.Tk):
                             }
                             if discovered:
                                 options['pages'] = discovered['pages']
+                            if (
+                                'scan_pages' in discovered
+                                and reviewed_pages is None
+                                and not mounting_area
+                            ):
+                                options['ocr_pages'] = discovered['scan_pages']
                             if mounting_area:
                                 options['mounting_area'] = mounting_area
                                 options['dpi'] = 450
@@ -1102,6 +1108,7 @@ class PanelPartApp(tk.Tk):
                             repr(discovered.get('pages')),
                             ocr_mode,
                             repr(mounting_area),
+                            repr(options.get('ocr_pages')),
                         )
                         if report_path and extraction_key in report_extractions:
                             part = deepcopy(report_extractions[extraction_key])

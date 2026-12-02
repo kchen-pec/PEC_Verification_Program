@@ -22,7 +22,8 @@ from part_discovery_ui import PartDiscoveryTab
 from pdf_open_ui import open_pdf
 from search_folders_ui import SearchFolderEditor
 from input.search_folders import parse_search_folders
-from input.bom_sources import _write, refresh_bom
+from input.bom_sources import refresh_bom
+from output.serialization import atomic_write
 from bom_files_ui import BomFilesEditor
 
 
@@ -1060,7 +1061,7 @@ class BomWorkflowFrame(ttk.Frame):
                 return
             data = source.read_bytes()
             if resolved != source.resolve():
-                _write(target, data)
+                atomic_write(target, lambda stream: stream.write(data))
         except (OSError, ValueError, RuntimeError) as error:
             messagebox.showerror(
                 'Cannot export All Parts PDF', str(error), parent=self

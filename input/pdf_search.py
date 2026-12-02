@@ -857,17 +857,53 @@ def related_mounting_pages(pages, identity_pages):
     )
     if not families:
         return []
+
+    def subtitles(text):
+        return {
+            ' '.join(m.group(1).upper().split())
+            for line in text.splitlines()
+            if (m := re.fullmatch(r'[A-Z0-9]+ SERIES\s*,\s*(.+)', line.strip(), re.I))
+        }
+
+    def singular(words):
+        return re.sub(r'(?:ES|S)\b', '', words)
+
+    # "E10 Series, Toggle Switches" vs "E10 Series, Hesitation Switches and
+    # Actuators": a sibling product's page is not this part's dimension page.
+    own = {
+        name
+        for p in identity_pages
+        if 1 <= p <= len(pages)
+        for s in subtitles(pages[p - 1])
+        if (name := singular(s).strip())  # a subtitle of just "S" is empty
+    }
+
+    def sibling_product(text):
+        others = subtitles(text)
+        return bool(own and others) and not any(
+            any(o in singular(s) for o in own) for s in others
+        ) and any(
+            singular(o).split()[-1] in singular(s) for o in own for s in others
+        ) and not any(
+            re.search(r'\bDIMENSION', line, re.I)
+            and any(o in singular(line.upper()) for o in own)
+            for line in text.splitlines()
+        )
+
     related = [
         number
         for number, text in enumerate(pages, 1)
         if number not in identity_pages
         and families & headings(text)
         and re.search(
-            r'\b(?:DIMENSIONS|DRILLING PLAN|CUTOUT|PANEL CUT[- ]?OUT|MOUNTING (?:HOLE|DIMENSIONS?|PATTERN|PLAN))\b',
+            r'\b(?:DIMENSIONS|DRILLING PLAN|CUTOUT|PANEL CUT[- ]?OUT|MOUNTING (?:HOLE|DIMENSIONS?|PATTERN|PLAN))\b'
+            # A specification row: "Mounting\nOne hole with threaded 0.468 in-32 bushing"
+            r'|\bMOUNTING\s*\n[^\n]*\d(?:\.\d+)?\s*(?:IN|MM)\b',
             text,
             re.I,
         )
         and re.search(r'\d', text)
+        and not sibling_product(text)
     ]
     if len(related) <= 4:
         return related

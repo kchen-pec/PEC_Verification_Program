@@ -10,6 +10,7 @@ import time
 
 from input.bom_lookup import index_pdfs, _plain_windows_path, _extended_windows_path
 from input.pdf_catalogue import check_search_cancel
+from output.serialization import atomic_write
 
 
 def app_cache_root():
@@ -24,24 +25,16 @@ def default_index_directory():
 
 
 def _write_snapshot(path, saved, cancel):
-    temporary = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode='w', encoding='utf-8', dir=path.parent, delete=False
-        ) as stream:
-            temporary = Path(stream.name)
+
+        def write(stream):
             json.dump(saved, stream)
-        check_search_cancel(cancel)
-        os.replace(temporary, path)
+            check_search_cancel(cancel)
+
+        atomic_write(path, write, mode='w', encoding='utf-8')
     except OSError:
         pass  # Cache failure must not prevent a live search or valid legacy reuse.
-    finally:
-        if temporary is not None:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
 
 
 def indexed_pdfs(

@@ -694,6 +694,17 @@ def scope_outline_parts(result, project):
                 if same or any(re.search(r'(?<![A-Z0-9/-])' + re.escape(name) + r'(?![A-Z0-9/-])', label, re.I) for name in names):
                     targets.append((tag, {'bom': row}))
                     break
+        if not any(t == tag for t, _ in targets):
+            # A tagless label naming one BOM row exactly: NP2 "I/O PROCESSOR"
+            # is "SEL-2411#J4HG, I/O PROCESSOR". Two such rows stay unlinked.
+            plain = lambda text: ' '.join(str(text).upper().split())
+            named = [
+                r['bom'] for r in result['records']
+                if r['origin'] == 'BOM'
+                and plain(label) in {plain(s) for s in r['bom']['description'].split(',')}
+            ]
+            if len(named) == 1:
+                targets.append((tag, {'bom': named[0]}))
     # Material-list links preserve the printed tags even when BOM spelling differs.
     for match in project.get('material_report', {}).get('results', []):
         if not match.get('bom'):
@@ -1538,6 +1549,14 @@ def _report_page_evidence(candidate, *, page_text_cache=None, cancel=None):
         updated['mounting_pages'] = related
         updated['dimension_pages'] = sorted(set(identity) & set(candidate.get('dimension_pages') or []) | set(related))
         updated['pages_hint'] = sorted(set(identity) | set(related))
+        updated['report_page_scope'] = True
+    elif candidate.get('mounting_pages') and any(text.strip() for text in texts):
+        # Mounting pages saved by older rules that today's finder rejects
+        # (e.g. a sibling product's dimensions) are dropped, not reported.
+        stale = set(candidate['mounting_pages']) - set(identity)
+        updated['mounting_pages'] = []
+        updated['dimension_pages'] = [p for p in candidate.get('dimension_pages') or [] if p not in stale]
+        updated['pages_hint'] = [p for p in candidate.get('pages_hint') or identity if p not in stale] or identity
         updated['report_page_scope'] = True
     elif len(texts) <= 12 and not any(text.strip() for text in texts):
         scanned = _cached_scan_pages(candidate['path'], len(texts))

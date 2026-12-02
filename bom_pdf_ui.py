@@ -26,6 +26,7 @@ from comparison.bom_pdf_inventory import (
     prepare_bom_comparison,
 )
 from comparison.part_classification import PART_TYPES
+from output.serialization import atomic_write
 from comparison.bom_measurement_checks import next_action
 from comparison.bom_auto_compare import (
     available_source,
@@ -4440,29 +4441,18 @@ class BomPdfTab(ttk.Frame):
             saved.setdefault("panel", {})[
                 "path"
             ] = self.panel_path.get().strip()
-            temporary = None
             try:
                 # Replace the old project only after the complete JSON is written.
-                with tempfile.NamedTemporaryFile(
+                atomic_write(
+                    target,
+                    lambda stream: json.dump(saved, stream, indent=2),
                     mode="w",
                     encoding="utf-8",
-                    dir=target.parent,
-                    suffix=".tmp",
-                    delete=False,
-                ) as stream:
-                    temporary = Path(stream.name)
-                    json.dump(saved, stream, indent=2)
-                temporary.replace(target)
+                )
             except (OSError, TypeError, ValueError) as error:
                 messagebox.showerror(
                     "Cannot save inventory", str(error), parent=self
                 )
-            finally:
-                if temporary is not None:
-                    try:
-                        temporary.unlink(missing_ok=True)
-                    except OSError:
-                        pass
 
     def _load(self):
         if self.running:

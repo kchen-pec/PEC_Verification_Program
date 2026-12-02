@@ -304,3 +304,17 @@ def test_incomplete_material_search_context_reports_review_without_callback_erro
         tab._find_online()
     opened.assert_not_called()
     assert 'public manufacturer model or description' in tab.status.get()
+
+
+def test_fetch_connects_only_to_the_address_it_checked():
+    from comparison.online_pdf import _connect_public
+
+    private = [(2, 1, 6, '', ('10.0.0.5', 443))]
+    with patch('comparison.online_pdf.socket.getaddrinfo', return_value=private):
+        with pytest.raises(ValueError):
+            _connect_public(('rebind.example', 443), 1)
+    public = [(2, 1, 6, '', ('93.184.216.34', 443))]
+    with patch('comparison.online_pdf.socket.getaddrinfo', return_value=public), \
+         patch('comparison.online_pdf.socket.create_connection') as connect:
+        _connect_public(('manufacturer.example', 443), 1)
+    assert connect.call_args.args[0] == ('93.184.216.34', 443)

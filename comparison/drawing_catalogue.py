@@ -345,25 +345,14 @@ def export_drawing_list(path, project, store):
     ):
         raise ValueError('Save the drawing list to a separate .csv file')
     # Keep the original CSV intact if writing the replacement fails.
-    import tempfile
+    from output.serialization import atomic_write
 
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode='w',
-            newline='',
-            encoding='utf-8-sig',
-            dir=target.parent,
-            delete=False,
-        ) as stream:
-            temporary = Path(stream.name)
-            writer = csv.DictWriter(stream, fieldnames=FIELDS)
-            writer.writeheader()
-            writer.writerows(rows)
-        os.replace(temporary, target)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    def write(stream):
+        writer = csv.DictWriter(stream, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    atomic_write(target, write, mode='w', newline='', encoding='utf-8-sig')
     return len(rows)
 
 

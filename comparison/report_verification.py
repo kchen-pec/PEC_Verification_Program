@@ -385,6 +385,13 @@ def report_jobs(
                         pages=pages,
                         sha256=candidate.get('sha256')
                         or candidate.get('content_sha256'),
+                        # Only these pages, scanned pages and pages naming
+                        # dimensions are OCR'd; manual picks read everything.
+                        **(
+                            {}
+                            if candidate.get('manual') or candidate.get('pdf_review')
+                            else {'scan_pages': sorted({p for p in found if type(p) is int})}
+                        ),
                     ),
                 )
                 if candidate.get('rejected'):

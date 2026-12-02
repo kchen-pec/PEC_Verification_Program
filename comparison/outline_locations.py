@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from input.pdf_dimensions import file_digest
 from ocr.cache import read_cached_items
+from output.serialization import atomic_write
 
 
 @lru_cache(maxsize=32)
@@ -109,7 +110,7 @@ def find_outline_locations(entry, *, recognize=None, cache_dir=None, cancelled=l
                     else:
                         items = recognize(image)
                     cache.mkdir(parents=True, exist_ok=True)
-                    cache_file.write_text(json.dumps({'source_digest': digest, 'items': items}), encoding='utf-8')
+                    atomic_write(cache_file, lambda stream: json.dump({'source_digest': digest, 'items': items}, stream), mode='w', encoding='utf-8')
                 matches = mark_reference_tables(document[number - 1], collect(items, number, 1.5, 'display'))
                 if matches:
                     break

@@ -168,3 +168,76 @@ def test_nameplate_tag_matches_bom_location_despite_separators(monkeypatch):
     tags = {r['bom']['location']: r.get('outline_tags') for r in result['records']}
     assert tags['143LR-52-04'] == ['143LR/52-04']
     assert 'outline:143LR/52-04' not in {r['id'] for r in result['records']}
+
+
+def test_toggle_pages_skip_sibling_products_and_keep_mounting_specs():
+    # Eaton E10 catalogue layouts from All Parts (7): D005/D008 and D004.
+    sibling = 'E10 Series, Hesitation Switches and Actuators\nToggle Switches\nApproximate Dimensions\nin Inches (mm) 1.00'
+    accessories = 'E10 Series, Accessories\nTable 47-5. Toggle Switch — Approximate Dimensions\n0.47 (11.9)'
+    assert related_mounting_pages(['E10 Series, Toggle Switches\nE10T106AS', sibling], [1]) == []
+    assert related_mounting_pages(['E10 Series, Toggle Switches\nE10T106AS', sibling, accessories], [1]) == [3]
+    specs = 'Toggle Switches—E10\nTechnical Data\nMounting\nOne hole with threaded 0.468 in-32 bushing'
+    drawing = 'Toggle Switches—E10\nDimensions\nApproximate Dimensions in Inches (mm)\n0.47'
+    assert related_mounting_pages(['Toggle Switches—E10\nE10T106AS', specs, drawing], [1]) == [2, 3]
+
+
+def test_refresh_drops_mounting_pages_the_finder_now_rejects(tmp_path):
+    path = tmp_path / 'e10.pdf'
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((30, 30), 'E10 Series, Toggle Switches')
+        doc.new_page().insert_text((30, 30), 'E10 Series, Hesitation Switches and Actuators\nApproximate Dimensions 1.00')
+        doc.save(path)
+    stale = dict(path=str(path), identity_pages=[1], pages_hint=[1, 2], mounting_pages=[2], dimension_pages=[2])
+    result = _report_page_evidence(stale)
+    assert (result['pages_hint'], result['mounting_pages'], result['dimension_pages']) == ([1], [], [])
+
+
+def test_tagless_label_links_the_one_bom_row_it_names(monkeypatch):
+    from comparison.all_parts import scope_outline_parts
+    import comparison.bom_outline
+    sel = dict(location='SEL-2411', description='SEL-2411#J4HG, I/O PROCESSOR', manufacturer_info='SEL - 2411')
+    other = dict(location='X1', description='RELAY', manufacturer_info='R - 1')
+    tree = dict(outline=dict(path='outline.pdf', sha256='hash'), nodes=[
+        dict(kind='nameplate', tag='NP2', nameplate=dict(text='I/O PROCESSOR')),
+    ])
+    monkeypatch.setattr(comparison.bom_outline, 'outline_pdf_targets', lambda project: [])
+    records = [dict(id=str(i), origin='BOM', bom=row, candidates=[]) for i, row in enumerate([sel, other])]
+    result = dict(sources=[], records=records)
+    scope_outline_parts(result, dict(outline_organization=dict(tree=tree)))
+    assert [r['outline_tags'] for r in result['records']] == [['NP2']]
+    # Two rows with the same phrase are ambiguous: keep the label unlinked.
+    twin = dict(sel, location='SEL-2', manufacturer_info='SEL - 2')
+    rows = [sel, other, twin]
+    result = dict(sources=[], records=[dict(id=str(i), origin='BOM', bom=row, candidates=[]) for i, row in enumerate(rows)])
+    scope_outline_parts(result, dict(outline_organization=dict(tree=tree)))
+    assert [r['id'] for r in result['records']] == ['outline:NP2']
+
+
+def test_report_ocr_skips_readable_model_pages_with_photos(tmp_path):
+    from input.pdf_dimensions import extract_pdf_dimensions, page_needs_ocr
+
+    path = tmp_path / 'catalogue.pdf'
+    ordering = 'Catalog Number 10250T101 Black Button Operator ' * 12
+    with pymupdf.open() as doc:
+        for text in (ordering, ordering + ' Dimensions'):
+            page = doc.new_page()
+            page.insert_textbox(pymupdf.Rect(30, 30, 560, 400), text)
+            pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40), False)
+            page.insert_image(pymupdf.Rect(400, 600, 560, 760), pixmap=pix)
+        doc.save(path)
+    calls = []
+    recognize = lambda image: calls.append(1) or []
+    part = extract_pdf_dimensions(path, 'P1', ocr_mode='auto', recognize=recognize, ocr_pages=[])
+    assert [p['ocr_scope_skipped'] for p in part['pages']] == [True, False]
+    assert not page_needs_ocr(part['pages'][0]) and part['pages'][1]['ocr_attempted']
+    calls.clear()
+    extract_pdf_dimensions(path, 'P1', pages=[1], ocr_mode='auto', recognize=recognize, ocr_pages=[1])
+    assert calls  # a listed dimension page is still scanned
+
+
+def test_one_letter_series_subtitle_does_not_crash_page_filter():
+    pages = [
+        'E10 Series, S\nCatalog E10-1',
+        'E10 Series, Switches\nDimensions 22 mm cutout 5',
+    ]
+    assert related_mounting_pages(pages, [1]) == [2]

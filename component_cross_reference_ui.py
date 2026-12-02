@@ -3,11 +3,10 @@
 from copy import deepcopy
 import csv
 import json
-import os
 from pathlib import Path
 import queue
 import threading
-import tempfile
+from output.serialization import atomic_write
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
@@ -145,19 +144,15 @@ class ComponentCrossReferenceWindow(tk.Toplevel):
             filetypes=[('Full evidence JSON', '*.json'), ('Summary CSV', '*.csv')])
         if not path:
             return
-        temporary = None
+        def write(stream):
+            if Path(path).suffix.lower() == '.csv':
+                writer = csv.writer(stream)
+                writer.writerow(self.table['columns'])
+                writer.writerows(self._values(row) for row in self.report['rows'])
+            else:
+                json.dump(self.report, stream, indent=2, ensure_ascii=False)
+
         try:
-            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8-sig', newline='', dir=Path(path).parent, delete=False) as stream:
-                temporary = stream.name
-                if Path(path).suffix.lower() == '.csv':
-                    writer = csv.writer(stream)
-                    writer.writerow(self.table['columns'])
-                    writer.writerows(self._values(row) for row in self.report['rows'])
-                else:
-                    json.dump(self.report, stream, indent=2, ensure_ascii=False)
-            os.replace(temporary, path)
+            atomic_write(path, write, mode='w', encoding='utf-8-sig', newline='')
         except OSError as error:
             messagebox.showerror('Export failed', str(error), parent=self)
-        finally:
-            if temporary and Path(temporary).exists():
-                Path(temporary).unlink()
