@@ -365,6 +365,32 @@ def test_fingerprint_tracks_the_running_extraction_and_comparison_code():
     assert all(rules_fingerprint(kind) == old[kind] for kind in old)
 
 
+def test_fingerprint_ignores_what_else_the_process_holds():
+    # The key must survive an app restart, where other code holds different
+    # references to the same constants; a changed key re-runs every OCR tile.
+    import gc
+    import importlib
+    from input.part_pdf_index import search_rules_fingerprint
+
+    def fingerprints():
+        rules_fingerprint.cache_clear()
+        return [rules_fingerprint(k) for k in ("extraction", "ocr")] + [
+            search_rules_fingerprint()
+        ]
+
+    before = fingerprints()
+    names = ["ocr.engine", "input.pdf_dimensions", "input.pdf_search"]
+    held = [
+        value
+        for name in names
+        for code in gc.get_referents(*vars(importlib.import_module(name)).values())
+        if hasattr(code, "co_consts")
+        for value in (*code.co_consts, *code.co_names)
+    ]
+    assert held
+    assert fingerprints() == before
+
+
 def test_scan_mode_reuses_native_checks_and_retries_failed_ocr(
     live_project, tmp_path, monkeypatch
 ):

@@ -62,7 +62,8 @@ def search_rules_fingerprint():
         'comparison.part_discovery',
     ):
         module = importlib.import_module(name)
-        digest.update(marshal.dumps(module.__loader__.get_code(name)))
+        # Version 2 has no back-references, so the bytes do not depend on refcounts.
+        digest.update(marshal.dumps(module.__loader__.get_code(name), 2))
     return digest.hexdigest()
 
 

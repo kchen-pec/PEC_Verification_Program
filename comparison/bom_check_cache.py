@@ -52,14 +52,15 @@ def rules_fingerprint(kind):
     )
     for name in modules:
         module = importlib.import_module(name)
-        digest.update(marshal.dumps(module.__loader__.get_code(name)))
+        # Version 2 has no back-references, so the bytes do not depend on refcounts.
+        digest.update(marshal.dumps(module.__loader__.get_code(name), 2))
         # Include loaded functions if source files were edited before a restart.
         for value in vars(module).values():
             function = getattr(value, "__wrapped__", value)
             if getattr(function, "__module__", None) == name and hasattr(
                 function, "__code__"
             ):
-                digest.update(marshal.dumps(function.__code__))
+                digest.update(marshal.dumps(function.__code__, 2))
     for name in ("PyMuPDF", "ezdxf", "paddleocr", "paddlepaddle"):
         try:
             digest.update(f"{name}:{version(name)}".encode())
