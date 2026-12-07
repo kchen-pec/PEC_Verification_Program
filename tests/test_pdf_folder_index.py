@@ -263,3 +263,11 @@ def test_empty_localappdata_falls_back_to_user_appdata(monkeypatch, tmp_path):
     monkeypatch.setenv('LOCALAPPDATA', '')
     monkeypatch.setattr('input.pdf_folder_index.Path.home', lambda: tmp_path)
     assert app_cache_root() == tmp_path / 'AppData' / 'Local'
+
+
+def test_empty_localappdata_never_puts_caches_in_the_working_folder(monkeypatch):
+    from input.pdf_folder_index import default_index_directory, text_cache_path
+
+    monkeypatch.setenv('LOCALAPPDATA', '')
+    assert text_cache_path().is_absolute()
+    assert default_index_directory().parent == text_cache_path().parent

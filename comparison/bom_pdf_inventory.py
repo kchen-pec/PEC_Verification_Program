@@ -7,7 +7,6 @@ import ntpath
 from pathlib import Path
 import re
 import sqlite3
-import tempfile
 import time
 import uuid
 
@@ -22,6 +21,7 @@ from input.bom_lookup import (
 from input.pdf_search import relevant_text_paths, search_pdf_text, inspect_part_drawings, has_model_reference
 from input.pdf_dimensions import file_digest, select_pages, PdfExtractionCancelled
 from input.bom_sources import bom_metadata, restore_bom
+from input.pdf_folder_index import default_index_directory, text_cache_path
 
 
 def _cancelled(cancel):
@@ -536,11 +536,7 @@ def build_bom_inventory(
     ):
         from comparison.all_parts import search_staged_references
 
-        cache_path = cache_path or (
-            Path(tempfile.gettempdir())
-            / "PanelPartVerification"
-            / "bom-pdf-text.sqlite"
-        )
+        cache_path = cache_path or text_cache_path()
         sources = [bom_metadata(path, digest)]
         if material_report:
             sources.append(material_source)
@@ -551,10 +547,7 @@ def build_bom_inventory(
             roots,
             bom_path=path,
             cache_path=cache_path,
-            directory=folder_index_directory
-            or Path(tempfile.gettempdir())
-            / "PanelPartVerification"
-            / "folder-index",
+            directory=folder_index_directory or default_index_directory(),
             refresh=refresh_folders,
             progress=progress,
             cancel=cancel,
@@ -672,11 +665,7 @@ def build_bom_inventory(
                         item["candidates"].append(candidate)
         if paths and pending and (search_text or automatic_text or deep_scan):
             if cache_path is None:
-                cache_path = (
-                    Path(tempfile.gettempdir())
-                    / "PanelPartVerification"
-                    / "bom-pdf-text.sqlite"
-                )
+                cache_path = text_cache_path()
             text_paths = (
                 paths
                 if search_text
@@ -793,10 +782,7 @@ def build_bom_inventory(
         errors.extend(
             inspect_part_drawings(
                 inspection,
-                cache_path
-                or Path(tempfile.gettempdir())
-                / "PanelPartVerification"
-                / "bom-pdf-text.sqlite",
+                cache_path or text_cache_path(),
                 progress=progress,
                 cancel=cancel,
                 source_digests=part_index.hashes

@@ -1,6 +1,7 @@
 """Dispose test Tcl interpreters on the UI thread before starting more workers."""
 
 import gc
+import sys
 import tkinter as tk
 
 import pytest
@@ -9,6 +10,31 @@ import pytest
 @pytest.fixture(autouse=True)
 def isolate_application_cache(tmp_path, monkeypatch):
     monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'appdata'))
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        'markers', 'real_ocr: test may load the real PaddleOCR model'
+    )
+
+
+@pytest.fixture(autouse=True)
+def block_real_ocr(request, monkeypatch):
+    """A worker loading the real model outlives its test and makes later
+    tests flaky; tests that need OCR patch create_ocr or opt in."""
+    if request.node.get_closest_marker('real_ocr'):
+        return
+
+    def unavailable():
+        raise RuntimeError('real OCR is disabled in tests')
+
+    import ocr.engine
+
+    monkeypatch.setattr(ocr.engine, 'create_ocr', unavailable)
+    if 'pipeline.processor' in sys.modules:
+        monkeypatch.setattr(
+            sys.modules['pipeline.processor'], 'create_ocr', unavailable
+        )
 
 
 @pytest.fixture(scope="session")

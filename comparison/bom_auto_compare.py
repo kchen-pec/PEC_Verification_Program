@@ -3,7 +3,6 @@
 from copy import deepcopy
 import hashlib
 import json
-import os
 from pathlib import Path
 
 import pymupdf
@@ -15,6 +14,7 @@ from input.bom_lookup import read_bom_rows
 from input.dxf import extract_dxf
 from input.part import extract_part
 from input.pdf_dimensions import file_digest, select_pages, PdfExtractionCancelled
+from input.pdf_folder_index import app_cache_root
 from comparison.pdf_choices import is_excluded_part, apply_part_exclusions, recommended_pdf, preferred_pdf_candidates
 from comparison.bom_measurement_checks import comparison_sources, numeric_part, summarize_checks
 from comparison.bom_check_cache import BomCheckCache, cache_key, rules_fingerprint
@@ -415,8 +415,7 @@ def _compare_source(
                 ocr_mode=ocr_mode,
                 dpi=EXTRACTION_DPI,
                 ocr_engine=ocr_engine,
-                cache_dir=Path(os.environ.get('LOCALAPPDATA', Path.home()))
-                / 'PanelPartVerification' / 'pdf-cache',
+                cache_dir=app_cache_root() / 'PanelPartVerification' / 'pdf-cache',
                 progress=(
                     lambda page, count: progress(
                         f"Reading scanned PDF: {Path(source['path']).name}, page {page}/{count}. Completed results remain visible."

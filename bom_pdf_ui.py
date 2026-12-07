@@ -55,7 +55,7 @@ from comparison_summary_ui import ComparisonSummaryWindow
 from search_folders_ui import SearchFolderEditor
 from pdf_open_ui import model_pdf_path, open_pdf, open_clicked_model
 from input.pdf_search import inspect_part_drawings
-from input.pdf_folder_index import default_index_directory
+from input.pdf_folder_index import default_index_directory, text_cache_path
 from comparison.drawing_catalogue import discovery_reason
 from comparison.pdf_choices import (
     is_excluded_part,
@@ -1106,7 +1106,7 @@ class BomPdfTab(ttk.Frame):
         ):
             self.status.set('Run the workflow to read the current outline before finding its part PDFs.')
             return
-        cache = default_index_directory().parent / "bom-pdf-text.sqlite"
+        cache = text_cache_path()
         self._search_material_request = deepcopy(self._material_search_key())
         self._start(
             "search",
@@ -1545,9 +1545,7 @@ class BomPdfTab(ttk.Frame):
                 arguments = dict(arguments)
                 arguments.setdefault(
                     "cache_dir",
-                    Path(tempfile.gettempdir())
-                    / "PanelPartVerification"
-                    / "bom-checks",
+                    default_index_directory().parent / "bom-checks",
                 )
                 result = compare_available_bom_pdfs(
                     **arguments,
@@ -4518,9 +4516,7 @@ class BomPdfTab(ttk.Frame):
                     "inspect",
                     {
                         "project": deepcopy(project),
-                        "cache_path": Path(tempfile.gettempdir())
-                        / "PanelPartVerification"
-                        / "bom-pdf-text.sqlite",
+                        "cache_path": text_cache_path(),
                     },
                 )
             else:

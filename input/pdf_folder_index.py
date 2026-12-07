@@ -24,6 +24,11 @@ def default_index_directory():
     return app_cache_root() / 'PanelPartVerification' / 'folder-index'
 
 
+def text_cache_path():
+    """The one native PDF text cache every search and inspection shares."""
+    return app_cache_root() / 'PanelPartVerification' / 'bom-pdf-text.sqlite'
+
+
 def _write_snapshot(path, saved, cancel):
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -353,6 +353,7 @@ def test_export_failure_keeps_existing_csv_and_never_replaces_pdf(
         'settings',
         'drawing links.csv',
         'existing.csv',
+        'appdata',  # isolated LOCALAPPDATA caches from conftest
     }
 
 
