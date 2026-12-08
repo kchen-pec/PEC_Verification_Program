@@ -169,9 +169,6 @@ def assign_before_verification(app):
         window.destroy()
         app.comparison_running = True
         app.compare_button.configure(state='disabled')
-        app.assign_button.configure(state='disabled')
-        # Same lockout as start_comparison: _poll_worker resets the PDF cancel handle when this finishes.
-        app.pdf_button.configure(state='disabled')
         if app.__dict__.get('verification_import_button') is not None:
             app.verification_import_button.configure(state='disabled')
         app.progress.start(10)

@@ -24,6 +24,43 @@ def default_index_directory():
     return app_cache_root() / 'PanelPartVerification' / 'folder-index'
 
 
+def prune_stale_pdf_cache(directory):
+    """Delete page and OCR caches made by earlier code; they can never be read again.
+
+    Mounting-area caches hide the fingerprint inside their key, so they stay.
+    """
+    import re
+    import shutil
+    import time
+    from comparison.bom_check_cache import rules_fingerprint
+
+    directory = Path(directory)
+    current = {rules_fingerprint(kind) for kind in ('extraction', 'ocr')}
+    short = {value[:12] for value in current}
+    # The fingerprint includes file paths, so the exe and the dev copy never
+    # match; only folders nobody has written to for a month are left over.
+    # shortcut: a folder only read (never written) for 30 days is deleted; track use if that bites.
+    cutoff = time.time() - 30 * 86400
+    stale = [
+        path
+        for path in directory.glob('*-v*')
+        if re.fullmatch(r'[0-9a-f]{64}-v\d+-.+', path.name)
+        and not (
+            re.fullmatch(r'[0-9a-f]{64}-v8-\w+-\d+-[0-9a-f]{12}', path.name)
+            and path.name[-12:] in short
+        )
+    ]
+    stale += [
+        path
+        for path in (directory / 'ocr-tiles-v1').glob('*')
+        if path.name not in current
+    ]
+    stale = [path for path in stale if path.stat().st_mtime < cutoff]
+    for path in stale:
+        shutil.rmtree(path, ignore_errors=True)
+    return len(stale)
+
+
 def text_cache_path():
     """The one native PDF text cache every search and inspection shares."""
     return app_cache_root() / 'PanelPartVerification' / 'bom-pdf-text.sqlite'

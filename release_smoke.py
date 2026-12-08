@@ -42,7 +42,7 @@ def start_workflow_smoke(app, manifest_path):
             "panel_label": app.panel_label.cget("text"),
             "parts_label": app.parts_label.cget("text"),
             "status": app.status_label.cget("text"),
-            "mode": app.mode_choice.get(),
+            "mode": app.comparison_mode,
             "assignments": app.component_assignments,
         }
 

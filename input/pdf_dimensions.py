@@ -607,7 +607,7 @@ def extract_pdf_dimensions(
             target = (
                 Path(cache_dir)
                 / 'ocr-tiles-v1'
-                / rules_fingerprint('extraction')
+                / rules_fingerprint('ocr')
                 / f'{key}.json'
             )
             items = read_cached_items(target, key)

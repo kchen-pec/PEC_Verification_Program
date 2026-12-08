@@ -133,65 +133,20 @@ class PanelPartApp(tk.Tk):
             state='disabled',
         )
         self.compare_button.grid(row=0, column=2, padx=(8, 0))
-        self.assign_button = ttk.Button(
-            controls,
-            text='Assign Detail Components',
-            command=self.assign_components,
-            state='disabled',
-        )
-        self.assign_button.grid(row=0, column=3, padx=(8, 0))
         ttk.Button(
             controls, text='Manual Correction', command=self.manual_correction
-        ).grid(row=2, column=3, padx=(8, 0))
-        ttk.Label(controls, text='Comparison').grid(
-            row=2, column=0, sticky='w', pady=(8, 0)
-        )
-        self.mode_choice = ttk.Combobox(
-            controls,
-            state='readonly',
-            width=32,
-            values=('Displayed values', 'Verified measurements'),
-        )
-        self.mode_choice.current(0)
-        self.mode_choice.grid(row=2, column=1, sticky='w', pady=(8, 0))
-        self.pdf_button = ttk.Button(
-            controls,
-            text='Extract PDF Dimensions',
-            command=self.extract_pdf_report,
-        )
-        self.pdf_button.grid(row=2, column=2, padx=(8, 0), pady=(8, 0))
-        ttk.Label(
-            controls,
-            text='PDF: extract pages, review highlighted values, then add the downloaded decisions as a part drawing.',
-        ).grid(row=3, column=0, columnspan=3, sticky='w', pady=(8, 0))
+        ).grid(row=0, column=3, padx=(8, 0))
         self.verification_import_button = ttk.Button(
             controls,
             text='Import All Parts PDF',
             command=self.import_verification_report,
         )
         self.verification_import_button.grid(
-            row=3, column=3, padx=(8, 0), pady=(8, 0)
+            row=1, column=3, padx=(8, 0), pady=(8, 0)
         )
+        # No longer shown; importing a report still turns both on.
         self.fast_report_pages = tk.BooleanVar(value=True)
-        ttk.Checkbutton(
-            controls,
-            text='Use report mounting/model pages',
-            variable=self.fast_report_pages,
-        ).grid(row=4, column=3, sticky='w', pady=(4, 0))
-        ttk.Button(
-            controls,
-            text='Review selected PDF pages',
-            command=self.review_pdf_pages,
-        ).grid(row=5, column=3, sticky='w', pady=(4, 0))
-        ttk.Button(
-            controls, text='Mounting area...', command=self.review_mounting_area
-        ).grid(row=5, column=2, sticky='w', padx=(8, 0), pady=(4, 0))
         self.read_scanned_pdfs = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            controls,
-            text='Read scanned PDFs (slower)',
-            variable=self.read_scanned_pdfs,
-        ).grid(row=4, column=1, sticky='w', pady=(4, 0))
 
         self.verification_views = ttk.Notebook(verification)
         self.verification_views.grid(row=1, column=0, sticky='nsew')
@@ -525,7 +480,6 @@ class PanelPartApp(tk.Tk):
                 self.results = []
                 self.result_lookup.clear()
                 self.result_tree.delete(*self.result_tree.get_children())
-                self.assign_button.configure(state='disabled')
                 self.save_button.configure(state='disabled')
             self.panel_paths = panels
             self.panel_path = panels[0]
@@ -666,7 +620,6 @@ class PanelPartApp(tk.Tk):
         messages = queue.Queue()
         cancel_event = threading.Event()
         self.pdf_cancel_event = cancel_event
-        self.pdf_button.configure(state='disabled')
         self.compare_button.configure(state='disabled')
         self.abort_pdf_button.configure(state='normal')
         self.progress.stop()
@@ -789,7 +742,6 @@ class PanelPartApp(tk.Tk):
                 self.after(100, poll)
                 return
 
-            self.pdf_button.configure(state='normal')
             self.abort_pdf_button.configure(state='disabled')
             cancelled = completed[2] or bool(
                 self.pdf_cancel_event and self.pdf_cancel_event.is_set()
@@ -860,19 +812,12 @@ class PanelPartApp(tk.Tk):
             bool(scans.get()) if scans is not None else False
         )
         self._verification_has_partial = False
-        self.pdf_button.configure(state='disabled')
         if self.__dict__.get('verification_import_button') is not None:
             self.verification_import_button.configure(state='disabled')
         self.abort_pdf_button.configure(
             state='normal', text='Cancel verification'
         )
-        self.comparison_mode = (
-            'displayed_values'
-            if self.mode_choice.get() == 'Displayed values'
-            else 'verified'
-        )
         self.compare_button.configure(state='disabled')
-        self.assign_button.configure(state='disabled')
         self.save_button.configure(state='disabled')
         self.status_label.configure(text='Processing drawings…')
         self.progress.start(10)
@@ -1533,8 +1478,6 @@ class PanelPartApp(tk.Tk):
         self.pdf_cancel_event = None
         if self.__dict__.get('verification_import_button') is not None:
             self.verification_import_button.configure(state='normal')
-        if self.__dict__.get('pdf_button') is not None:
-            self.pdf_button.configure(state='normal')
         if self.__dict__.get('abort_pdf_button') is not None:
             self.abort_pdf_button.configure(
                 state='disabled', text='Abort PDF extraction'
@@ -1547,7 +1490,6 @@ class PanelPartApp(tk.Tk):
                 and not self.__dict__.get('_verification_has_partial')
             ):
                 self.save_button.configure(state='normal')
-            self.assign_button.configure(state='disabled')
             self.status_label.configure(
                 text='Verification canceled; completed PDF cache entries remain available for retry.'
             )
@@ -1603,7 +1545,6 @@ class PanelPartApp(tk.Tk):
                     )
                 except ValueError:
                     previous = None  # Changed drawings or unloaded parts require a fresh assignment.
-            self.assign_button.configure(state='normal' if self.results and 'report_row' not in self.results[0] else 'disabled')
             self._populate_results()
             if previous is None:
                 self.status_label.configure(
@@ -1611,7 +1552,6 @@ class PanelPartApp(tk.Tk):
                 )
             return
         if self.results and 'report_row' in self.results[0]:
-            self.assign_button.configure(state='disabled')
             self._populate_results()
             return
         previous = self.component_assignments
@@ -1656,11 +1596,6 @@ class PanelPartApp(tk.Tk):
                 self._apply_component_assignments(useful, reviewed=False)
                 restored = True
                 auto_assigned = True
-        self.assign_button.configure(
-            state='normal'
-            if any(not r.get('error') for r in self.results)
-            else 'disabled'
-        )
         self._populate_results()
         if auto_assigned:
             self.status_label.configure(
@@ -3409,6 +3344,13 @@ class PanelPartApp(tk.Tk):
 if __name__ == '__main__':
     app = PanelPartApp()
     import sys
+    from input.pdf_folder_index import prune_stale_pdf_cache
+
+    threading.Thread(
+        target=prune_stale_pdf_cache,
+        args=(app_cache_root() / 'PanelPartVerification' / 'pdf-cache',),
+        daemon=True,
+    ).start()
 
     if len(sys.argv) == 3 and sys.argv[1] == '--bom-smoke':
         from release_smoke import start_bom_smoke

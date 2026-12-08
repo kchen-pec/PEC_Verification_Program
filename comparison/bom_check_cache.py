@@ -16,7 +16,7 @@ def cache_key(value):
     ).hexdigest()
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def rules_fingerprint(kind):
     """Hash running code, including frozen modules, rather than a release label."""
     modules = [
@@ -43,6 +43,11 @@ def rules_fingerprint(kind):
             "grouping.ownership",
             "grouping.view_detector",
         ]
+    if kind == "ocr":
+        # Raw OCR text depends only on the OCR code and what it imports, so a
+        # parser edit re-parses saved OCR instead of re-running it.
+        modules = ["ocr.engine", "ocr.cache", "parsing.dimensions",
+                   "parsing.pdf_dimensions", "config"]
     digest = hashlib.sha256(b"bom-check-cache-v2")
     import pymupdf
     import ezdxf

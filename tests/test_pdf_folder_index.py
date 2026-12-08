@@ -3,6 +3,7 @@
 import json
 import os
 import threading
+import time
 import tkinter as tk
 from unittest.mock import patch
 
@@ -271,3 +272,33 @@ def test_empty_localappdata_never_puts_caches_in_the_working_folder(monkeypatch)
     monkeypatch.setenv('LOCALAPPDATA', '')
     assert text_cache_path().is_absolute()
     assert default_index_directory().parent == text_cache_path().parent
+
+
+def test_prune_removes_only_cache_folders_older_code_wrote(tmp_path):
+    from comparison.bom_check_cache import rules_fingerprint
+    from input.pdf_folder_index import prune_stale_pdf_cache
+
+    sha, current = 'a' * 64, rules_fingerprint('extraction')
+    keep = [
+        f'{sha}-v8-auto-300-{current[:12]}',
+        'mounting-v1-' + 'b' * 64,  # fingerprint hidden in its key
+        f'ocr-tiles-v1/{rules_fingerprint("ocr")}',
+        # Recent folders from other code, e.g. the exe beside the dev copy.
+        f'{sha}-v8-auto-300-{"1" * 12}',
+        f'ocr-tiles-v1/{"1" * 64}',
+    ]
+    stale = [
+        f'{sha}-v8-auto-300-{"0" * 12}',
+        f'{sha}-v8-auto-300',
+        f'{sha}-v7-never-300',
+        f'ocr-tiles-v1/{"0" * 64}',
+    ]
+    for name in keep + stale:
+        (tmp_path / name).mkdir(parents=True)
+        (tmp_path / name / 'page-1.json').write_text('{}')
+    old = time.time() - 31 * 86400
+    for name in stale:
+        os.utime(tmp_path / name, (old, old))
+    assert prune_stale_pdf_cache(tmp_path) == len(stale)
+    assert all((tmp_path / name).is_dir() for name in keep)
+    assert not any((tmp_path / name).exists() for name in stale)

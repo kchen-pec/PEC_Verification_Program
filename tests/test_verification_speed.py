@@ -210,7 +210,6 @@ def test_worker_progress_is_bounded_and_cancel_restores_controls(tmp_path):
     app.abort_pdf_button.configure.assert_called_with(
         state='disabled', text='Abort PDF extraction'
     )
-    app.pdf_button.configure.assert_called_with(state='normal')
     assert 'canceled' in app.status_label.configure.call_args.kwargs['text']
 
 
@@ -521,3 +520,32 @@ def test_pending_native_cache_is_fast_but_does_not_skip_requested_ocr(tmp_path, 
     with patch('input.pdf_dimensions._native',wraps=pdf_dimensions._native) as native:
         extract_pdf_dimensions(pdf,'PART',ocr_mode='cached',cache_dir=cache)
     assert native.call_count==1
+
+
+def test_parser_change_reparses_saved_ocr_instead_of_running_it_again(
+    tmp_path, monkeypatch
+):
+    import numpy as np
+    from comparison import bom_check_cache
+
+    pdf = tmp_path / 'part.pdf'
+    make_pdf(pdf, ['scan'])
+    image = np.zeros((40, 50, 3), dtype=np.uint8)
+    recognize = Mock(return_value=[])
+
+    def tiles(page, callback, dpi, **options):
+        callback(image)
+        return iter([])
+
+    monkeypatch.setattr('input.pdf_dimensions._ocr_tiles', tiles)
+    monkeypatch.setattr('ocr.engine.create_ocr', Mock())
+    monkeypatch.setattr('ocr.engine.run_ocr', recognize)
+    extract_pdf_dimensions(pdf, 'part', cache_dir=tmp_path / 'cache')
+    real = bom_check_cache.rules_fingerprint
+    monkeypatch.setattr(  # an edit to the parser, not to the OCR code
+        'comparison.bom_check_cache.rules_fingerprint',
+        lambda kind: real(kind) if kind == 'ocr' else 'f' * 64,
+    )
+    extract_pdf_dimensions(pdf, 'part', cache_dir=tmp_path / 'cache')
+    assert len(list((tmp_path / 'cache').glob('*-v8-auto-300-*'))) == 2  # page re-read
+    assert recognize.call_count == 1  # OCR reused
