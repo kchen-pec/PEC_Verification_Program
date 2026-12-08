@@ -403,6 +403,8 @@ class LegacyParsingTests(unittest.TestCase):
         self.assertEqual(extract_quantity("1.25 X 2.00"), 1)
         self.assertEqual(extract_quantity("M6X1.0"), 1)
         self.assertEqual(extract_quantity("4X Ø.88"), 4)
+        self.assertEqual(extract_quantity("Ø1/4 X .50 DP"), 1)
+        self.assertEqual(extract_quantity("3/8 X 1/2 SLOT"), 1)
 
     def test_mixed_fractions_and_stated_units(self):
         from parsing.dimensions import extract_value, stated_unit

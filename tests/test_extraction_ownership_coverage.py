@@ -226,6 +226,19 @@ def test_separate_native_hole_count_keeps_its_source_evidence(tmp_path):
     assert not candidate['verified']
 
 
+def test_bracketed_count_under_size_without_diameter_glyph(tmp_path):
+    # Electroswitch 73-254-099-001 panel drilling: OCR loses the Ø.
+    source = tmp_path / 'holes.pdf'
+    make_pdf(source, ['UNITS: INCHES\n0.221\n(3 PL)'])
+    result = extract_pdf_dimensions(source, 'PART', ocr_mode='never')
+    candidate = next(
+        c for c in result['unresolved_dimensions'] if c.get('value') == 0.221
+    )
+    assert candidate['quantity'] == 3
+    assert candidate['quantity_evidence'][0]['text'] == '(3 PL)'
+    assert not candidate['verified']
+
+
 def test_ocr_count_on_native_dimension_stays_pending(tmp_path, monkeypatch):
     source = tmp_path / 'holes.pdf'
     make_pdf(source, ['UNITS: INCHES\n.25 DIA.'])

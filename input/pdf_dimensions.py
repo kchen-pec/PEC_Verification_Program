@@ -353,15 +353,19 @@ def _quantity_labels(items, parsed):
     associations, consumed = {}, set()
     for label_index, label in enumerate(items):
         match = re.fullmatch(
-            r'\s*(\d+)\s*(?:HOLES?|PL|PLCS?|PLACES)\.?\s*', label['text'], re.I
+            r'\s*\(?\s*(\d+)\s*(?:HOLES?|PL|PLCS?|PLACES)\.?\s*\)?\s*',
+            label['text'],
+            re.I,
         )
         if not match:
             continue
         neighbors = []
         for index, (item, annotation) in enumerate(zip(items, parsed)):
+            # Linear too: scans often drop the Ø, leaving "0.221" over "(3 PL)".
             if not annotation or annotation['category'] not in {
                 'diameter',
                 'thread',
+                'linear',
             }:
                 continue
             a, b = item['bbox'], label['bbox']
