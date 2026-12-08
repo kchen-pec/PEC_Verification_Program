@@ -11,7 +11,6 @@ __pycache__/
 # Generated extraction and review output
 artifacts/
 Pdf Dim/
-examples/
 
 # Local tooling
 .coverage

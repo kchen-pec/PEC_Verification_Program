@@ -1,0 +1,6 @@
+# The fixture manifest holds checksums of the original files, so each one
+# must check out with its original line endings on every machine.
+tests/fixtures/** -text
+tests/fixtures/real_drawings/swing-panel.dxf text eol=crlf
+tests/fixtures/real_drawings/comparison-report.json text eol=crlf
+tests/fixtures/real_drawings/*/extraction.json text eol=crlf
