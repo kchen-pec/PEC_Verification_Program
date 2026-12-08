@@ -208,9 +208,11 @@ def extract_quantity(text):
     # 4X
     # 4 X Ø.88
 
-    # Not the decimals of a size ("1.25 X 2.00"), a thread pitch ("M6X1.0")
-    # or a fraction's denominator ("Ø1/4 X .50 DP").
-    match = re.search(r"(?<![\d./])(\d+)\s*(?:PL|X(?![\d.]))", text, re.IGNORECASE)
+    # Not the decimals of a size ("1.25 X 2.00"), a thread pitch ("M6X1.0",
+    # "10-32 X 3/8 DP") or a fraction's denominator ("Ø1/4 X .50 DP").
+    match = re.search(
+        r"(?<![\d./])(?<!\d-)(\d+)\s*(?:PL|X(?![\d.]))", text, re.IGNORECASE
+    )
 
     if match:
 

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from input.bom_lookup import read_bom_rows, _manufacturer_parts
+from input.bom_lookup import read_bom_rows, _compact, _manufacturer_parts
 from input.pdf_dimensions import file_digest, select_pages
 from input.bom_sources import bom_metadata
 from comparison.part_classification import classify_part
@@ -14,10 +14,6 @@ from output.serialization import atomic_write
 
 OCR_SCALE = 1.5
 CACHE_VERSION = 2
-
-
-def _key(value):
-    return re.sub(r"[^A-Z0-9]", "", value.upper())
 
 
 def _box(item):
@@ -57,7 +53,7 @@ def _catalog_table_rows(items, tables, page_number, scale):
         if not first:
             continue
         header_items = [item for item in items if item.get('bbox')
-                        and _key(item['text']) in required
+                        and _compact(item['text']) in required
                         and min(c[1] for c in first) <= (item['bbox']['y0'] + item['bbox']['y1']) / (2 * scale) < max(c[3] for c in first)
                         and min(c[0] for c in first) <= item['bbox']['x0'] / scale <= max(c[2] for c in first)]
         headers, left_edges = {}, {}
@@ -67,7 +63,7 @@ def _catalog_table_rows(items, tables, page_number, scale):
             column = min((i for i, c in enumerate(table[0]) if c is not None),
                          key=lambda i: abs(table[0][i][0] - x))
             if abs(table[0][column][0] - x) <= 2 * height:
-                name = _key(item['text'])
+                name = _compact(item['text'])
                 headers[name] = column
                 left_edges[name] = min(table[0][column][0], x - height / 2)
         if not {'TAG', 'CATALOG', 'MANUFACTURER', 'DESCRIPTION'} <= headers.keys():
@@ -116,10 +112,10 @@ def parse_material_rows(items, *, page_number=1, scale=OCR_SCALE, tables=()):
         return rows
     located = [item for item in items if "bbox" in item]
     devices = [
-        item for item in located if _key(item.get("text", "")) == "DEVICE"
+        item for item in located if _compact(item.get("text", "")) == "DEVICE"
     ]
     descriptions = [
-        item for item in located if _key(item.get("text", "")) == "DESCRIPTION"
+        item for item in located if _compact(item.get("text", "")) == "DESCRIPTION"
     ]
     manufacturers = [
         item
@@ -227,7 +223,7 @@ def parse_material_rows(items, *, page_number=1, scale=OCR_SCALE, tables=()):
                 and len(item.get("text", "").strip()) >= 3
                 and _box(item)["x1"] - _box(item)["x0"]
                 >= 1.5 * (_box(item)["y1"] - _box(item)["y0"])
-                and _key(item.get("text", ""))
+                and _compact(item.get("text", ""))
                 not in {"MANUFACTURERSREF", "DEVICE", "DESCRIPTION"}
             ),
             key=lambda item: _box(item)["y0"],
@@ -464,7 +460,7 @@ def _model_parts(value):
 
 
 def _description_similarity(left, right):
-    return SequenceMatcher(None, _key(left), _key(right)).ratio()
+    return SequenceMatcher(None, _compact(left), _compact(right)).ratio()
 
 
 def _fahrenheit_range(description):
@@ -499,7 +495,7 @@ def _primary_model(model):
 
 
 def _whole_model_in_text(model, text):
-    model_key = _key(model)
+    model_key = _compact(model)
     if len(model_key) < 4:
         return False
     flexible = r"[^A-Z0-9]*".join(re.escape(char) for char in model_key)
@@ -512,7 +508,7 @@ def _whole_model_in_text(model, text):
 
 
 def _model_has_suffix(model, text):
-    model_key = _key(model)
+    model_key = _compact(model)
     if len(model_key) < 5:
         return False
     flexible = r"[^A-Z0-9]*".join(re.escape(char) for char in model_key)
@@ -525,9 +521,9 @@ def _model_has_suffix(model, text):
 
 
 def _candidate_score(material, bom):
-    material_reference = _key(material["manufacturer_info"])
+    material_reference = _compact(material["manufacturer_info"])
     brand, model = _model_parts(bom["manufacturer_info"])
-    model_key = _key(_primary_model(model))
+    model_key = _compact(_primary_model(model))
     exact_model = _whole_model_in_text(
         _primary_model(model), material["manufacturer_info"]
     )
@@ -550,7 +546,7 @@ def _candidate_score(material, bom):
     )
     model_in_description = bool(
         len(material_reference) >= 5
-        and material_reference in _key(bom["description"])
+        and material_reference in _compact(bom["description"])
     )
     partial_model = not exact_model and _model_has_suffix(
         _primary_model(model), material["manufacturer_info"]
@@ -561,13 +557,13 @@ def _candidate_score(material, bom):
     material_tokens = re.findall(
         r"[A-Z0-9][A-Z0-9./-]*", material["manufacturer_info"].upper()
     )
-    material_model = _key(material_tokens[-1]) if material_tokens else ""
+    material_model = _compact(material_tokens[-1]) if material_tokens else ""
     near_model = bool(
         model_key
         and material_model
         and SequenceMatcher(None, model_key, material_model).ratio() >= 0.8
     )
-    brand_in_reference = bool(brand and _key(brand) in material_reference)
+    brand_in_reference = bool(brand and _compact(brand) in material_reference)
     score = 0
     if exact_model:
         score += 120
@@ -741,7 +737,7 @@ def compare_rows(material_rows, bom_rows):
                 "REVIEW",
                 "OCR confidence is low; verify the scanned text",
             )
-        elif brand and _key(brand) not in _key(reference):
+        elif brand and _compact(brand) not in _compact(reference):
             material_brand = re.findall(r"[A-Z]+", reference.upper())
             bom_brand = re.findall(r"[A-Z]+", brand.upper())
             similarity = (
@@ -752,7 +748,7 @@ def compare_rows(material_rows, bom_rows):
             status = "REVIEW"
             reason = (
                 "Manufacturer name differs although the model matches"
-                if similarity < 0.6 and _key(reference) != _key(model)
+                if similarity < 0.6 and _compact(reference) != _compact(model)
                 else "Manufacturer name is omitted or OCR needs checking"
             )
         elif (

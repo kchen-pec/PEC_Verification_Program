@@ -5,7 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 import re
 
-from input.bom_lookup import candidate_matches
+from input.bom_lookup import _compact, candidate_matches
 from comparison.pdf_choices import is_excluded_part
 from input.pdf_dimensions import file_digest, select_pages
 from comparison.part_classification import ensure_tree_classifications
@@ -20,10 +20,6 @@ DEVICE_CALLOUT_PATTERN = re.compile(
     r"(?<![A-Z0-9])((?:[A-Z]{1,3}\d+|\d+[A-Z]{1,3}\d+)(?:-\d+)?)(?![A-Z0-9-])",
     re.I,
 )
-
-
-def _compact(value):
-    return re.sub(r"[^A-Z0-9]", "", str(value).upper())
 
 
 def _contains_code(text, code):

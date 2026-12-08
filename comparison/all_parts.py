@@ -1583,8 +1583,6 @@ def _cached_scan_pages(path, page_count):
     root = default_index_directory().parent / 'pdf-cache'
     pages = {}
     for folder in sorted(root.glob(digest + '-v*-*-*'), reverse=True):
-        if folder.name.split('-')[2] == 'mounting':
-            continue
         for number in range(1, page_count + 1):
             if not (folder / f'page-{number}.json').is_file():
                 continue

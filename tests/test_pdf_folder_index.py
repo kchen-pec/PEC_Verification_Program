@@ -199,34 +199,6 @@ def test_failed_refresh_cannot_resurrect_old_temporary_snapshot(tmp_path, monkey
     scan.assert_called_once()
 
 
-def test_saved_library_fallback_reuses_combined_snapshot_without_scanning(
-    tmp_path,
-):
-    from input.pdf_folder_index import saved_library_pdfs
-
-    root, pdf, cache = library(tmp_path)
-    phil = root / 'Phil PDFs'
-    phil.mkdir()
-    (phil / 'already-searched.pdf').write_bytes(b'fixture')
-    sibling = tmp_path / 'Parts-other'
-    sibling.mkdir()
-    (sibling / 'private.pdf').write_bytes(b'fixture')
-    indexed_pdfs([root, sibling], cache)
-    (cache / 'corrupt.json').write_text('[]')
-    with patch(
-        'input.pdf_folder_index.index_pdfs',
-        side_effect=AssertionError('Must not walk the NAS'),
-    ):
-        paths, errors, coverage = saved_library_pdfs(
-            root, cache, exclude_roots=[phil]
-        )
-    assert paths == [pdf]
-    assert not errors
-    assert coverage[0]['status'] == 'cached'
-    assert coverage[0]['pdfs_seen'] == 1
-    assert len(list(cache.glob('*.json'))) == 2
-
-
 def test_cached_only_missing_or_bad_index_never_scans_or_removes_files(
     tmp_path,
 ):
@@ -245,17 +217,6 @@ def test_cached_only_missing_or_bad_index_never_scans_or_removes_files(
     ):
         assert indexed_pdfs([root], cache, cached_only=True)[1]
     assert snapshot.read_text() == 'broken'
-
-
-def test_saved_library_fallback_honors_cancellation(tmp_path):
-    from input.pdf_folder_index import saved_library_pdfs
-
-    root, _, cache = library(tmp_path)
-    indexed_pdfs([root], cache)
-    cancel = threading.Event()
-    cancel.set()
-    with pytest.raises(PdfExtractionCancelled):
-        saved_library_pdfs(root, cache, cancel=cancel)
 
 
 def test_empty_localappdata_falls_back_to_user_appdata(monkeypatch, tmp_path):
@@ -302,3 +263,18 @@ def test_prune_removes_only_cache_folders_older_code_wrote(tmp_path):
     assert prune_stale_pdf_cache(tmp_path) == len(stale)
     assert all((tmp_path / name).is_dir() for name in keep)
     assert not any((tmp_path / name).exists() for name in stale)
+
+
+def test_prune_removes_month_old_saved_bom_checks(tmp_path):
+    from input.pdf_folder_index import prune_stale_pdf_cache
+
+    checks = tmp_path / 'bom-checks'
+    old, new = checks / 'results' / 'old.json', checks / 'extractions' / 'new.json'
+    for path in (old, new):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('{}')
+    month = time.time() - 31 * 86400
+    os.utime(old, (month, month))
+    (tmp_path / 'pdf-cache').mkdir()
+    assert prune_stale_pdf_cache(tmp_path / 'pdf-cache') == 1
+    assert not old.exists() and new.exists()

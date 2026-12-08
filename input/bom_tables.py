@@ -83,14 +83,15 @@ FOOTER_LABELS = {
 }
 
 
-def _key(text):
-    return re.sub(r"[^A-Z0-9]", "", text.upper())
+def _compact(value):
+    """Part numbers and labels compared without case, spaces or punctuation."""
+    return re.sub(r"[^A-Z0-9]", "", str(value).upper())
 
 
 def _item_value(text):
     return (
         bool(re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)*", text, re.I))
-        and _key(text) not in SECTION_LABELS | FOOTER_LABELS
+        and _compact(text) not in SECTION_LABELS | FOOTER_LABELS
     )
 
 
@@ -122,7 +123,7 @@ def _headings(words):
     candidates = []
 
     def add(span):
-        key = _key(" ".join(w[4] for w in span))
+        key = _compact(" ".join(w[4] for w in span))
         if key in aliases:
             candidates.append(
                 {

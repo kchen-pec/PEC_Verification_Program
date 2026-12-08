@@ -8,6 +8,7 @@ from pathlib import Path
 
 from comparison.pdf_choices import is_excluded_part, pdf_priority
 from input.pdf_catalogue import PdfCatalogue, check_search_cancel
+from input.bom_tables import _compact
 
 DEFAULT_SEARCH_ROOTS = (
     r"\\Synology_NAS\Engineering\Phil's Files\PDF Files",
@@ -194,10 +195,6 @@ def is_stock_number(value):
     """Internal stock numbers (W12345, W-123, 73-154-221) stay on this computer
     and never identify a supplier drawing by file name."""
     return bool(re.match(r'^(?:W[ -]*\d|73[ -]+\d)', str(value).strip(), re.I))
-
-
-def _compact(value):
-    return re.sub(r"[^A-Z0-9]", "", value.upper())
 
 
 def _manufacturer_parts(value):

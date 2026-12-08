@@ -551,12 +551,6 @@ def test_standard_search_stops_after_both_libraries_even_with_a_saved_archive(
         'input.pdf_folder_index.index_pdfs',
         Mock(side_effect=AssertionError('Must reuse saved indexes')),
     )
-    fallback = Mock(
-        side_effect=AssertionError(
-            'Do not search beyond the configured libraries'
-        )
-    )
-    monkeypatch.setattr('input.pdf_folder_index.saved_library_pdfs', fallback)
     options = dict(cache_path=tmp_path / 'text.sqlite', directory=directory)
     for _ in range(2):
         result = find_all_parts(bom, [str(phil), str(master)], **options)
@@ -583,25 +577,3 @@ def test_standard_search_stops_after_both_libraries_even_with_a_saved_archive(
         with pymupdf.open(target) as document:
             manifest = json.loads(document.embfile_get('PEC All Parts.json'))
         assert not manifest['records'][2]['candidates']
-    fallback.assert_not_called()
-
-
-def test_custom_local_search_does_not_expand_into_saved_shared_library(
-    tmp_path, monkeypatch
-):
-    bom = tmp_path / 'bom.pdf'
-    make_bom(bom, [('W-100', 'ABB - CL-100R')])
-    root = tmp_path / 'Parts'
-    root.mkdir()
-    make_pdf(root / 'ABB CL-100R.pdf', ['ABB CL-100R\nPANEL CUTOUT 12 mm'])
-    fallback = Mock(
-        side_effect=AssertionError('Custom folder scope must be preserved')
-    )
-    monkeypatch.setattr('input.pdf_folder_index.saved_library_pdfs', fallback)
-    find_all_parts(
-        bom,
-        [str(root)],
-        cache_path=tmp_path / 'text.sqlite',
-        directory=tmp_path / 'index',
-    )
-    fallback.assert_not_called()

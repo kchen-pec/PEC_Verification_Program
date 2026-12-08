@@ -28,6 +28,7 @@ def prune_stale_pdf_cache(directory):
     """Delete page and OCR caches made by earlier code; they can never be read again.
 
     Mounting-area caches hide the fingerprint inside their key, so they stay.
+    Saved BOM checks (bom-checks beside pdf-cache) go once a month unwritten.
     """
     import re
     import shutil
@@ -55,9 +56,14 @@ def prune_stale_pdf_cache(directory):
         for path in (directory / 'ocr-tiles-v1').glob('*')
         if path.name not in current
     ]
+    # Saved BOM checks sit beside pdf-cache; their keys hide the fingerprint.
+    stale += list((directory.parent / 'bom-checks').glob('*/*.json'))
     stale = [path for path in stale if path.stat().st_mtime < cutoff]
     for path in stale:
-        shutil.rmtree(path, ignore_errors=True)
+        if path.is_dir():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
     return len(stale)
 
 
@@ -220,59 +226,3 @@ def indexed_pdfs(
             cancel,
         )
     return paths, errors
-
-
-def saved_library_pdfs(root, directory, *, exclude_roots=(), cancel=None):
-    """Reuse earlier broad indexes without walking the shared drive again."""
-    key = lambda value: os.path.normcase(
-        os.path.abspath(_plain_windows_path(value))
-    ).rstrip(os.sep)
-    prefix = key(root) + os.sep
-    excluded = tuple(key(value) + os.sep for value in exclude_roots)
-    paths, errors, timestamps = {}, [], []
-    for snapshot in sorted(Path(directory).glob('*.json')):
-        check_search_cancel(cancel)
-        try:
-            saved = json.loads(snapshot.read_text(encoding='utf-8'))
-            if not isinstance(saved, dict):
-                continue
-            roots = saved.get('roots', [])
-            if not isinstance(roots, list) or not all(
-                isinstance(r, str) for r in roots
-            ):
-                continue
-            if key(root) not in {key(r) for r in roots}:
-                continue
-            reports = []
-            found, issues = indexed_pdfs(
-                roots,
-                directory,
-                cached_only=True,
-                cancel=cancel,
-                root_reports=reports,
-            )
-            errors.extend(issues)
-            for path in found:
-                check_search_cancel(cancel)
-                normalized = key(path)
-                if normalized.startswith(prefix) and not normalized.startswith(
-                    excluded
-                ):
-                    paths.setdefault(normalized, path)
-            timestamps.extend(r['indexed_at'] for r in reports)
-        except (OSError, ValueError, KeyError, TypeError, OverflowError):
-            continue
-    coverage = (
-        [
-            dict(
-                path=str(root),
-                status='cached',
-                pdfs_seen=len(paths),
-                new_pdfs=len(paths),
-                indexed_at=max(timestamps),
-            )
-        ]
-        if timestamps
-        else []
-    )
-    return list(paths.values()), list(dict.fromkeys(errors)), coverage
