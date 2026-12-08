@@ -431,7 +431,9 @@ class BomPdfTab(ttk.Frame):
         frame = ttk.Frame(split, width=720)
         split.add(frame, weight=4)
         self.evidence = DrawingEvidencePane(split)
-        split.add(self.evidence, weight=2)
+        if not pdf_discovery_only:
+            # The BOM workflow shows no drawing evidence pane.
+            split.add(self.evidence, weight=2)
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
         self.tree = ttk.Treeview(
@@ -620,9 +622,6 @@ class BomPdfTab(ttk.Frame):
                     widget.pack(fill="x", before=self.status_label, pady=(3, 0))
                 else:
                     widget.pack_forget()
-            panes = tuple(map(str, self.split.panes()))
-            if str(self.evidence) not in panes:
-                self.split.add(self.evidence, weight=2)
             self.organize_button.pack(
                 side="left", padx=4
             ) if detailed else self.organize_button.pack_forget()

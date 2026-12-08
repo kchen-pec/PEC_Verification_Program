@@ -127,7 +127,7 @@ def search_public_pdfs(query, *, fetch=fetch_url):
             errors.append(str(error))
     if not links:
         raise ValueError(
-            'No model-specific public search results. Use Find missing online or Attach web link if the supplier blocks automatic search. '
+            'No model-specific public search results. If the supplier blocks automatic search, find the PDF yourself and add it with Add PDF. '
             + '; '.join(errors)
         )
     return sorted(

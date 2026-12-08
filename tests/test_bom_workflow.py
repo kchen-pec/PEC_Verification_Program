@@ -214,7 +214,7 @@ def test_combined_parts_pdf_view_keeps_highlighting_visible(workflow):
         frame.pdfs.show_details.set(detailed)
         frame.pdfs._toggle_details()
         root.update()
-        assert str(frame.pdfs.evidence) in frame.pdfs.split.panes()
+        assert str(frame.pdfs.evidence) not in frame.pdfs.split.panes()
     row = next(row for row in frame.pdfs.row_nodes
                if row in frame.pdfs.locations)
     frame.pdfs.tree.selection_set(row)
@@ -223,13 +223,8 @@ def test_combined_parts_pdf_view_keeps_highlighting_visible(workflow):
     assert show.called
     assert set(show.call_args.args[0]) == {'Outline', 'Material list'}
     assert len(show.call_args.args[0]['Material list']['entries']) == 1
-    read_outline = next(
-        widget for container in frame.winfo_children()
-        for widget in container.winfo_children()
-        if isinstance(widget, ttk.Button) and widget.cget('text') == 'Read outline'
-    )
     with patch.object(frame.parts, '_start') as start:
-        read_outline.invoke()
+        frame.project_menu.invoke('Read outline only')
     start.assert_called_once()
     assert frame.tabs.select() == str(frame.pdfs)
 

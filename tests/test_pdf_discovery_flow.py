@@ -117,7 +117,7 @@ def test_same_filename_different_contents_remain_selectable_in_both_views(
     )
 
 
-def test_details_keeps_preview_and_toggles_controls_without_changing_results(
+def test_details_toggles_controls_without_evidence_pane_or_changing_results(
     workflow,
 ):
     _, frame = workflow
@@ -125,16 +125,16 @@ def test_details_keeps_preview_and_toggles_controls_without_changing_results(
     before = deepcopy(tab.project)
     rows = dict(tab.locations)
     assert not tab.switch_controls.winfo_manager()
-    assert str(tab.evidence) in tuple(map(str, tab.split.panes()))
+    assert str(tab.evidence) not in tuple(map(str, tab.split.panes()))
     assert 'pdf' not in tab.tree['displaycolumns']
     tab.show_details.set(True)
     tab._toggle_details()
     assert tab.switch_controls.winfo_manager() == 'pack'
-    assert str(tab.evidence) in tuple(map(str, tab.split.panes()))
+    assert str(tab.evidence) not in tuple(map(str, tab.split.panes()))
     assert 'pdf' in tab.tree['displaycolumns']
     tab.show_details.set(False)
     tab._toggle_details()
-    assert str(tab.evidence) in tuple(map(str, tab.split.panes()))
+    assert str(tab.evidence) not in tuple(map(str, tab.split.panes()))
     assert tab.project == before
     assert tab.locations == rows
 

@@ -42,10 +42,6 @@ class BomWorkflowFrame(ttk.Frame):
         style.configure('Discovery.Treeview', font=('Segoe UI', 10), rowheight=30, background='#ffffff', fieldbackground='#ffffff', foreground='#243449')
         style.configure('Discovery.Treeview.Heading', font=('Segoe UI', 9, 'bold'), padding=(8, 7))
         style.map('Discovery.Treeview', background=[('selected', '#1e40af')], foreground=[('selected', '#ffffff')])
-        header = ttk.Frame(self)
-        header.grid(row=0, column=0, sticky='ew', pady=(0, 12))
-        ttk.Label(header, text='Part drawings', style='Discovery.Title.TLabel').pack(anchor='w')
-        ttk.Label(header, text='Find mounting and cutout references. Check measurements in Verification.', style='Discovery.Muted.TLabel').pack(anchor='w', pady=(3, 0))
         self._syncing = False
         self._sync_after = None
         self._pipeline_after = None
@@ -64,7 +60,7 @@ class BomWorkflowFrame(ttk.Frame):
             value="Choose this project's files, then Run workflow."
         )
         self.selection_text = tk.StringVar(
-            value="Select a part, then use the buttons to follow it through the workflow."
+            value="Select a part; switching tabs keeps it selected."
         )
         self.tabs = ttk.Notebook(self)
         self.tabs.grid(row=3, column=0, sticky="nsew", pady=(10, 0))
@@ -124,6 +120,7 @@ class BomWorkflowFrame(ttk.Frame):
         for widget in self.pdfs.search_button.master.winfo_children():
             if isinstance(widget, ttk.Button) and widget.cget('text') == 'Save inventory':
                 widget.pack_forget()
+        self._declutter_steps()
         for tree in (self.material.table, self.parts.tree, self.pdfs.tree):
             tree.configure(style='Discovery.Treeview')
         for button in (self.parts.build_button, self.pdfs.search_button, *self.pdfs.review_buttons):
@@ -168,28 +165,31 @@ class BomWorkflowFrame(ttk.Frame):
             toolbar,
             text="Run workflow",
             command=self.run,
-            style='Discovery.Primary.TButton',
+            style='Accent.TButton',
         )
         self.run_button.pack(side="left")
         ttk.Button(toolbar, text="Cancel", command=self.cancel).pack(
             side="left", padx=5
         )
-        ttk.Button(toolbar, text="Read outline", command=self.build_parts).pack(
-            side="left", padx=5
-        )
-        ttk.Button(toolbar, text="Load project", command=self.load).pack(
-            side="left", padx=5
-        )
-        ttk.Button(toolbar, text="Save project", command=self.save).pack(
-            side="left", padx=5
-        )
-        ttk.Button(
-            toolbar, text='Import All Parts PDF', command=self.import_report
-        ).pack(side='left', padx=5)
+        project_button = ttk.Menubutton(toolbar, text="Project")
+        self.project_menu = tk.Menu(project_button, tearoff=False)
+        for label, command in (
+            ("Load project…", self.load),
+            ("Save project", self.save),
+            ("Import All Parts PDF…", self.import_report),
+            (None, None),
+            ("Read outline only", self.build_parts),
+        ):
+            if label is None:
+                self.project_menu.add_separator()
+            else:
+                self.project_menu.add_command(label=label, command=command)
+        project_button.configure(menu=self.project_menu)
+        project_button.pack(side="left", padx=5)
         self.show_files = tk.BooleanVar(value=True)
         ttk.Checkbutton(
             toolbar,
-            text="Project files",
+            text="Show project files",
             variable=self.show_files,
             command=self.toggle_files,
         ).pack(side="left", padx=10)
@@ -198,14 +198,14 @@ class BomWorkflowFrame(ttk.Frame):
             side='bottom', fill='x', pady=(8, 0), before=self.run_button
         )
         self.open_report_button = ttk.Button(
-            report_status,
+            toolbar,
             text='Open last report',
             command=self.open_report,
             state='disabled',
         )
         self.open_report_button.pack(side='right', padx=(8, 0))
         self.export_report_button = ttk.Button(
-            report_status,
+            toolbar,
             text='Export All Parts PDF',
             command=self.export_report,
             state='disabled',
@@ -273,13 +273,44 @@ class BomWorkflowFrame(ttk.Frame):
         ttk.Label(
             footer, textvariable=self.selection_text, wraplength=700, style='Discovery.Muted.TLabel'
         ).pack(side="left", fill="x", expand=True)
-        for label, frame in (
-            ("Material row", self.material),
-            ("Parts & PDFs", self.pdfs),
+
+    def _declutter_steps(self):
+        """Hide controls the step views repeat; keep rare PDF actions one click away."""
+        # Material pages is entered once under Project files; the top Cancel stops every step.
+        toolbar = self.material.compare_button.master
+        for widget in toolbar.winfo_children():
+            if widget is self.material.cancel_button or (
+                isinstance(widget, ttk.Label) and widget.cget('text') == 'Material pages'
+            ) or (
+                isinstance(widget, ttk.Entry)
+                and str(widget.cget('textvariable')) == str(self.material.pages)
+            ):
+                widget.pack_forget()
+        pdfs = self.pdfs
+        # Refresh folders stays: the folder index never expires, so it is the only way to see new PDFs.
+        for widget in (
+            pdfs.online_button,
+            pdfs.attach_online_button,
+            pdfs.tag_map_button,
+            pdfs.catalogue_button,
         ):
-            ttk.Button(
-                footer, text=label, command=lambda f=frame: self.navigate(f)
-            ).pack(side="left", padx=3)
+            widget.pack_forget()
+        # Kind filter: the label and its drop-down.
+        def descendants(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from descendants(child)
+
+        kind = next(
+            w for w in descendants(pdfs)
+            if isinstance(w, ttk.Label) and w.cget('text') == 'Kind'
+        )
+        siblings = kind.master.pack_slaves()
+        kind.pack_forget()
+        siblings[siblings.index(kind) + 1].pack_forget()
+        pdfs.index_status_label.pack_forget()
+        pdfs.index_status_label.configure(style='Discovery.Muted.TLabel', wraplength=260)
+        pdfs.index_status_label.pack(side='right', padx=(8, 0))
 
     def toggle_files(self):
         self.files.grid() if self.show_files.get() else self.files.grid_remove()
@@ -524,7 +555,7 @@ class BomWorkflowFrame(ttk.Frame):
             )
         else:
             self.selection_text.set(
-                "Select a part, then follow it using Material row or Parts & PDFs."
+                "Select a part; switching tabs keeps it selected."
             )
 
     def material_selected(self, _event=None):

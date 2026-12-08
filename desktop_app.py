@@ -63,6 +63,32 @@ from output.serialization import save_progress
 from rendering.drawing import render_drawing_png
 
 
+# Tag colours (background, text): each pair passes 4.5:1, and the words still carry the status.
+STATUS_COLOURS = {
+    'PASS': ('#E3F4EA', '#0F6B43'),
+    'REVIEW': ('#FDF0D5', '#7A4A00'),
+    'MODEL': ('#F3EEFB', '#4B2A86'),
+    'MISSING': ('#FDE8E6', '#A1281C'),
+    'FAIL': ('#FDE8E6', '#A1281C'),
+}
+
+
+def status_colour_key(status):
+    """Colour group for a result status such as 'MODEL REVIEW / VALUES MATCH'."""
+    text = str(status).upper()
+    if text.startswith(('MODEL', 'SOURCE CONFLICT')):
+        return 'MODEL'
+    if text.startswith(('PASS', 'VALUES MATCH')) and 'REVIEW' not in text:
+        return 'PASS'
+    if text.startswith(('MISSING', 'NO DIMENSIONS', 'NO MATCH')):
+        return 'MISSING'
+    if text.startswith(('FAIL', 'MISMATCH')):
+        return 'FAIL'
+    if text in ('', '—', 'NOT_APPLICABLE'):
+        return None
+    return 'REVIEW'
+
+
 def _one_line(values):
     """Table rows are one line high; a DXF label like "5.47\\nCUTOUT" would be clipped."""
     return tuple(' '.join(v.split()) if isinstance(v, str) else v for v in values)
@@ -98,7 +124,64 @@ class PanelPartApp(tk.Tk):
         self._manual_snapshots = {'panel': {}, 'parts': {}}
         self._build_ui()
 
+    def _apply_theme(self):
+        """One light theme for the whole window: grey ground, white cards, one blue accent."""
+        style = ttk.Style(self)
+        style.theme_use('clam')
+        ink, muted, line, ground, card, accent = (
+            '#1B1F24', '#59636E', '#DDE1E6', '#F4F5F7', '#FFFFFF', '#1F5FBF'
+        )
+        self.configure(background=ground)
+        style.configure('.', font=('Segoe UI', 10), background=ground, foreground=ink,
+                        bordercolor=line, lightcolor=card, darkcolor=line,
+                        troughcolor='#E8EBEE', focuscolor=accent)
+        style.configure('TFrame', background=ground)
+        style.configure('TLabel', background=ground, foreground=ink)
+        style.configure('Card.TFrame', background=card, relief='solid', borderwidth=1)
+        style.configure('Bar.TFrame', background=card)
+        for name, bg in (('Card', card), ('Bar', card)):
+            style.configure(f'{name}.TLabel', background=bg, foreground=ink)
+            style.configure(f'{name}.Muted.TLabel', background=bg, foreground=muted, font=('Segoe UI', 9))
+            style.configure(f'{name}.Strong.TLabel', background=bg, foreground=ink, font=('Segoe UI', 10, 'bold'))
+        style.configure('Card.Title.TLabel', background=card, foreground=ink, font=('Segoe UI', 11, 'bold'))
+        style.configure('Card.Heading.TLabel', background=card, foreground=ink, font=('Segoe UI', 14, 'bold'))
+        style.configure('Step.TLabel', background='#E3F4EA', foreground='#0F6B43',
+                        font=('Segoe UI', 9, 'bold'), padding=(7, 1))
+        style.configure('TButton', padding=(12, 6), background=card, bordercolor='#C4CAD1',
+                        lightcolor=card, darkcolor=card, relief='solid')
+        style.map('TButton', background=[('disabled', card), ('active', '#F0F4FA')],
+                  foreground=[('disabled', '#8A939D')])
+        style.configure('Accent.TButton', font=('Segoe UI', 10, 'bold'), foreground=card,
+                        background=accent, bordercolor=accent, lightcolor=accent, darkcolor=accent)
+        style.map('Accent.TButton', background=[('disabled', '#A9BEDD'), ('active', '#174A94')],
+                  bordercolor=[('disabled', '#A9BEDD')], foreground=[('disabled', card)])
+        style.configure('Dark.TButton', font=('Segoe UI', 10, 'bold'), foreground=card,
+                        background=ink, bordercolor=ink, lightcolor=ink, darkcolor=ink)
+        style.map('Dark.TButton', background=[('disabled', '#C4CAD1'), ('active', '#3D4651')],
+                  bordercolor=[('disabled', '#C4CAD1')])
+        style.configure('Link.TButton', padding=(6, 2), foreground=accent, background=card,
+                        bordercolor=card, lightcolor=card, darkcolor=card)
+        style.map('Link.TButton', background=[('active', '#EAF1FB')], foreground=[('disabled', '#8A939D')])
+        style.configure('TNotebook', background=ground, borderwidth=0, tabmargins=(0, 0, 0, 0))
+        style.configure('TNotebook.Tab', padding=(14, 7), background=ground, foreground=muted,
+                        bordercolor=line, lightcolor=ground)
+        style.map('TNotebook.Tab', background=[('selected', card)], foreground=[('selected', ink)],
+                  lightcolor=[('selected', card)])
+        style.configure('Treeview', background=card, fieldbackground=card, foreground=ink,
+                        rowheight=28, bordercolor=line, borderwidth=0)
+        style.map('Treeview', background=[('selected', '#DCE8F8')], foreground=[('selected', ink)])
+        style.configure('Treeview.Heading', font=('Segoe UI', 9, 'bold'), background='#F7F8FA',
+                        foreground=muted, relief='flat', padding=(8, 6), bordercolor=line)
+        style.map('Treeview.Heading', background=[('active', '#EEF1F4')])
+        style.configure('TPanedwindow', background=ground)
+        style.configure('TProgressbar', background=accent, bordercolor=line, lightcolor=accent, darkcolor=accent)
+        style.configure('TEntry', fieldbackground=card, bordercolor='#C4CAD1', padding=(6, 4))
+        for status, (bg, fg) in STATUS_COLOURS.items():
+            style.configure(f'{status}.Badge.TLabel', background=bg, foreground=fg,
+                            font=('Segoe UI', 10, 'bold'), padding=(10, 3))
+
     def _build_ui(self):
+        self._apply_theme()
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
         self.workflow_tabs = ttk.Notebook(self)
@@ -107,64 +190,83 @@ class PanelPartApp(tk.Tk):
         verification.columnconfigure(0, weight=1)
         verification.rowconfigure(1, weight=1)
         self.workflow_tabs.add(verification, text='Verification')
-        controls = ttk.LabelFrame(
-            verification, text='Drawing Files', padding=12
-        )
-        controls.grid(row=0, column=0, sticky='ew', padx=12, pady=10)
-        controls.columnconfigure(1, weight=1)
 
+        # Drawing files: two numbered steps, then one primary action.
+        controls = ttk.Frame(verification, style='Bar.TFrame', padding=(20, 14))
+        controls.grid(row=0, column=0, sticky='ew')
+        controls.columnconfigure((0, 1), weight=1, uniform='steps')
+        steps = []
+        for column, number, title in ((0, '1', 'PANEL DXFS'), (1, '2', 'PART DRAWINGS')):
+            step = ttk.Frame(controls, style='Card.TFrame', padding=(12, 8))
+            step.grid(row=0, column=column, sticky='nsew', padx=(0, 12))
+            step.columnconfigure(1, weight=1)
+            ttk.Label(step, text=number, style='Step.TLabel').grid(row=0, column=0, rowspan=2, padx=(0, 10))
+            ttk.Label(step, text=title, style='Card.Muted.TLabel').grid(row=0, column=1, sticky='w')
+            steps.append(step)
+        for step in steps:
+            # Wrap the file name to the card's width instead of cutting it off.
+            step.bind('<Configure>', lambda e, s=step: s.grid_slaves(row=1, column=1)[0].configure(
+                wraplength=max(e.width - 60, 120)))
+        self.panel_label = ttk.Label(steps[0], text='No panel selected', style='Card.Strong.TLabel')
+        self.panel_label.grid(row=1, column=1, sticky='w')
         ttk.Button(
-            controls, text='Choose Panel DXFs', command=self.choose_panel
-        ).grid(row=0, column=0, padx=(0, 8))
-        self.panel_label = ttk.Label(controls, text='No panel selected')
-        self.panel_label.grid(row=0, column=1, sticky='w')
+            steps[0], text='Choose Panel DXFs', style='Link.TButton', command=self.choose_panel
+        ).grid(row=2, column=1, sticky='w', pady=(4, 0))
+        self.parts_label = ttk.Label(steps[1], text='No parts selected', style='Card.Strong.TLabel')
+        self.parts_label.grid(row=1, column=1, sticky='w')
+        part_links = ttk.Frame(steps[1], style='Bar.TFrame')
+        part_links.grid(row=2, column=1, sticky='w', pady=(4, 0))
         ttk.Button(
-            controls, text='Add Part Drawings', command=self.add_parts
-        ).grid(row=1, column=0, padx=(0, 8), pady=(8, 0))
-        self.parts_label = ttk.Label(controls, text='No parts selected')
-        self.parts_label.grid(row=1, column=1, sticky='w', pady=(8, 0))
-        ttk.Button(controls, text='Clear Parts', command=self.clear_parts).grid(
-            row=1, column=2, pady=(8, 0)
-        )
-        self.compare_button = ttk.Button(
-            controls,
-            text='Prepare and Assign Parts',
-            command=self.start_comparison,
-            state='disabled',
-        )
-        self.compare_button.grid(row=0, column=2, padx=(8, 0))
+            part_links, text='Add Part Drawings', style='Link.TButton', command=self.add_parts
+        ).pack(side='left')
         ttk.Button(
-            controls, text='Manual Correction', command=self.manual_correction
-        ).grid(row=0, column=3, padx=(8, 0))
+            part_links, text='Clear Parts', style='Link.TButton', command=self.clear_parts
+        ).pack(side='left')
+        actions = ttk.Frame(controls, style='Bar.TFrame')
+        actions.grid(row=0, column=2, sticky='e')
         self.verification_import_button = ttk.Button(
-            controls,
+            actions,
             text='Import All Parts PDF',
             command=self.import_verification_report,
         )
-        self.verification_import_button.grid(
-            row=1, column=3, padx=(8, 0), pady=(8, 0)
+        self.verification_import_button.pack(side='left', padx=(0, 8))
+        ttk.Button(
+            actions, text='Manual Correction', command=self.manual_correction
+        ).pack(side='left', padx=(0, 8))
+        self.compare_button = ttk.Button(
+            actions,
+            text='Prepare and Assign Parts',
+            style='Accent.TButton',
+            command=self.start_comparison,
+            state='disabled',
         )
+        self.compare_button.pack(side='left')
+        ttk.Separator(verification).grid(row=0, column=0, sticky='sew')
         # No longer shown; importing a report still turns both on.
         self.fast_report_pages = tk.BooleanVar(value=True)
         self.read_scanned_pdfs = tk.BooleanVar(value=False)
 
         self.verification_views = ttk.Notebook(verification)
-        self.verification_views.grid(row=1, column=0, sticky='nsew')
-        comparison_view = ttk.Frame(self.verification_views)
+        self.verification_views.grid(row=1, column=0, sticky='nsew', padx=20, pady=(14, 0))
+        comparison_view = ttk.Frame(self.verification_views, padding=(0, 12, 0, 0))
         comparison_view.columnconfigure(0, weight=1)
         comparison_view.rowconfigure(1, weight=1)
         self.verification_views.add(comparison_view, text='Detail Comparison')
         body = ttk.Panedwindow(comparison_view, orient=tk.HORIZONTAL)
-        body.grid(row=1, column=0, sticky='nsew', padx=12, pady=(0, 8))
-        left = ttk.Frame(body, padding=(0, 0, 8, 0))
-        right = ttk.Frame(body)
+        body.grid(row=1, column=0, sticky='nsew')
+        left = ttk.Frame(body, style='Card.TFrame', padding=1)
+        right = ttk.Frame(body, padding=(12, 0, 0, 0))
         body.add(left, weight=1)
         body.add(right, weight=3)
-        left.rowconfigure(1, weight=1)
+        left.rowconfigure(2, weight=1)
         left.columnconfigure(0, weight=1)
-        ttk.Label(left, text='Details', font=('Segoe UI', 13, 'bold')).grid(
-            row=0, column=0, sticky='w', pady=(0, 6)
-        )
+        heading = ttk.Frame(left, style='Bar.TFrame', padding=(14, 12, 14, 4))
+        heading.grid(row=0, column=0, sticky='ew')
+        heading.columnconfigure(0, weight=1)
+        ttk.Label(heading, text='Details', style='Card.Title.TLabel').grid(row=0, column=0, sticky='w')
+        self.details_summary = ttk.Label(heading, text='', style='Card.Muted.TLabel')
+        self.details_summary.grid(row=1, column=0, sticky='w', pady=(2, 0))
+        ttk.Separator(left).grid(row=1, column=0, sticky='ew', pady=(8, 0))
         self.result_tree = ttk.Treeview(
             left,
             columns=('status', 'layout'),
@@ -176,36 +278,62 @@ class PanelPartApp(tk.Tk):
         self.result_tree.heading('layout', text='Panel layout')
         self.result_tree.column('layout', width=90, anchor='center')
         self.result_tree.column('#0', width=220)
-        self.result_tree.column('status', width=130, anchor='center')
-        self.result_tree.grid(row=1, column=0, sticky='nsew')
+        self.result_tree.column('status', width=210, anchor='center')
+        for status, (_bg, fg) in STATUS_COLOURS.items():
+            self.result_tree.tag_configure(status, foreground=fg)
+        self.result_tree.tag_configure('detail', font=('Segoe UI', 10, 'bold'))
+        self.result_tree.grid(row=2, column=0, sticky='nsew')
         self.result_tree.bind('<<TreeviewSelect>>', self.show_selected)
+        self.result_tree.bind(
+            '<<TreeviewSelect>>',
+            lambda _e: self.after_idle(self._refresh_detail_chrome),
+            add='+',
+        )
 
         right.columnconfigure(0, weight=1)
         right.rowconfigure(1, weight=1)
+        header = ttk.Frame(right, style='Card.TFrame', padding=(16, 10))
+        header.grid(row=0, column=0, sticky='ew', pady=(0, 12))
+        header.columnconfigure(0, weight=1)
         self.detail_title = ttk.Label(
-            right, text='Select a result', font=('Segoe UI', 13, 'bold')
+            header, text='Select a result', style='Card.Heading.TLabel', wraplength=760
         )
-        self.detail_title.grid(row=0, column=0, sticky='w', pady=(0, 6))
+        self.detail_title.grid(row=0, column=0, sticky='w')
+        self.detail_badge = ttk.Label(header, text='')
+        self.detail_badge.grid(row=0, column=1, sticky='e', padx=(12, 0))
+        self.detail_badge.grid_remove()
         detail_pane = ttk.Panedwindow(right, orient=tk.VERTICAL)
         detail_pane.grid(row=1, column=0, sticky='nsew')
         previews = ttk.Frame(detail_pane)
-        previews.columnconfigure((0, 1), weight=1)
-        previews.rowconfigure(1, weight=1)
-        self.panel_preview_title = ttk.Label(previews, text='Panel detail')
-        self.panel_preview_title.grid(row=0, column=0)
-        self.part_preview_title = ttk.Label(previews, text='Part drawing')
-        self.part_preview_title.grid(row=0, column=1)
-        self.panel_image_label = ZoomablePreview(previews)
-        self.panel_image_label.grid(row=1, column=0, sticky='nsew', padx=(0, 4))
-        self.part_image_label = ZoomablePreview(previews)
-        self.part_image_label.grid(row=1, column=1, sticky='nsew', padx=(4, 0))
+        previews.columnconfigure((0, 1), weight=1, uniform='previews')
+        previews.rowconfigure(0, weight=1)
+        preview_cards = []
+        for column in (0, 1):
+            card = ttk.Frame(previews, style='Card.TFrame', padding=1)
+            card.grid(row=0, column=column, sticky='nsew', padx=(0, 6) if column == 0 else (6, 0))
+            card.columnconfigure(0, weight=1)
+            card.rowconfigure(1, weight=1)
+            preview_cards.append(card)
+        self.panel_preview_title = ttk.Label(
+            preview_cards[0], text='Panel detail', style='Card.Muted.TLabel', padding=(10, 6)
+        )
+        self.panel_preview_title.grid(row=0, column=0, sticky='w')
+        self.part_preview_title = ttk.Label(
+            preview_cards[1], text='Part drawing', style='Card.Muted.TLabel', padding=(10, 6)
+        )
+        self.part_preview_title.grid(row=0, column=0, sticky='w')
+        self.panel_image_label = ZoomablePreview(preview_cards[0])
+        self.panel_image_label.grid(row=1, column=0, sticky='nsew')
+        self.part_image_label = ZoomablePreview(preview_cards[1])
+        self.part_image_label.grid(row=1, column=0, sticky='nsew')
         detail_pane.add(previews, weight=2)
 
         self.tabs = ttk.Notebook(detail_pane)
         self.tables = {}
         self._table_rows = {}
+        self._tab_names = {}
         for name in ('Matched', 'Review', 'Missing', 'Panel Layout'):
-            frame = ttk.Frame(self.tabs, padding=6)
+            frame = ttk.Frame(self.tabs, style='Bar.TFrame', padding=8)
             frame.rowconfigure(0, weight=1)
             frame.columnconfigure(0, weight=1)
             table = ttk.Treeview(
@@ -227,6 +355,10 @@ class PanelPartApp(tk.Tk):
                 table.configure(
                     columns=('type', 'value', 'unit', 'count', 'source')
                 )
+                # New columns clear the old headings, so set them all again.
+                table.heading('type', text='Type')
+                table.heading('value', text='Value / Thread')
+                table.heading('unit', text='Unit')
                 table.heading('count', text='Count in source')
                 table.column('count', width=110)
                 table.heading('source', text='Source part / file')
@@ -238,13 +370,15 @@ class PanelPartApp(tk.Tk):
                 table.configure(xscrollcommand=scroll.set)
                 ttk.Label(
                     frame,
-                    text='All part files for this detail. Each row is one source; counts are not added across files.',
+                    text='Each row is one source file. Counts are not added across files.',
+                    style='Card.Muted.TLabel',
                     wraplength=800,
                 ).grid(row=1, column=0, sticky='w', pady=(6, 0))
             if name == 'Missing':
                 ttk.Label(
                     frame,
-                    text='Values not satisfied by any one part. Counts use the best single-part match.',
+                    text='Not met by any single part. Counts use the best single-part match.',
+                    style='Card.Muted.TLabel',
                     wraplength=800,
                 ).grid(row=1, column=0, sticky='w', pady=(6, 0))
             if name == 'Review':
@@ -269,37 +403,40 @@ class PanelPartApp(tk.Tk):
             if name == 'Panel Layout':
                 ttk.Label(
                     frame,
-                    text='Panel layout and other detail features are outside this part check. Assign an additional diameter to a part if it belongs to the cutout check.',
+                    text='Panel layout features are outside the part check. Assign an extra diameter to a part if it belongs to the cutout check.',
+                    style='Card.Muted.TLabel',
                     wraplength=800,
                 ).grid(row=1, column=0, sticky='w', pady=(6, 0))
             self.tabs.add(frame, text=name)
             self.tables[name.lower()] = table
             self._table_rows[name.lower()] = {}
+            self._tab_names[name.lower()] = name
         detail_pane.add(self.tabs, weight=1)
 
-        footer = ttk.Frame(verification, padding=(12, 0, 12, 10))
-        footer.grid(row=2, column=0, sticky='ew')
+        footer = ttk.Frame(verification, style='Bar.TFrame', padding=(20, 8))
+        footer.grid(row=2, column=0, sticky='ew', pady=(12, 0))
         footer.columnconfigure(0, weight=1)
-        self.status_label = ttk.Label(footer, text='Ready', wraplength=800)
+        self.status_label = ttk.Label(footer, text='Ready', style='Bar.TLabel', wraplength=800)
         self.status_label.grid(row=0, column=0, sticky='w')
         self.progress = ttk.Progressbar(
             footer, mode='indeterminate', length=180
         )
         self.progress.grid(row=0, column=1, padx=10)
-        self.save_button = ttk.Button(
-            footer,
-            text='Save JSON Report',
-            command=self.save_report,
-            state='disabled',
-        )
-        self.save_button.grid(row=0, column=2)
         self.abort_pdf_button = ttk.Button(
             footer,
             text='Abort PDF extraction',
             command=self.abort_pdf_extraction,
             state='disabled',
         )
-        self.abort_pdf_button.grid(row=0, column=3, padx=(8, 0))
+        self.abort_pdf_button.grid(row=0, column=2, padx=(0, 8))
+        self.save_button = ttk.Button(
+            footer,
+            text='Save JSON Report',
+            style='Dark.TButton',
+            command=self.save_report,
+            state='disabled',
+        )
+        self.save_button.grid(row=0, column=3)
 
         from bom_workflow_ui import BomWorkflowFrame
 
@@ -309,6 +446,48 @@ class PanelPartApp(tk.Tk):
         self.part_discovery_tab = self.bom_workflow.parts
         self.bom_pdf_tab = self.bom_workflow.pdfs
         self.workflow_tabs.add(self.bom_workflow, text='BOM Verification')
+
+    def _refresh_detail_chrome(self):
+        """Status badge for the selected row and a row count on each result tab."""
+        if 'detail_badge' not in self.__dict__:
+            return  # headless callers build only part of the window
+        for key, table in self.tables.items():
+            count = len(table.get_children())
+            self.tabs.tab(table.master, text=f'{self._tab_names[key]}  {count}' if count else self._tab_names[key])
+        selection = self.result_tree.selection()
+        values = self.result_tree.item(selection[0], 'values') if selection else ()
+        status = status_colour_key(values[0]) if values else None
+        if status:
+            self.detail_badge.configure(text=values[0], style=f'{status}.Badge.TLabel')
+            self.detail_badge.grid()
+        else:
+            self.detail_badge.grid_remove()
+
+    def _colour_result_rows(self):
+        """Colour each row by its status; count the detail statuses for the summary line."""
+        if 'details_summary' not in self.__dict__:
+            return  # headless callers build only part of the window
+        counts = {}
+
+        def walk(item, depth):
+            for child in self.result_tree.get_children(item):
+                values = self.result_tree.item(child, 'values')
+                key = status_colour_key(values[0]) if values else None
+                tags = [key] if key else []
+                if depth == 0:
+                    tags.append('detail')
+                    if key:
+                        counts[key] = counts.get(key, 0) + 1
+                self.result_tree.item(child, tags=tags)
+                walk(child, depth + 1)
+
+        walk('', 0)
+        order = ('PASS', 'REVIEW', 'MODEL', 'MISSING', 'FAIL')
+        words = {'PASS': 'pass', 'REVIEW': 'review', 'MODEL': 'model review', 'MISSING': 'missing', 'FAIL': 'fail'}
+        self.details_summary.configure(
+            text=' · '.join(f'{counts[k]} {words[k]}' for k in order if counts.get(k))
+        )
+        self._refresh_detail_chrome()
 
     def _selected_panel_paths(self):
         return self.__dict__.get('panel_paths') or [self.panel_path]
@@ -2082,6 +2261,7 @@ class PanelPartApp(tk.Tk):
             text=f'{text} {visibility}; {failed} missing or failed. {scan_note} All references remain in Save JSON Report.'
         )
         self.save_button.configure(state='normal')
+        self._colour_result_rows()
         if select_detail in detail_items:
             item = detail_items[select_detail]
             self.result_tree.selection_set(item)
