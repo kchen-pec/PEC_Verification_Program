@@ -349,7 +349,8 @@ def _native(page):
 
 
 def _quantity_labels(items, parsed):
-    """Attach a separate count only to a uniquely nearby hole/thread callout."""
+    """Attach a separate count to a uniquely nearby hole/thread callout, or to
+    a lone nearby length (a scan that lost its Ø)."""
     associations, consumed = {}, set()
     for label_index, label in enumerate(items):
         match = re.fullmatch(
@@ -380,8 +381,18 @@ def _quantity_labels(items, parsed):
             )
             if across <= 3 * height and along <= width / 2 + height:
                 neighbors.append(((along + across) / height, index))
-        neighbors.sort()
+        holes = [
+            pair for pair in neighbors
+            if parsed[pair[1]]['category'] != 'linear'
+        ]
+        # A nearby hole or thread always owns the count; a length gets it
+        # only when it is the single candidate, never by breaking a tie.
+        neighbors = sorted(holes or neighbors)
         if not neighbors:
+            continue
+        if not holes and (
+            len(neighbors) > 1 and neighbors[1][0] <= neighbors[0][0] + 0.1
+        ):
             continue
         nearest = [
             index

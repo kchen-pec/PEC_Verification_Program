@@ -564,7 +564,7 @@ pyinstaller --noconfirm --clean --onedir --windowed --name PanelPartVerification
   --copy-metadata paddleocr --copy-metadata paddlex `
   --copy-metadata imagesize --copy-metadata opencv-contrib-python `
   --copy-metadata pyclipper --copy-metadata pypdfium2 `
-  --copy-metadata python-bidi desktop_app.py
+  --copy-metadata python-bidi --copy-metadata shapely desktop_app.py
 Compress-Archive -Path dist\PanelPartVerification -DestinationPath PanelPartVerification-Windows-x64.zip
 ```
 

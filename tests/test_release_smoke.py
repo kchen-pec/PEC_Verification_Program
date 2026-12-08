@@ -72,3 +72,9 @@ def test_workflow_release_smoke_uses_real_discovery_workers(connected_project, t
                 app.destroy()
         except tk.TclError:
             pass
+
+
+def test_windows_package_keeps_shapely_metadata_for_ocr():
+    # PaddleOCR checks shapely's metadata at OCR start; PyInstaller drops it.
+    workflow = Path(__file__).parents[1] / '.github/workflows/package-windows.yml'
+    assert '--copy-metadata shapely' in workflow.read_text(encoding='utf-8')

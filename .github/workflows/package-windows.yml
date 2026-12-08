@@ -35,6 +35,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build/spec | Out-Null
+          # PaddleOCR reads shapely's metadata when OCR starts; keep --copy-metadata shapely.
           pyinstaller --noconfirm --clean --onedir --windowed `
             --name PanelPartVerification `
             --distpath dist --workpath build/pyinstaller --specpath build/spec `
@@ -42,7 +43,7 @@ jobs:
             --copy-metadata paddleocr --copy-metadata paddlex `
             --copy-metadata imagesize --copy-metadata opencv-contrib-python `
             --copy-metadata pyclipper --copy-metadata pypdfium2 `
-            --copy-metadata python-bidi desktop_app.py
+            --copy-metadata python-bidi --copy-metadata shapely desktop_app.py
           Copy-Item packaging/README-Windows.txt dist/PanelPartVerification/README.txt
           Compress-Archive -Path dist/PanelPartVerification `
             -DestinationPath PanelPartVerification-Windows-x64.zip -Force

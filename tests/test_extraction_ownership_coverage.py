@@ -136,6 +136,40 @@ def test_ambiguous_pdf_count_does_not_choose_between_two_holes():
     assert all(item['parse_incomplete'] for item in parsed[:2])
 
 
+def _stacked(*lines):
+    """One column of text lines; y is each line's top edge."""
+    items = [dict(text=text, bbox=[100, y, 130, y + 10]) for text, y in lines]
+    return items, [parse_annotation(item['text'], 'inch') for item in items]
+
+
+@pytest.mark.parametrize(
+    'lines',
+    [
+        # Count under the spacing, closer to it than to the hole.
+        [('.25 DIA.', 100), ('1.50', 112), ('4 HOLES', 124)],
+        [('Ø.188', 100), ('4 PL', 112), ('1.500', 124)],
+        [('Ø.188', 100), ('4 PL', 113), ('1.500', 124)],
+    ],
+)
+def test_hole_callout_keeps_its_count_over_a_nearer_spacing(lines):
+    items, parsed = _stacked(*lines)
+    _quantity_labels(items, parsed)
+    hole = next(p for p in parsed if p and p['category'] == 'diameter')
+    spacing = next(p for p in parsed if p and p['category'] == 'linear')
+    assert hole['quantity'] == 4 and not hole.get('parse_incomplete')
+    assert spacing['quantity'] == 1 and not spacing.get('parse_incomplete')
+
+
+def test_count_between_two_lengths_attaches_to_neither():
+    items, parsed = _stacked(('0.221', 100), ('(3 PL)', 112), ('0.750', 124))
+    _, consumed = _quantity_labels(items, parsed)
+    assert not consumed
+    assert [(p['quantity'], p.get('parse_incomplete')) for p in parsed[::2]] == [
+        (1, None),
+        (1, None),
+    ]
+
+
 def test_rotated_pdf_count_stays_with_its_feature():
     items = [
         dict(text='Ø.25', bbox=[0, 0, 10, 40], direction=[0, 1]),

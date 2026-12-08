@@ -405,6 +405,12 @@ class LegacyParsingTests(unittest.TestCase):
         self.assertEqual(extract_quantity("4X Ø.88"), 4)
         self.assertEqual(extract_quantity("Ø1/4 X .50 DP"), 1)
         self.assertEqual(extract_quantity("3/8 X 1/2 SLOT"), 1)
+        # OCR spacing and the U+2044 fraction slash are still fractions.
+        self.assertEqual(extract_quantity("1 / 4 X .50 DP"), 1)
+        self.assertEqual(extract_quantity("Ø1/ 4 X .50 DP"), 1)
+        self.assertEqual(extract_quantity("Ø1⁄4 X .50 DP"), 1)
+        self.assertEqual(extract_value("Ø1⁄4 X .50 DP"), 0.25)
+        self.assertEqual(extract_quantity("4 X Ø.88"), 4)
 
     def test_mixed_fractions_and_stated_units(self):
         from parsing.dimensions import extract_value, stated_unit

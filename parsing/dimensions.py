@@ -22,6 +22,9 @@ def clean_text(text):
     # Normalize whitespace
     text = re.sub(r"\s+", " ", text)
 
+    # OCR fractions: "1 / 4" and the U+2044 fraction slash mean 1/4
+    text = re.sub(r"(?<=\d) ?[/⁄] ?(?=\d)", "/", text)
+
     return text
 
 
@@ -194,6 +197,8 @@ def stated_unit(text):
 
 def extract_quantity(text):
     from parsing.pdf_dimensions import size_pair
+
+    text = clean_text(text)
 
     if size_pair(text):
         return 1  # "92 x 45.5 mm" is a size, not 92 holes
