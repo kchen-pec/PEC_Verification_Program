@@ -309,14 +309,6 @@ class PanelPartApp(tk.Tk):
         self.part_discovery_tab = self.bom_workflow.parts
         self.bom_pdf_tab = self.bom_workflow.pdfs
         self.workflow_tabs.add(self.bom_workflow, text='BOM Verification')
-        from nameplate_checks_ui import NameplateChecksFrame
-
-        self.nameplate_checks = NameplateChecksFrame(
-            self.verification_views, panel_path=lambda: self.panel_path
-        )
-        self.verification_views.add(
-            self.nameplate_checks, text='Nameplate Rule'
-        )
 
     def _selected_panel_paths(self):
         return self.__dict__.get('panel_paths') or [self.panel_path]
@@ -484,7 +476,6 @@ class PanelPartApp(tk.Tk):
             self.panel_paths = panels
             self.panel_path = panels[0]
             self._update_panel_label()
-            self.nameplate_checks.load_path_async(self.panel_path)
             self._update_compare_state()
 
     def import_verification_report(self, path=None):
@@ -3283,7 +3274,6 @@ class PanelPartApp(tk.Tk):
             }
             if self.__dict__.get('panel_data')
             else {},
-            'nameplate_rule': self.nameplate_checks.report(),
             # Report rows can be approved too; keep the audit trail in both modes.
             'manual_corrections': self.manual_corrections,
             'comparison_scope': 'all' if report_mode else self.comparison_scope,

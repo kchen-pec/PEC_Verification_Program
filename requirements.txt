@@ -7,4 +7,3 @@ paddlepaddle==3.2.2
 ezdxf>=1.4,<2
 matplotlib>=3.9,<4
 Pillow>=10
-shapely>=2,<3

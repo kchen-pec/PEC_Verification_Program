@@ -222,7 +222,6 @@ def test_selected_report_enables_targeted_scan_reading_without_file_dialogs(
     app = PanelPartApp()
     app.withdraw()
     try:
-        monkeypatch.setattr(app.nameplate_checks, 'load_path_async', Mock())
         monkeypatch.setattr(
             'desktop_app.filedialog.askopenfilename',
             Mock(

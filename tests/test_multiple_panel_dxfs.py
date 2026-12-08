@@ -240,11 +240,10 @@ def test_picker_selects_multiple_sheets_and_cancel_preserves_selection(
         with patch(
             'desktop_app.filedialog.askopenfilenames',
             return_value=tuple(map(str, paths)),
-        ), patch.object(app.nameplate_checks, 'load_path_async') as load:
+        ):
             app.choose_panel()
         assert app.panel_paths == paths and app.panel_path == paths[0]
         assert '2 panel DXFs' in app.panel_label.cget('text')
-        load.assert_called_once_with(paths[0])
         app.component_assignments = {
             'DETAIL D': {'measurements:1': 'part.json'}
         }
@@ -255,7 +254,7 @@ def test_picker_selects_multiple_sheets_and_cancel_preserves_selection(
         with patch(
             'desktop_app.filedialog.askopenfilenames',
             return_value=(str(paths[1]),),
-        ), patch.object(app.nameplate_checks, 'load_path_async'):
+        ):
             app.choose_panel()
         assert app.panel_paths == [paths[1]]
         assert (

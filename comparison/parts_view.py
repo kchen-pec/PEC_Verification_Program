@@ -15,7 +15,7 @@ ISSUE_FILTERS = (
     'Failed measurements',
 )
 LABEL_ONLY_STATUS = 'Label only; no part PDF required'
-LABEL_ONLY_NOTE = 'Reference label only. Check the nameplate mounting holes in Verification > Nameplate Rule.'
+LABEL_ONLY_NOTE = 'Reference label only. Check the nameplate mounting holes on the panel drawing.'
 
 
 def unique_part_rows(references):

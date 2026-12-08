@@ -28,7 +28,6 @@ def app(tmp_path):
                         prepared_sha256=file_digest(part),
                         comparison=compare_all_details(app.panel_data, data))]
     app.pdf_review_sources, app.verification_report_path = {}, None
-    app.nameplate_checks = Mock(report=lambda: {})
     app.manual_corrections = []
     app.component_assignments, app.component_reports = {}, {}
     app.comparison_scope, app.comparison_mode = 'all', 'displayed_values'

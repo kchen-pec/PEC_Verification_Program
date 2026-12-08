@@ -5,13 +5,11 @@ import json
 import tkinter as tk
 from unittest.mock import patch
 
-import ezdxf
 import pytest
 
 from comparison.bom_outline import attach_outline_tree, bind_bom_item, outline_groups
 from comparison.bom_pdf_inventory import validate_inventory
 from comparison.component_cross_reference import cross_reference_components
-from comparison.nameplate_checks import find_nameplates
 from comparison.part_discovery import build_part_tree, component_kind, component_pdf_required
 from comparison.parts_view import LABEL_ONLY_STATUS
 from input.dxf import extract_dxf
@@ -100,20 +98,3 @@ def test_old_bus_groups_keep_all_bom_parts_but_do_not_request_a_pdf(tmp_path):
     finally:
         root.destroy()
 
-
-def test_bus_nameplate_still_fails_wrong_mounting_holes(tmp_path):
-    doc = ezdxf.new()
-    doc.units = 1
-    model = doc.modelspace()
-    model.add_lwpolyline([(0, 0), (2, 0), (2, 1), (0, 1)], close=True)
-    model.add_text('NP5', dxfattribs={'insert': (.5, .6), 'height': .1})
-    model.add_text('115kV "RED" BUS 1', dxfattribs={'insert': (.5, .4), 'height': .1})
-    for x in (.235, 1.765):
-        model.add_circle((x, .5), .1)
-    path = tmp_path / 'panel.dxf'
-    doc.saveas(path)
-    plates = find_nameplates(extract_dxf(path))
-    assert plates and plates[0]['identified'] and plates[0]['check']['status'] == 'FAIL'
-    report = cross_reference_components(bus_project(tmp_path), path)
-    assert 'NP5' not in {n['tag'] for n in report['unresolved_outline_components']}
-    assert 'NP5' in {n['tag'] for n in report['reference_outline_labels']}

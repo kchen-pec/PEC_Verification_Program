@@ -22,7 +22,6 @@ details participate; repeated detail names remain separate with their source
 filenames. Previews, highlights and the saved JSON retain each detail's DXF
 source. Choosing again replaces the panel selection. Export the remaining CAD
 sheets to DXF first if you currently have only `Sheet_1.dxf`.
-The **Nameplate Rule** tab checks the first selected DXF, shown in its results.
 The comparison flags unloaded sibling files with the same drawing name and a
 different sheet number. Only selected DXFs are checked; sibling files are never
 added automatically. The saved JSON includes this coverage information.
@@ -181,29 +180,7 @@ only rows cannot establish a known answer and are excluded from the test.
 Search ranking points are ordering rules, not accuracy percentages. Do not use
 an unreviewed suggestion export as the answer list for measuring accuracy.
 
-Run `run_app_tests.bat` from a terminal to test PEC automatically. It opens the
-real application window for the nameplate UI checks and runs the full regression
-suite. For only the new application checks, run
-`venv\Scripts\python.exe -m pytest tests/test_nameplate_checks_ui.py -v`.
-The UI checks load temporary drawings, invoke the actual controls, confirm
-PASS/FAIL/REVIEW results and unit conversion, and verify exported reports without
-changing project drawings. File pickers are substituted; visual appearance and
-OS mouse interactions are not checked. An interactive Windows desktop is required.
-
-**Verification → Nameplate Rule** uses a built-in reference for every project: each circular
-hole must be 0.22 inch in diameter, its rim must be 1/8 inch from the nearest left/right plate edge, and its center
-must be at half the plate height. **Choose Panel DXFs** loads the rule automatically
-using the same panel as the other Verification checks; no part PDF is needed.
-Nameplate labels/layers trigger checks automatically. Select other rectangular candidates and click
-**Check selected outlines** to identify unlabeled plates. Results list every
-hole's actual clearance and vertical position and can be saved as JSON with the
-reference and drawing hash. The main verification JSON report also includes the
-nameplate rule evidence. Confirm units for unitless drawings. Only numerical
-rounding (0.000001 inch) is allowed; no manufacturing tolerance is assumed.
-This checks native axis-aligned rectangular LINE/closed-polyline outlines and
-CIRCLE holes. Missing holes, nested outlines, recovered drawings and layouts
-with block references require review. PDFs, rotated or curved outlines require
-manual review; the report does not certify complete drawing coverage.
+Run `run_app_tests.bat` from a terminal to run the full regression suite.
 
 You can add both electrical and mechanical BOM PDFs to the same project.
 Under **Project files > BOM PDFs (electrical / mechanical)**, click **Add BOMs**
@@ -587,7 +564,7 @@ pyinstaller --noconfirm --clean --onedir --windowed --name PanelPartVerification
   --copy-metadata paddleocr --copy-metadata paddlex `
   --copy-metadata imagesize --copy-metadata opencv-contrib-python `
   --copy-metadata pyclipper --copy-metadata pypdfium2 `
-  --copy-metadata python-bidi --copy-metadata shapely desktop_app.py
+  --copy-metadata python-bidi desktop_app.py
 Compress-Archive -Path dist\PanelPartVerification -DestinationPath PanelPartVerification-Windows-x64.zip
 ```
 
@@ -653,20 +630,6 @@ Workflow improvements:
   highlights for extracted dimensions. Missing coordinates remain unresolved.
 - Matching measurements with unconfirmed identity show **Confirm model**;
   mismatches explain which values, units and hole quantities need attention.
-- Nameplate extraction runs in a background worker with a bounded pending queue.
-  **Cancel loading** discards its results; active native parsing finishes in the
-  background. Outline file hashing also runs in the preview worker. Repeated
-  geometry calculations reuse results tied to the loaded source and units.
-- Under **Verification > Nameplate Rule**, select an outline for a native geometry
-  preview and expected/actual hole values. **Geometry rules...** saves/loads portable
-  JSON rules for circular cutout/mounting diameter, hole count, two-hole center
-  distance, minimum rim clearance to every plate edge, and explicit inch tolerance.
-  Apply a rule to selected rectangular outlines; results and the applied rule are
-  included in the nameplate/verification JSON report. The universal nameplate rule
-  stays 0.22-inch diameter, 0.125-inch horizontal rim clearance and height/2 center.
-  Custom geometry rules require native circular holes in axis-aligned rectangular
-  DXF outlines; unsupported, overlapping or unitless geometry stays REVIEW.
-
 
 Faster folder searching: **Find part PDFs** reuses a saved local folder index
 until **Refresh folders** is clicked, including across app restarts. It no longer
@@ -734,8 +697,7 @@ the current issue filter.
 Voltage/bus reference labels such as Westport NP5 (`115kV "RED" BUS 1`) show
 **Label only; no part PDF required**. They remain visible in the outline without
 component lookup or unlinked-part issues. Any older component associations stay
-in the inventory under parts needing an outline link. The nameplate's physical
-holes still use the normal **Verification > Nameplate Rule** checks. This follows
+in the inventory under parts needing an outline link. This follows
 the label description; NP5 in another project can still identify a component.
 
 PDF searches also use the loaded drawing's material/BOM table. Configure its
