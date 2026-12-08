@@ -628,15 +628,22 @@ def compare_report_part(panel, part, row, *, comparison_mode='verified'):
     from comparison.detail_part import compare_all_details
 
     links = row.get('detail_links')
-    if row.get('verification_excluded_reason'):
-        # Still compare so the numbers are visible; the conflict keeps it unapproved.
+    if row.get('verification_excluded_reason') or row.get(
+        'reference_model_unconfirmed'
+    ):
+        # Still compare so the numbers are visible; the conflict or the
+        # unconfirmed model keeps it unapproved.
         comparison = compare_report_part(
-            panel, part, dict(row, verification_excluded_reason=None),
+            panel, part,
+            dict(
+                row,
+                verification_excluded_reason=None,
+                reference_model_unconfirmed=False,
+            ),
             comparison_mode=comparison_mode,
         )
-        comparison['notes'] = [
-            *comparison.get('notes', []), row['verification_excluded_reason']
-        ]
+        reason = row.get('verification_excluded_reason')
+        comparison['notes'] = [*comparison.get('notes', []), *([reason] if reason else [])]
         comparison['status'] = 'REVIEW'
         comparison['matching_details'] = []
         for check in comparison['results'].values():
@@ -650,6 +657,8 @@ def compare_report_part(panel, part, row, *, comparison_mode='verified'):
             check['geometry_verified'] = False
             check['notes'].append(
                 'Source conflict: confirm which model is ordered before using this result.'
+                if reason
+                else 'Model not confirmed: this reference is a family or type sheet. Confirm the ordered model before using this result.'
             )
         return comparison
     if links is None:

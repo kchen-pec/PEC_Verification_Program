@@ -304,6 +304,27 @@ def test_issued_source_conflict_does_not_reintroduce_the_bom_variant(panel):
     )
 
 
+def test_unconfirmed_model_shows_matching_values_but_never_passes(panel):
+    device = part([dimension(0.44, 'p1'), dimension(0.22, 'p2', quantity=3)])
+    row = dict(
+        linked_row(
+            'DETAIL D', {'measurements:shaft': 1, 'measurements:mounts': 3}
+        ),
+        reference_model_unconfirmed=True,
+    )
+    report = compare_report_part(
+        panel, device, row, comparison_mode='displayed_values'
+    )
+    check = report['results']['DETAIL D']
+    assert report['status'] != 'PASS' and not report['matching_details']
+    assert check['status'] != 'PASS' and not check['requirements_satisfied']
+    assert any('Model not confirmed' in note for note in check['notes'])
+    result = dict(
+        path='family.pdf', part=device, comparison=report, report_row=row
+    )
+    assert report_result_status(result, 'DETAIL D') == 'MODEL REVIEW / VALUES MATCH'
+
+
 def test_outlet_type_reference_is_not_presented_as_a_dimensional_match(panel):
     panel['details']['DETAIL F']['measurements'].extend(
         [

@@ -416,6 +416,10 @@ class LegacyParsingTests(unittest.TestCase):
         self.assertEqual(extract_quantity("1/4-20 X 4 PL"), 4)
         self.assertEqual(extract_quantity("#10-32 4X"), 4)
         self.assertEqual(extract_quantity("Ø.25 THRU-4 PL"), 4)
+        # A chamfer is a size at 45°, not a count; "4X 90°" still counts.
+        self.assertEqual(extract_quantity("2 X 45°"), 1)
+        self.assertEqual(extract_quantity("1 X 45 DEG CHAMFER"), 1)
+        self.assertEqual(extract_quantity("4X 90°"), 4)
 
     def test_mixed_fractions_and_stated_units(self):
         from parsing.dimensions import extract_value, stated_unit

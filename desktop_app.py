@@ -1086,6 +1086,7 @@ class PanelPartApp(tk.Tk):
                                     or row.get('bom', {}).get('component_type'),
                                     row.get('bom', {}).get('description'),
                                     row.get('verification_excluded_reason'),
+                                    row.get('reference_model_unconfirmed'),
                                 ],
                                 sort_keys=True,
                             ),
