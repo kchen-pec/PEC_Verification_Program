@@ -604,6 +604,7 @@ def test_report_results_ui_groups_related_rows_under_details_without_assigning_m
             for row in app.result_tree.get_children()
         )
         assert app.component_assignments == previous
+        assert app.assign_button.instate(['disabled'])
         assert '5 part rows' in app.status_label.cget('text')
         assert app.save_button.instate(['!disabled'])
     finally:

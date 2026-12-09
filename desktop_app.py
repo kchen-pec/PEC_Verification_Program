@@ -233,6 +233,13 @@ class PanelPartApp(tk.Tk):
         ttk.Button(
             actions, text='Manual Correction', command=self.manual_correction
         ).pack(side='left', padx=(0, 8))
+        self.assign_button = ttk.Button(
+            actions,
+            text='Assign Detail Components',
+            command=self.assign_components,
+            state='disabled',
+        )
+        self.assign_button.pack(side='left', padx=(0, 8))
         self.compare_button = ttk.Button(
             actions,
             text='Prepare and Assign Parts',
@@ -651,6 +658,7 @@ class PanelPartApp(tk.Tk):
                 self.results = []
                 self.result_lookup.clear()
                 self.result_tree.delete(*self.result_tree.get_children())
+                self.assign_button.configure(state='disabled')
                 self.save_button.configure(state='disabled')
             self.panel_paths = panels
             self.panel_path = panels[0]
@@ -988,6 +996,7 @@ class PanelPartApp(tk.Tk):
             state='normal', text='Cancel verification'
         )
         self.compare_button.configure(state='disabled')
+        self.assign_button.configure(state='disabled')
         self.save_button.configure(state='disabled')
         self.status_label.configure(text='Processing drawings…')
         self.progress.start(10)
@@ -1661,6 +1670,7 @@ class PanelPartApp(tk.Tk):
                 and not self.__dict__.get('_verification_has_partial')
             ):
                 self.save_button.configure(state='normal')
+            self.assign_button.configure(state='disabled')
             self.status_label.configure(
                 text='Verification canceled; completed PDF cache entries remain available for retry.'
             )
@@ -1716,6 +1726,7 @@ class PanelPartApp(tk.Tk):
                     )
                 except ValueError:
                     previous = None  # Changed drawings or unloaded parts require a fresh assignment.
+            self.assign_button.configure(state='normal' if self.results and 'report_row' not in self.results[0] else 'disabled')
             self._populate_results()
             if previous is None:
                 self.status_label.configure(
@@ -1723,6 +1734,7 @@ class PanelPartApp(tk.Tk):
                 )
             return
         if self.results and 'report_row' in self.results[0]:
+            self.assign_button.configure(state='disabled')
             self._populate_results()
             return
         previous = self.component_assignments
@@ -1767,6 +1779,11 @@ class PanelPartApp(tk.Tk):
                 self._apply_component_assignments(useful, reviewed=False)
                 restored = True
                 auto_assigned = True
+        self.assign_button.configure(
+            state='normal'
+            if any(not r.get('error') for r in self.results)
+            else 'disabled'
+        )
         self._populate_results()
         if auto_assigned:
             self.status_label.configure(
