@@ -36,7 +36,7 @@ def read_cached_items(path, digest):
             ):
                 return None
         return items
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
         return None
 
 
@@ -66,7 +66,8 @@ def _key(kind, image):
 
 
 def _number(value):
-    return type(value) in (int, float)
+    # abs(...) < 1e308 rejects NaN, infinity and ints too big for a float.
+    return type(value) in (int, float) and abs(value) < 1e308
 
 
 def _valid_page(result):
@@ -77,13 +78,14 @@ def _valid_page(result):
         and isinstance(page.get("rec_scores"), list)
         and all(_number(score) for score in page["rec_scores"])
         and isinstance(page.get("rec_polys"), list)
+        and len(page["rec_texts"]) == len(page["rec_scores"]) == len(page["rec_polys"])
         and all(
             isinstance(poly, list)
             and poly
             and all(
                 isinstance(point, list)
                 and len(point) == 2
-                and all(_number(v) and math.isfinite(v) for v in point)
+                and all(_number(v) for v in point)
                 for point in poly
             )
             for poly in page["rec_polys"]
@@ -125,7 +127,7 @@ class CachedOcr:
                 if isinstance(saved, dict) and saved.get("key") == key:
                     result = saved.get("result")
                     path.touch()  # use keeps it from the monthly prune
-            except (OSError, ValueError):
+            except (OSError, ValueError, RecursionError):
                 pass
         return result if valid(result) else None
 

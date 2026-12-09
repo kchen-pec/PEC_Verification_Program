@@ -216,7 +216,7 @@ def _read_vertical_words(ocr, page_image, items, progress):
                     "text": clean_text(data["rec_text"]),
                     "confidence": score,
                 }
-            except (KeyError, TypeError, ValueError, AttributeError, StopIteration):
+            except (KeyError, TypeError, ValueError, AttributeError, StopIteration, RuntimeError, ArithmeticError):
                 return {}
         try:
             next(results)
