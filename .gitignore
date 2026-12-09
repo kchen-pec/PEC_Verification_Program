@@ -29,3 +29,6 @@ graphify-out/
 *.zip
 verify_pompano_all_parts_4.bat
 .hypothesis/
+
+# Agent worktrees and local Claude settings
+.claude/
