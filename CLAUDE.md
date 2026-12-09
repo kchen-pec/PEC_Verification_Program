@@ -1,0 +1,33 @@
+# PEC Panel Part Verification
+
+Windows Tkinter app that checks panel DXF drawings against part and BOM PDFs. See `README.md` for what it does.
+
+## Run and test
+
+- App: `run_desktop_app.bat` (uses the repo's `venv`). Tests: `python -m pytest -q`, about 8 minutes for the full suite; run single files while iterating.
+- Tests block the real PaddleOCR model unless a test is marked `real_ocr` (`tests/conftest.py`). They also point `LOCALAPPDATA` at a temp folder, so they never touch your real caches.
+- `test_live_verification_reports_pdf_page_and_cancels_cleanly` waits on threads; if it fails once in a full run, rerun it alone before treating it as a real failure.
+
+## Dependencies
+
+- Keep `pymupdf` below 2 (`requirements.txt`). PyMuPDF 2.x changes table detection and 5 table-reading tests fail on 2.2 until that code is ported.
+- `opencv-contrib-python`, `paddleocr` and `paddlepaddle` are pinned together; don't add `opencv-python`, it overwrites the same cv2 files.
+
+## CI and release
+
+- `.github/workflows/tests.yml` runs the full suite on every push to `main` and on pull requests.
+- `.github/workflows/package-windows.yml` runs the tests, builds the exe with PyInstaller and publishes a release, only on `v*` tags or a manual run.
+- `gh` is installed at `C:\Program Files\GitHub CLI\gh.exe` and may not be on `PATH` in an old shell.
+
+## Git
+
+- Stage with `git add -u` plus named new files, not `git add -A`. `.claude/` (agent worktrees, 160 MB) is gitignored, but new untracked files such as scratch scripts are not.
+- Style is `pyink` (`pyproject.toml`: line length 80). It isn't enforced in CI, and the codebase isn't uniformly formatted, so don't reformat files you aren't otherwise changing.
+
+## Caches
+
+Saved OCR and PDF data live under `app_cache_root()/PanelPartVerification` (`ocr-raw-v1`, `pdf-cache`, `bom-checks`, `folder-index`). `prune_stale_pdf_cache` removes entries unused for 30 days; reading an OCR entry or a saved BOM check counts as use. Saved OCR files are validated on read (`ocr/cache.py`); a bad file must fall back to real OCR, never crash.
+
+## Decisions already made
+
+Don't re-propose these unless the trigger changes: no checksum on OCR cache files; no rewrite of the ~1 GB git history; split `bom_pdf_ui.py` and `desktop_app.py` only when already editing them.
