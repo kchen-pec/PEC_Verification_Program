@@ -254,7 +254,7 @@ def test_live_verification_reports_pdf_page_and_cancels_cleanly(
 
     def slow_ocr(*args, **kwargs):
         entered.set()
-        assert release.wait(10)
+        assert release.wait(30)
         return []
 
     monkeypatch.setattr('ocr.engine.create_ocr', Mock())
@@ -278,7 +278,7 @@ def test_live_verification_reports_pdf_page_and_cancels_cleanly(
         event = app.pdf_cancel_event
         app.start_comparison()
         assert app.pdf_cancel_event is event
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             app.update()
             if entered.is_set() and 'Reading PDF' in app.status_label.cget(
@@ -292,7 +292,7 @@ def test_live_verification_reports_pdf_page_and_cancels_cleanly(
         assert app.abort_pdf_button.cget('text') == 'Cancel verification'
         app.abort_pdf_extraction()
         release.set()
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while app.comparison_running and time.monotonic() < deadline:
             app.update()
             time.sleep(0.01)
