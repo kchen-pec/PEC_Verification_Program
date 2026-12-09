@@ -95,9 +95,6 @@ class BomFinder(ttk.Frame):
         )
         window.protocol("WM_DELETE_WINDOW", self._close)
 
-    def _browse_bom(self):
-        self.bom_files.add()
-
     def _add_folder(self):
         path = filedialog.askdirectory(
             parent=self.window, title="Choose another PDF search folder"
