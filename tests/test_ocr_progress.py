@@ -69,7 +69,7 @@ def test_vertical_progress_cancels_before_next_inference(tmp_path, monkeypatch):
     assert recognize.call_count == 1
     assert any('vertical text' in message for message in events)
     assert not list((tmp_path / 'cache').glob('*/page-*.json'))
-    assert not list((tmp_path / 'cache' / 'ocr-tiles-v1').glob('*/*.json'))
+    # Finished model calls may stay in ocr-raw-v1 (valid under any code); no page result is saved.
 
 
 def test_vertical_progress_preserves_stronger_reading_and_original_box():

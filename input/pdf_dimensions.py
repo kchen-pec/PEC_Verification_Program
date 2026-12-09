@@ -608,43 +608,49 @@ def extract_pdf_dimensions(
         ocr_step = message
         report_ocr('starting')
 
+    def load_model():
+        nonlocal model
+        if model_error:
+            raise RuntimeError(model_error)
+        if model is None:
+            from ocr.engine import create_ocr
+
+            report_ocr('loading OCR model')
+            model = create_ocr()
+            if ocr_engine is not None:
+                ocr_engine.append(model)
+        report_ocr('recognizing text')
+        return model
+
+    raw_ocr = []
+
     def recognize_default(image):
-        nonlocal model, model_error
+        nonlocal model_error
         key = hashlib.sha256(
             str(image.shape).encode() + image.tobytes()
         ).hexdigest()
-        target = None
         items = tile_results.get(key)
-        if items is None and cache_dir:
-            from comparison.bom_check_cache import rules_fingerprint
-            from ocr.cache import read_cached_items
-
-            target = (
-                Path(cache_dir)
-                / 'ocr-tiles-v1'
-                / rules_fingerprint('ocr')
-                / f'{key}.json'
-            )
-            items = read_cached_items(target, key)
         if items is not None:
             report_ocr('using saved OCR')
-            tile_results[key] = items
             return items
-        if model_error:
-            raise RuntimeError(model_error)
-        try:
-            from ocr.engine import create_ocr, run_ocr, fix_vertical_dimensions
+        if not raw_ocr:
+            from ocr.cache import CachedOcr
 
-            if model is None:
-                report_ocr('loading OCR model')
-                model = create_ocr()
-                if ocr_engine is not None:
-                    ocr_engine.append(model)
-            report_ocr('recognizing text')
+            # Raw model output only; everything after the model reruns on read.
+            raw_ocr.append(
+                CachedOcr(
+                    Path(cache_dir) / 'ocr-raw-v1' if cache_dir else None,
+                    load_model,
+                    on_hit=lambda: report_ocr('using saved OCR'),
+                )
+            )
+        try:
+            from ocr.engine import run_ocr, fix_vertical_dimensions
+
             items = fix_vertical_dimensions(
-                model,
+                raw_ocr[0],
                 image,
-                run_ocr(model, image, min_confidence=0.0),
+                run_ocr(raw_ocr[0], image, min_confidence=0.0),
                 progress=report_ocr,
             )
         except PdfExtractionCancelled:
@@ -652,18 +658,13 @@ def extract_pdf_dimensions(
         except Exception as exc:
             if ocr_engine is not None:
                 ocr_engine.clear()
-            model_error = f'OCR unavailable: {exc}'
-            if exc.__cause__ is not None:
-                model_error += f' Details: {exc.__cause__}'
+            if not model_error:
+                model_error = f'OCR unavailable: {exc}'
+                if exc.__cause__ is not None:
+                    model_error += f' Details: {exc.__cause__}'
             raise RuntimeError(model_error) from exc
         tile_results[key] = items
         report_ocr('OCR step complete')
-        if target is not None:
-            from input.pdf_folder_index import _write_snapshot
-
-            _write_snapshot(
-                target, {'source_digest': key, 'items': items}, cancel_event
-            )
         return items
 
     candidates, page_records = [], []

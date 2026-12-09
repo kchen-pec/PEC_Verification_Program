@@ -142,10 +142,17 @@ def test_bom_ocr_shares_model_and_verification_page_cache(
             yield dict(value, bbox=[1, 1, 25, 15], method='ocr_0')
 
     monkeypatch.setattr('input.pdf_dimensions._ocr_tiles', tiles)
-    engine = Mock(return_value=object())
-    recognize = Mock(return_value=[dict(text='.875 DIA.', confidence=0.99)])
+    recognize = Mock(
+        return_value=[
+            dict(
+                rec_texts=['.875 DIA.'],
+                rec_scores=[0.99],
+                rec_polys=[[[1, 1], [25, 1], [25, 15], [1, 15]]],
+            )
+        ]
+    )
+    engine = Mock(return_value=Mock(predict=recognize))
     monkeypatch.setattr('ocr.engine.create_ocr', engine)
-    monkeypatch.setattr('ocr.engine.run_ocr', recognize)
     compare_available_bom_pdfs(project, panel)
     engine.assert_called_once()
     calls = recognize.call_count

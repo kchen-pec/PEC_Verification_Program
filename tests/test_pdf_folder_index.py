@@ -243,7 +243,6 @@ def test_prune_removes_only_cache_folders_older_code_wrote(tmp_path):
     keep = [
         f'{sha}-v8-auto-300-{current[:12]}',
         'mounting-v1-' + 'b' * 64,  # fingerprint hidden in its key
-        f'ocr-tiles-v1/{rules_fingerprint("ocr")}',
         # Recent folders from other code, e.g. the exe beside the dev copy.
         f'{sha}-v8-auto-300-{"1" * 12}',
         f'ocr-tiles-v1/{"1" * 64}',
@@ -253,13 +252,16 @@ def test_prune_removes_only_cache_folders_older_code_wrote(tmp_path):
         f'{sha}-v8-auto-300',
         f'{sha}-v7-never-300',
         f'ocr-tiles-v1/{"0" * 64}',
+        f'ocr-tiles-v1/{current}',  # replaced by ocr-raw-v1
     ]
-    for name in keep + stale:
+    raw = 'ocr-raw-v1'  # saved model output is valid under any code
+    for name in keep + stale + [raw]:
         (tmp_path / name).mkdir(parents=True)
         (tmp_path / name / 'page-1.json').write_text('{}')
     old = time.time() - 31 * 86400
-    for name in stale:
+    for name in stale + [raw]:
         os.utime(tmp_path / name, (old, old))
+    keep.append(raw)
     assert prune_stale_pdf_cache(tmp_path) == len(stale)
     assert all((tmp_path / name).is_dir() for name in keep)
     assert not any((tmp_path / name).exists() for name in stale)

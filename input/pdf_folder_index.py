@@ -36,7 +36,7 @@ def prune_stale_pdf_cache(directory):
     from comparison.bom_check_cache import rules_fingerprint
 
     directory = Path(directory)
-    current = {rules_fingerprint(kind) for kind in ('extraction', 'ocr')}
+    current = {rules_fingerprint('extraction')}
     short = {value[:12] for value in current}
     # The fingerprint includes file paths, so the exe and the dev copy never
     # match; only folders nobody has written to for a month are left over.
@@ -51,11 +51,8 @@ def prune_stale_pdf_cache(directory):
             and path.name[-12:] in short
         )
     ]
-    stale += [
-        path
-        for path in (directory / 'ocr-tiles-v1').glob('*')
-        if path.name not in current
-    ]
+    # Replaced by ocr-raw-v1 (saved model output), which is never pruned here.
+    stale += list((directory / 'ocr-tiles-v1').glob('*'))
     # Saved BOM checks sit beside pdf-cache; their keys hide the fingerprint.
     stale += list((directory.parent / 'bom-checks').glob('*/*.json'))
     stale = [path for path in stale if path.stat().st_mtime < cutoff]

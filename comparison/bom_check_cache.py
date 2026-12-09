@@ -43,11 +43,6 @@ def rules_fingerprint(kind):
             "grouping.ownership",
             "grouping.view_detector",
         ]
-    if kind == "ocr":
-        # Raw OCR text depends only on the OCR code and what it imports, so a
-        # parser edit re-parses saved OCR instead of re-running it.
-        modules = ["ocr.engine", "ocr.cache", "parsing.dimensions",
-                   "parsing.pdf_dimensions", "config"]
     digest = hashlib.sha256(b"bom-check-cache-v2")
     import pymupdf
     import ezdxf

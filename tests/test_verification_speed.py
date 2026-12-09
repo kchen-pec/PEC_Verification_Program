@@ -26,6 +26,16 @@ def app_for(panel, part):
     return app
 
 
+def ocr_model(*texts, score=0.99):
+    """A stand-in PaddleOCR whose predict calls can be counted."""
+    page = {
+        'rec_texts': list(texts),
+        'rec_scores': [score] * len(texts),
+        'rec_polys': [[[1, 1], [30, 1], [30, 20], [1, 20]]] * len(texts),
+    }
+    return Mock(predict=Mock(side_effect=lambda image: [dict(page)]))
+
+
 def terminal(app):
     events = []
     while not app.worker_messages.empty():
@@ -150,22 +160,9 @@ def test_pdf_ocr_reuses_identical_tiles_and_resumes_after_cancel(
         assert recognize(image.copy()) == items
         return iter([])
 
-    recognize = Mock(
-        return_value=[
-            {
-                'text': '1.00 inch',
-                'confidence': 0.99,
-                'bbox': {'x0': 1, 'y0': 1, 'x1': 30, 'y1': 20},
-            }
-        ]
-    )
+    model = ocr_model('1.00 inch')
     monkeypatch.setattr(pdf_dimensions, '_ocr_tiles', tiles)
-    monkeypatch.setattr('ocr.engine.create_ocr', Mock())
-    monkeypatch.setattr('ocr.engine.run_ocr', recognize)
-    monkeypatch.setattr(
-        'ocr.engine.fix_vertical_dimensions',
-        lambda engine, image, items, **options: items,
-    )
+    monkeypatch.setattr('ocr.engine.create_ocr', Mock(return_value=model))
     with pytest.raises(PdfExtractionCancelled):
         extract_pdf_dimensions(
             pdf,
@@ -182,7 +179,8 @@ def test_pdf_ocr_reuses_identical_tiles_and_resumes_after_cancel(
         cache_dir=tmp_path / 'cache',
         cancel_event=cancel,
     )
-    assert recognize.call_count == 1
+    assert model.predict.call_count == 1
+    assert calls[1][0]['text'] == '1.00 inch'
 
 
 def test_worker_progress_is_bounded_and_cancel_restores_controls(tmp_path):
@@ -223,27 +221,26 @@ def test_tile_cache_rejects_corruption_and_distinguishes_pixels(
     image = np.zeros((40, 50, 3), dtype=np.uint8)
     image[0] = 255
     cache = tmp_path / 'cache'
-    recognize = Mock(return_value=[])
+    model = ocr_model()
 
     def tiles(page, callback, dpi, **options):
         callback(image)
         return iter([])
 
     monkeypatch.setattr('input.pdf_dimensions._ocr_tiles', tiles)
-    monkeypatch.setattr('ocr.engine.create_ocr', Mock())
-    monkeypatch.setattr('ocr.engine.run_ocr', recognize)
+    monkeypatch.setattr('ocr.engine.create_ocr', Mock(return_value=model))
     extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
-    target = next((cache / 'ocr-tiles-v1').glob('*/*.json'))
+    target = next((cache / 'ocr-raw-v1').glob('*.json'))
     target.write_text('{broken')
     for page in cache.glob('*/page-*.json'):
         page.unlink()
     extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
-    assert recognize.call_count == 2
+    assert model.predict.call_count == 2
     image[1] = 128
     for page in cache.glob('*/page-*.json'):
         page.unlink()
     extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
-    assert recognize.call_count == 3
+    assert model.predict.call_count == 3
 
 
 def test_live_verification_reports_pdf_page_and_cancels_cleanly(
@@ -522,30 +519,77 @@ def test_pending_native_cache_is_fast_but_does_not_skip_requested_ocr(tmp_path, 
     assert native.call_count==1
 
 
-def test_parser_change_reparses_saved_ocr_instead_of_running_it_again(
+def test_code_edits_reuse_saved_ocr_and_rerun_everything_after_the_model(
     tmp_path, monkeypatch
 ):
     import numpy as np
     from comparison import bom_check_cache
+    import ocr.engine
 
     pdf = tmp_path / 'part.pdf'
     make_pdf(pdf, ['scan'])
     image = np.zeros((40, 50, 3), dtype=np.uint8)
-    recognize = Mock(return_value=[])
+    model = ocr_model('1.00 inch', score=0.5)
+    factory = Mock(return_value=model)
+    seen = []
+
+    def tiles(page, callback, dpi, **options):
+        seen.append(callback(image))
+        return iter([])
+
+    monkeypatch.setattr('input.pdf_dimensions._ocr_tiles', tiles)
+    monkeypatch.setattr('ocr.engine.create_ocr', factory)
+    cache = tmp_path / 'cache'
+    extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
+    assert seen[-1][0]['text'] == '1.00 inch'
+    # Any code edit changes the page-cache fingerprint...
+    monkeypatch.setattr(
+        'comparison.bom_check_cache.rules_fingerprint', lambda kind: 'f' * 64
+    )
+    # ...including a parser edit with a visible effect,
+    monkeypatch.setattr(ocr.engine, 'clean_text', str.upper)
+    extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
+    assert len(list(cache.glob('*-v8-auto-300-*'))) == 2  # page re-read
+    assert seen[-1][0]['text'] == '1.00 INCH'  # new parsing applied
+    # ...and a stricter confidence floor in the OCR call.
+    real = ocr.engine.run_ocr
+    monkeypatch.setattr(
+        ocr.engine, 'run_ocr', lambda m, i, min_confidence=0: real(m, i, 0.9)
+    )
+    for page in cache.glob('*/page-*.json'):
+        page.unlink()
+    extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
+    assert seen[-1] == []  # the 0.5 reading is now filtered out
+    assert model.predict.call_count == 1  # OCR itself never re-ran
+    assert factory.call_count == 1  # nor was the model loaded again
+
+
+def test_new_ocr_model_settings_do_not_reuse_saved_ocr(tmp_path, monkeypatch):
+    import numpy as np
+    import ocr.cache
+    import ocr.engine
+
+    pdf = tmp_path / 'part.pdf'
+    make_pdf(pdf, ['scan'])
+    image = np.zeros((40, 50, 3), dtype=np.uint8)
+    model = ocr_model('1.00 inch')
 
     def tiles(page, callback, dpi, **options):
         callback(image)
         return iter([])
 
     monkeypatch.setattr('input.pdf_dimensions._ocr_tiles', tiles)
-    monkeypatch.setattr('ocr.engine.create_ocr', Mock())
-    monkeypatch.setattr('ocr.engine.run_ocr', recognize)
-    extract_pdf_dimensions(pdf, 'part', cache_dir=tmp_path / 'cache')
-    real = bom_check_cache.rules_fingerprint
-    monkeypatch.setattr(  # an edit to the parser, not to the OCR code
-        'comparison.bom_check_cache.rules_fingerprint',
-        lambda kind: real(kind) if kind == 'ocr' else 'f' * 64,
+    monkeypatch.setattr('ocr.engine.create_ocr', Mock(return_value=model))
+    cache = tmp_path / 'cache'
+    extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
+    ocr.cache.ocr_identity.cache_clear()
+    monkeypatch.setattr(
+        ocr.engine, 'OCR_SETTINGS', dict(ocr.engine.OCR_SETTINGS, lang='ch')
     )
-    extract_pdf_dimensions(pdf, 'part', cache_dir=tmp_path / 'cache')
-    assert len(list((tmp_path / 'cache').glob('*-v8-auto-300-*'))) == 2  # page re-read
-    assert recognize.call_count == 1  # OCR reused
+    try:
+        for page in cache.glob('*/page-*.json'):
+            page.unlink()
+        extract_pdf_dimensions(pdf, 'part', cache_dir=cache)
+    finally:
+        ocr.cache.ocr_identity.cache_clear()
+    assert model.predict.call_count == 2

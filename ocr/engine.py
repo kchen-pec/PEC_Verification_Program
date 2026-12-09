@@ -19,18 +19,22 @@ _mpl_cache.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", str(_mpl_cache))
 
 
+# Part of the saved-OCR key (ocr/cache.py): changing a setting re-runs OCR.
+OCR_SETTINGS = dict(
+    lang="en",
+    use_doc_orientation_classify=False,
+    use_doc_unwarping=False,
+    use_textline_orientation=False,
+)
+
+
 def create_ocr():
 
     from paddleocr import PaddleOCR
 
     print("Loading PaddleOCR...")
 
-    return PaddleOCR(
-        lang="en",
-        use_doc_orientation_classify=False,
-        use_doc_unwarping=False,
-        use_textline_orientation=False,
-    )
+    return PaddleOCR(**OCR_SETTINGS)
 
 
 def get_result_dictionary(result):

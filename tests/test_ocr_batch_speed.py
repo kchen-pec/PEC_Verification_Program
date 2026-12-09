@@ -134,17 +134,55 @@ def test_pdf_batch_reuses_model_and_retries_after_failure(
         return iter([])
 
     monkeypatch.setattr('input.pdf_dimensions._ocr_tiles', tiles)
-    factory = Mock(side_effect=[object(), object()])
+    page = {'rec_texts': [], 'rec_scores': [], 'rec_polys': []}
+    failing = Mock(predict=Mock(side_effect=lambda image: [page]))
+    factory = Mock(side_effect=[failing, Mock(predict=Mock(return_value=[page]))])
     monkeypatch.setattr('ocr.engine.create_ocr', factory)
-    infer = Mock(return_value=[])
-    monkeypatch.setattr('ocr.engine.run_ocr', infer)
     engine = []
+    # Distinct pixels per file, so each one really reaches the model.
+    image[0] = 1
     extract_pdf_dimensions(files[0], 'one', ocr_engine=engine)
+    image[0] = 2
     extract_pdf_dimensions(files[1], 'two', ocr_engine=engine)
     assert factory.call_count == 1 and len(engine) == 1
-    infer.side_effect = RuntimeError('transient OCR failure')
+    failing.predict.side_effect = RuntimeError('transient OCR failure')
+    image[0] = 3
     extract_pdf_dimensions(files[2], 'three', ocr_engine=engine)
     assert not engine
-    infer.side_effect = None
     extract_pdf_dimensions(files[2], 'three', ocr_engine=engine)
     assert factory.call_count == 2
+
+
+def test_saved_ocr_covers_vertical_crops_and_never_loads_the_model(tmp_path):
+    from ocr.cache import CachedOcr
+    from ocr.engine import run_ocr
+
+    image = np.zeros((200, 100, 3), dtype=np.uint8)
+    image[20:180, 40:60] = 255
+    page = {
+        'rec_texts': ['1.25'],
+        'rec_scores': [0.6],
+        'rec_polys': [[[40, 20], [60, 20], [60, 180], [40, 180]]],
+    }
+    recognize = Mock(
+        side_effect=lambda images, **options: iter(
+            {'rec_text': '1.25', 'rec_score': 0.99} for _ in images
+        )
+    )
+    model = SimpleNamespace(
+        predict=Mock(return_value=[page]),
+        paddlex_pipeline=SimpleNamespace(text_rec_model=recognize),
+    )
+    load = Mock(return_value=model)
+
+    def read():
+        cached = CachedOcr(tmp_path, load)
+        return fix_vertical_dimensions(
+            cached, image, run_ocr(cached, image, min_confidence=0.0)
+        )
+
+    first = read()
+    assert first[0]['vertical_reocr'] and first[0]['confidence'] == 0.99
+    calls = load.call_count, model.predict.call_count, recognize.call_count
+    assert read() == first
+    assert (load.call_count, model.predict.call_count, recognize.call_count) == calls
