@@ -65,7 +65,7 @@ def public_model_query(row):
 
 
 def search_public_pdfs(query, *, fetch=fetch_url):
-    links, errors = [], []
+    links, errors, result_count = [], [], 0
     quoted = re.search(r'"([^"]+)"', query)
     model = _compact(quoted.group(1) if quoted else query.split()[0])
     for search_url in (
@@ -92,6 +92,7 @@ def search_public_pdfs(query, *, fetch=fetch_url):
                 ]
             except ET.ParseError:
                 urls = _SearchPage(body).result_links
+            result_count += len(urls)
             for link, title in urls:
                 parsed = urlsplit(urljoin(final, link))
                 if (
@@ -126,8 +127,15 @@ def search_public_pdfs(query, *, fetch=fetch_url):
         except (OSError, ValueError) as error:
             errors.append(str(error))
     if not links:
+        # A blocked search (CAPTCHA, 429) looks like "no results" unless we count them.
+        reason = (
+            'Search results were found, but none mention this model.'
+            if result_count
+            else 'The search engines returned no results at all, so they may be blocking automatic search.'
+        )
         raise ValueError(
-            'No model-specific public search results. If the supplier blocks automatic search, find the PDF yourself and add it with Add PDF. '
+            reason
+            + ' Find the PDF yourself and add it with Add PDF. '
             + '; '.join(errors)
         )
     return sorted(

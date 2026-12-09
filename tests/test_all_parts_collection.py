@@ -822,6 +822,41 @@ def test_public_search_filters_unrelated_results_and_decodes_redirects():
     ]
 
 
+def test_public_search_says_blocked_when_no_engine_returns_results():
+    from comparison.all_parts_online import search_public_pdfs
+
+    captcha = b'<html><body>Please verify you are human</body></html>'
+
+    def fetch(url):
+        return url, captcha
+
+    with pytest.raises(ValueError, match='may be blocking'):
+        search_public_pdfs('ABB "CL-100R" datasheet PDF', fetch=fetch)
+
+
+def test_public_search_says_blocked_when_every_search_fails():
+    from comparison.all_parts_online import search_public_pdfs
+
+    def fetch(url):
+        raise OSError('HTTP Error 429')
+
+    with pytest.raises(ValueError, match='may be blocking.*429'):
+        search_public_pdfs('ABB "CL-100R" datasheet PDF', fetch=fetch)
+
+
+def test_public_search_says_no_match_when_results_exist_but_none_fit():
+    from comparison.all_parts_online import search_public_pdfs
+
+    body = b'<html><a href="https://other.example/x.pdf">Some other catalogue</a></html>'
+
+    def fetch(url):
+        return url, body
+
+    with pytest.raises(ValueError, match='none mention this model') as caught:
+        search_public_pdfs('ABB "CL-100R" datasheet PDF', fetch=fetch)
+    assert 'blocking' not in str(caught.value)
+
+
 def test_complete_search_respects_saved_pdf_rejections(tmp_path):
     from comparison.pdf_match_memory import reject_bom_pdf
 
