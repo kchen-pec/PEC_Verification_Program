@@ -1,0 +1,11 @@
+# Versions the CI suite last passed on (run for 147879c). Both workflows install with
+# `-c constraints.txt`, so a new release of these can't break the build unannounced.
+# Bump on purpose: change a line here, run the tests, commit.
+# shortcut: only direct dependencies are pinned; transitive packages (shapely, paddlex, ...) still float.
+pymupdf==1.28.2
+numpy==2.3.5
+Pillow==13.0.0
+ezdxf==1.4.5
+matplotlib==3.11.2
+pytest==9.2.0
+hypothesis==6.170.35

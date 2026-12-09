@@ -11,6 +11,7 @@ Windows Tkinter app that checks panel DXF drawings against part and BOM PDFs. Se
 ## Dependencies
 
 - Keep `pymupdf` below 2 (`requirements.txt`). PyMuPDF 2.x changes table detection and 5 table-reading tests fail on 2.2 until that code is ported.
+- `constraints.txt` pins the direct dependencies to the versions CI last passed on; both workflows install with `-c constraints.txt`. To upgrade one, change its line there, run the tests, commit. Transitive packages still float.
 - `opencv-contrib-python`, `paddleocr` and `paddlepaddle` are pinned together; don't add `opencv-python`, it overwrites the same cv2 files.
 
 ## CI and release
