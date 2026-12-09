@@ -86,3 +86,23 @@ def test_unreadable_vertical_result_keeps_the_first_reading(bad):
         )
     )
     assert engine._read_vertical_words(ocr, page, items, None) == {}
+
+
+def _items_file(tmp_path, **override):
+    item = {"text": "1.25", "confidence": 0.9,
+            "bbox": {"x0": 0, "y0": 0, "x1": 5, "y1": 5}}
+    item.update(override)
+    path = tmp_path / "items.json"
+    path.write_text(json.dumps({"source_digest": "d", "items": [item]}))
+    return path
+
+
+def test_valid_items_file_is_read(tmp_path):
+    assert read_cached_items(_items_file(tmp_path), "d")[0]["text"] == "1.25"
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), 10**400])
+@pytest.mark.parametrize("field", ["confidence", "bbox"])
+def test_items_file_with_unusable_number_is_rejected(tmp_path, field, value):
+    bad = value if field == "confidence" else {"x0": 0, "y0": 0, "x1": value, "y1": 5}
+    assert read_cached_items(_items_file(tmp_path, **{field: bad}), "d") is None

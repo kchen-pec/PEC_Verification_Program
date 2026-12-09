@@ -3,7 +3,6 @@
 from functools import lru_cache
 import hashlib
 import json
-import math
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,20 +22,15 @@ def read_cached_items(path, digest):
                 return None
             if "bbox" in item:
                 box = item["bbox"]
-                if not isinstance(box, dict) or any(
-                    type(box.get(key)) not in (int, float)
-                    or not math.isfinite(box[key])
-                    for key in ("x0", "y0", "x1", "y1")
+                if not isinstance(box, dict) or not all(
+                    _number(box.get(key)) for key in ("x0", "y0", "x1", "y1")
                 ):
                     return None
             confidence = item.get("confidence")
-            if confidence is not None and (
-                type(confidence) not in (int, float)
-                or not math.isfinite(confidence)
-            ):
+            if confidence is not None and not _number(confidence):
                 return None
         return items
-    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
 
 

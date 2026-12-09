@@ -193,7 +193,9 @@ def _read_vertical_words(ocr, page_image, items, progress):
             )
         except Exception:
             # The model may fail in any way; keep the first reading but leave a trace.
-            logging.getLogger(__name__).warning("vertical text OCR failed", exc_info=True)
+            logging.getLogger(__name__).warning(
+                "vertical text OCR failed", exc_info=True
+            )
             return {}
         found = [None] * len(images)
         for index in range(len(images)):
@@ -216,14 +218,24 @@ def _read_vertical_words(ocr, page_image, items, progress):
                     "text": clean_text(data["rec_text"]),
                     "confidence": score,
                 }
-            except (KeyError, TypeError, ValueError, AttributeError, StopIteration, RuntimeError, ArithmeticError):
+            except (
+                KeyError,
+                TypeError,
+                ValueError,
+                AttributeError,
+                StopIteration,
+                RuntimeError,
+                ArithmeticError,
+            ):
                 return {}
         try:
             next(results)
         except StopIteration:
             pass
         except Exception:
-            logging.getLogger(__name__).warning("vertical text OCR failed", exc_info=True)
+            logging.getLogger(__name__).warning(
+                "vertical text OCR failed", exc_info=True
+            )
             return {}
         else:
             return {}
