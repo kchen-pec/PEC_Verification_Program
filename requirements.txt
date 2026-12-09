@@ -1,4 +1,5 @@
-pymupdf>=1.24
+# 2.x changes PDF table detection; 5 table-reading tests fail on 2.2. Stay on 1.x until ported.
+pymupdf>=1.24,<2
 # PaddleX OCR pins this build; opencv-python would overwrite the same cv2 files.
 opencv-contrib-python==4.10.0.84
 numpy>=1.26
