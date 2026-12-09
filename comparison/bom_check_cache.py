@@ -75,6 +75,16 @@ class BomCheckCache:
         self.directory = Path(directory) if directory else None
 
     def read(self, kind, key):
+        data = self._load(kind, key)
+        if data is not None:
+            # Reading counts as use, so the monthly prune keeps checks still in use.
+            try:
+                (self.directory / kind / f"{key}.json").touch()
+            except OSError:
+                pass
+        return data
+
+    def _load(self, kind, key):
         if self.directory is None:
             return None
         try:

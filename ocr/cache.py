@@ -106,7 +106,7 @@ class CachedOcr:
     Confidence filtering, clean_text, vertical fixes and dimension parsing run
     again on every read, so editing that code never discards saved OCR.
     ``load`` returns the real model and is called only on a miss.
-    shortcut: saved entries are never trimmed; add an age limit if the folder grows too big.
+    Entries unused for 30 days are removed by prune_stale_pdf_cache.
     """
 
     def __init__(self, directory, load, on_hit=None):
@@ -120,11 +120,11 @@ class CachedOcr:
         result = self._memory.get(key)
         if result is None and self.directory:
             try:
-                saved = json.loads(
-                    (self.directory / f"{key}.json").read_text(encoding="utf-8")
-                )
+                path = self.directory / f"{key}.json"
+                saved = json.loads(path.read_text(encoding="utf-8"))
                 if isinstance(saved, dict) and saved.get("key") == key:
                     result = saved.get("result")
+                    path.touch()  # use keeps it from the monthly prune
             except (OSError, ValueError):
                 pass
         return result if valid(result) else None

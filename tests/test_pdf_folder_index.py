@@ -280,3 +280,40 @@ def test_prune_removes_month_old_saved_bom_checks(tmp_path):
     (tmp_path / 'pdf-cache').mkdir()
     assert prune_stale_pdf_cache(tmp_path / 'pdf-cache') == 1
     assert not old.exists() and new.exists()
+
+
+def test_prune_removes_month_old_raw_ocr_but_reading_keeps_it(tmp_path):
+    from input.pdf_folder_index import prune_stale_pdf_cache
+    from ocr.cache import CachedOcr
+
+    raw = tmp_path / 'ocr-raw-v1'
+    raw.mkdir()
+    old, used = raw / ('0' * 64 + '.json'), raw / ('1' * 64 + '.json')
+    for path in (old, used):
+        path.write_text('{}')
+    month = time.time() - 31 * 86400
+    for path in (old, used):
+        os.utime(path, (month, month))
+    CachedOcr(raw, lambda: None)._read(used.stem, lambda value: True)  # malformed file: no touch
+    assert os.path.getmtime(used) == month
+    used.write_text(json.dumps({'key': used.stem, 'result': []}))
+    os.utime(used, (month, month))
+    CachedOcr(raw, lambda: None)._read(used.stem, lambda value: True)
+    assert prune_stale_pdf_cache(tmp_path) == 1
+    assert not old.exists() and used.exists()
+
+
+def test_reading_a_saved_bom_check_keeps_it_from_the_prune(tmp_path):
+    from comparison.bom_check_cache import BomCheckCache
+    from input.pdf_folder_index import prune_stale_pdf_cache
+
+    cache = BomCheckCache(tmp_path / 'bom-checks')
+    cache.write('extractions', 'k', {'purpose': 'part_measurements', 'measurements': [],
+                                     'unresolved_dimensions': [], 'pages': []})
+    path = tmp_path / 'bom-checks' / 'extractions' / 'k.json'
+    month = time.time() - 31 * 86400
+    os.utime(path, (month, month))
+    assert cache.read('extractions', 'k') is not None
+    (tmp_path / 'pdf-cache').mkdir()
+    assert prune_stale_pdf_cache(tmp_path / 'pdf-cache') == 0
+    assert path.exists()

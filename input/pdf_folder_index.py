@@ -51,7 +51,8 @@ def prune_stale_pdf_cache(directory):
             and path.name[-12:] in short
         )
     ]
-    # Replaced by ocr-raw-v1 (saved model output), which is never pruned here.
+    # Saved model output stays valid under any code, so only unused entries go.
+    stale += list((directory / 'ocr-raw-v1').glob('*.json'))
     stale += list((directory / 'ocr-tiles-v1').glob('*'))
     # Saved BOM checks sit beside pdf-cache; their keys hide the fingerprint.
     stale += list((directory.parent / 'bom-checks').glob('*/*.json'))
