@@ -1114,9 +1114,9 @@ def extract_pdf_dimensions(
             if cache_file and (
                 not _ocr_issues(issues) or ocr_mode in {'cached', 'never'}
             ):
-                from input.pdf_folder_index import _write_snapshot
+                from input.pdf_folder_index import write_snapshot
 
-                _write_snapshot(
+                write_snapshot(
                     cache_file,
                     {
                         'page': page_records[-1],

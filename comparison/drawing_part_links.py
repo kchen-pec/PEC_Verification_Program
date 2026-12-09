@@ -11,7 +11,7 @@ from comparison.part_discovery import component_pdf_required
 from comparison.switch_links import location_tags
 from input.bom_lookup import _compact, _manufacturer_parts, _type_pattern
 from input.pdf_dimensions import file_digest, PdfExtractionCancelled
-from input.pdf_folder_index import default_index_directory, _write_snapshot
+from input.pdf_folder_index import default_index_directory, write_snapshot
 from ocr.cache import read_cached_items
 
 TRACE_VERSION = 6
@@ -485,7 +485,7 @@ def trace_outline_parts(
                                     method='native text',
                                 )
                             )
-            _write_snapshot(
+            write_snapshot(
                 native_cache,
                 {'source_digest': source['sha256'], 'items': native},
                 cancel,
@@ -693,7 +693,7 @@ def trace_outline_parts(
                     and type(item.get('confidence', 1)) in (int, float)
                     and 0.9 <= item.get('confidence', 1) <= 1
                 ]
-                _write_snapshot(
+                write_snapshot(
                     cache_path(number),
                     {'source_digest': source['sha256'], 'items': items},
                     cancel,

@@ -70,7 +70,7 @@ def text_cache_path():
     return app_cache_root() / 'PanelPartVerification' / 'bom-pdf-text.sqlite'
 
 
-def _write_snapshot(path, saved, cancel):
+def write_snapshot(path, saved, cancel):
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -168,7 +168,7 @@ def indexed_pdfs(
             ):
                 check_search_cancel(cancel)
                 if source != path:
-                    _write_snapshot(path, saved, cancel)
+                    write_snapshot(path, saved, cancel)
                 if root_reports is not None:
                     root_reports.extend(
                         dict(
@@ -212,7 +212,7 @@ def indexed_pdfs(
     if not errors and all(
         report['status'] == 'searched' for report in coverage
     ):
-        _write_snapshot(
+        write_snapshot(
             path,
             {
                 'version': 1,

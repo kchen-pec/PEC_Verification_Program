@@ -96,7 +96,7 @@ def fetch_url(url, *, limit=12 * 1024 * 1024, deadline=60):
         return response.geturl(), b''.join(chunks)
 
 
-class _Page(HTMLParser):
+class HtmlPage(HTMLParser):
     def __init__(self, body):
         super().__init__()
         self.text, self.links, self.hidden = [], [], 0
@@ -123,7 +123,7 @@ def missing_local_pdf(item):
     return not any(Path(candidate['path']).is_file() for _, candidate in choices)
 
 
-def _identity(row, text):
+def page_identity(row, text):
     for brand, model in supplier_identities(row.get('manufacturer_info', '')):
         if len(_compact(model)) >= 4 and _type_pattern(model).search(text.upper()):
             if not brand or any(_text_pattern(name).search(text.upper()) for name in _brand_names(brand)):
@@ -161,11 +161,11 @@ def find_online_reference(row, url, *, fetch=fetch_url, cancel=None):
                 text = '\n'.join(document[n].get_text() for n in range(min(len(document), 40)))
             kind, links = 'pdf', []
         else:
-            page = _Page(body)
+            page = HtmlPage(body)
             text, kind = ' '.join(page.text), 'product_page'
             links = [urljoin(final_url, link) for link in page.links
                      if urlsplit(urljoin(final_url, link)).path.lower().endswith('.pdf')][:2]
-        matched = _identity(row, text)
+        matched = page_identity(row, text)
         if not matched:
             return None, []
         return {'url': final_url, 'kind': kind, 'matched_identifier': matched,

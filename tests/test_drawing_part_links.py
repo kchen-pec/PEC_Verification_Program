@@ -15,7 +15,7 @@ from comparison.drawing_evidence import resolve_drawing_evidence
 from comparison.drawing_part_links import TEXT_CACHE_VERSION, current_drawing_search, trace_drawing_parts
 from comparison.part_discovery import build_part_tree
 from input.pdf_dimensions import file_digest, PdfExtractionCancelled
-from input.pdf_folder_index import _write_snapshot
+from input.pdf_folder_index import write_snapshot
 from test_bom_outline import make_tab
 from test_cs_tree_level import cs_project
 
@@ -412,7 +412,7 @@ def test_index_directs_selective_ocr_and_raw_results_are_reused(
 
 def test_bad_native_cache_is_rebuilt(camera_project, tmp_path):
     digest = camera_project['outline_organization']['tree']['outline']['sha256']
-    _write_snapshot(
+    write_snapshot(
         tmp_path / f'{digest}-native-v{TEXT_CACHE_VERSION}.json',
         {'source_digest': digest, 'items': [{'text': 'CAMERA', 'page': 2}]},
         None,

@@ -8,19 +8,19 @@ import sqlite3
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 import xml.etree.ElementTree as ET
 
-from comparison.online_pdf import _Page, _identity, fetch_url, valid_web_url
+from comparison.online_pdf import HtmlPage, page_identity, fetch_url, valid_web_url
 from input.bom_lookup import _compact, is_stock_number, supplier_identities
 from input.part_pdf_sources import MANUFACTURER_PDFS
 from input.pdf_dimensions import file_digest
 from input.pdf_search import search_pdf_text
 from input.pdf_catalogue import check_search_cancel
 from output.serialization import atomic_write
-from input.pdf_folder_index import _write_snapshot
+from input.pdf_folder_index import write_snapshot
 from comparison.pdf_choices import manufacturer_model_match, part_number_match
 from comparison.all_parts import apply_rejections, inspect_references, reference_candidates, validate_sources
 
 
-class _SearchPage(_Page):
+class _SearchPage(HtmlPage):
 
     def __init__(self, body):
         self.result_links, self.anchor = [], None
@@ -248,8 +248,8 @@ def download_missing_pdfs(
                         raise ValueError('Unsupported document redirect')
                     check_search_cancel(cancel)
                     if not body.lstrip().startswith(b'%PDF-'):
-                        page = _Page(body)
-                        if len(seen) > 5 or not _identity(
+                        page = HtmlPage(body)
+                        if len(seen) > 5 or not page_identity(
                             records[0]['bom'], ' '.join(page.text)
                         ):
                             continue
@@ -275,7 +275,7 @@ def download_missing_pdfs(
                         for page in document:
                             check_search_cancel(cancel)
                             pages.append(page.get_text())
-                    identifier = _identity(records[0]['bom'], '\n'.join(pages))
+                    identifier = page_identity(records[0]['bom'], '\n'.join(pages))
                     if not identifier:
                         continue
                     digest = hashlib.sha256(body).hexdigest()
@@ -299,7 +299,7 @@ def download_missing_pdfs(
                         pages_hint=[
                             n
                             for n, text in enumerate(pages, 1)
-                            if _identity(records[0]['bom'], text)
+                            if page_identity(records[0]['bom'], text)
                         ],
                         source_url=final,
                         verified=False,
@@ -315,9 +315,9 @@ def download_missing_pdfs(
                     if not reference_candidates(inspected):
                         continue
                     for record in records:
-                        if _identity(record['bom'], '\n'.join(pages)):
+                        if page_identity(record['bom'], '\n'.join(pages)):
                             record['candidates'].insert(0, deepcopy(candidate))
-                    _write_snapshot(
+                    write_snapshot(
                         path.with_suffix('.json'),
                         dict(url=final, sha256=digest, identifier=identifier),
                         cancel,

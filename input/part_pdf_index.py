@@ -14,7 +14,7 @@ import time
 from comparison.bom_check_cache import cache_key
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_dimensions import file_digest
-from input.pdf_folder_index import _write_snapshot
+from input.pdf_folder_index import write_snapshot
 
 QUERY_FIELDS = ('part_number', 'description', 'manufacturer_info', 'location')
 MATCH_FIELDS = (
@@ -324,7 +324,7 @@ class PartPdfIndex:
                     'PDF changed during saved part lookup; search again'
                 )
         check_search_cancel(self.cancel)
-        _write_snapshot(
+        write_snapshot(
             self.path,
             {
                 'version': 1,

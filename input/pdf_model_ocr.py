@@ -7,7 +7,7 @@ import re
 
 from input.pdf_dimensions import file_digest, PdfExtractionCancelled
 from pdf import check_pdf_diagnostics
-from input.pdf_folder_index import _write_snapshot
+from input.pdf_folder_index import write_snapshot
 from ocr.cache import read_cached_items
 from comparison.bom_check_cache import cache_key, rules_fingerprint
 
@@ -108,7 +108,7 @@ def model_field_text(
         + report.get('ocr_cache_hits', 0)
         - before
     )
-    _write_snapshot(
+    write_snapshot(
         result_path,
         dict(
             source_digest=digest,
@@ -295,7 +295,7 @@ def _read_model_fields(
                         raise ValueError(
                             'PDF changed during model OCR; search again'
                         )
-                    _write_snapshot(
+                    write_snapshot(
                         target,
                         {'source_digest': digest, 'items': items},
                         cancel,
