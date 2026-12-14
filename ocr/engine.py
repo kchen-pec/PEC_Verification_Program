@@ -245,6 +245,13 @@ def _read_vertical_words(ocr, page_image, items, progress):
                 key=lambda value: value["confidence"],
             )
             original = items[position]
+            # shortcut: skip the slow full re-read when no reading has a digit;
+            # a digit only the re-read would find is lost. Re-compare if dimensions go missing.
+            seen = original["text"] + "".join(
+                reading["text"] for reading in found[index * 2 : index * 2 + 2]
+            )
+            if not any(char.isdigit() for char in seen):
+                readings[position] = original
             if not best["text"] or best["confidence"] < 0.95:
                 continue
             if (

@@ -429,12 +429,32 @@ def _overlap(a, b):
     return area / small if small > 0 else 0
 
 
+def _lost_decimal_point(full, other):
+    """True when a weaker OCR pass read "5.47" again as "547"."""
+    text = ''.join(full['text'].split())
+    scores = full.get('confidence'), other.get('confidence')
+    return (
+        None not in scores
+        and scores[0] >= scores[1]
+        and any(
+            text[:i] + text[i + 1 :] == ''.join(other['text'].split())
+            for i, char in enumerate(text)
+            if char == '.' and text[i + 1 : i + 2].isdigit()
+        )
+    )
+
+
 def _merge_observation(items, new):
     for old in items:
         if _overlap(old['bbox'], new['bbox']) < 0.65:
             continue
         if ''.join(old['text'].split()) == ''.join(new['text'].split()):
             old.setdefault('supporting_methods', []).append(new['method'])
+            return
+        if _lost_decimal_point(old, new):
+            return
+        if _lost_decimal_point(new, old):
+            old.update(new)
             return
         # Keep conflicting readings rather than choosing the largest OCR score.
         old.setdefault('conflicting_text', []).append(new['text'])

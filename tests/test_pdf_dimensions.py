@@ -712,3 +712,28 @@ def test_review_with_non_text_thread_is_rejected(tmp_path):
               'decisions': {thread['id']: {'action': 'accept', 'thread': None}}}
     with pytest.raises(ValueError, match='thread'):
         apply_pdf_review(result, review)
+
+
+@pytest.mark.parametrize('order', [1, -1])
+def test_pass_that_drops_the_decimal_point_is_not_a_conflict(order):
+    from input.pdf_dimensions import _merge_observation
+
+    def read(text, confidence):
+        return dict(
+            text=text,
+            confidence=confidence,
+            bbox=[10, 10, 30, 20],
+            method='ocr_0',
+        )
+
+    items = []
+    for item in [read('5.47', 1.0), read('547', 0.95)][::order]:
+        _merge_observation(items, item)
+    assert [i['text'] for i in items] == ['5.47']
+    assert 'conflicting_text' not in items[0]
+    # A stronger whole number, or different digits, still conflicts.
+    for first, second in (('5.47', '547'), ('5.47', '541')):
+        items = []
+        _merge_observation(items, read(first, 0.9))
+        _merge_observation(items, read(second, 0.99))
+        assert len(items) == 2 and items[0]['conflicting_text'] == [second]

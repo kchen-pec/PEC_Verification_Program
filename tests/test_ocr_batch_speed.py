@@ -93,6 +93,19 @@ def test_changed_values_units_or_uncertainty_keep_full_ocr(reading, score):
     assert full.call_count == 2 and result[0]['text'] == '1.25 inch'
 
 
+def test_box_without_any_digit_skips_full_ocr():
+    model, _ = reader([dict(rec_text='TERMINAL', rec_score=0.5)] * 2)
+    with patch(
+        'ocr.engine.run_ocr', side_effect=AssertionError('nothing to recover')
+    ):
+        result = fix_vertical_dimensions(
+            model,
+            np.zeros((200, 100, 3), dtype=np.uint8),
+            [word('TERMINAL')],
+        )
+    assert result[0]['text'] == 'TERMINAL'
+
+
 def test_malformed_recognizer_results_fall_back():
     model, _ = reader([dict(wrong='shape')])
     with patch('ocr.engine.run_ocr', return_value=[]) as full:
