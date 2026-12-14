@@ -12,5 +12,7 @@ def test_assign_detail_components_button_exists_and_starts_disabled():
         assert app.assign_button.cget('text') == 'Assign Detail Components'
         assert app.assign_button.cget('command')
         assert app.assign_button.instate(['disabled'])
+        assert app.pages_button.cget('command')
+        assert app.mounting_button.cget('command')
     finally:
         app.destroy()

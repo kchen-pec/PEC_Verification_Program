@@ -11,6 +11,7 @@ from copy import deepcopy
 from pathlib import Path
 import re
 
+import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
 
 from comparison.detail_part import compare_detail_to_part
@@ -77,6 +78,22 @@ def _every_unit_matched(required, offered):
     return all(place(n, set()) for n in range(len(needs)))
 
 
+def _counts_agree(holes, drills, total):
+    """Each cluster of holes and drills that fit each other has equal totals."""
+    left = list(range(len(holes)))
+    while left:
+        cluster, used = [left.pop()], set()
+        for h in cluster:  # grows while iterating
+            used |= {d for d, drill in enumerate(drills) if _fits(drill, holes[h])}
+            linked = [o for o in left if any(_fits(drills[d], holes[o]) for d in used)]
+            cluster += linked
+            left = [o for o in left if o not in linked]
+        if used and total(drills[d].get('quantity', 1) for d in used) != sum(
+                holes[h].get('quantity', 1) for h in cluster):
+            return False
+    return True
+
+
 def pass_is_justified(detail, part):
     """Scope rules mirror detail_part: a labelled cutout narrows the requirement
     to the cutout; holes beside it must still be fitted by some part value."""
@@ -90,8 +107,11 @@ def pass_is_justified(detail, part):
         offered = [item for item in offered if _is_cutout(item) or item['category'] == 'diameter']
     side_holes = [item for item in panel_items if not _is_cutout(item)
                   and item['category'] == 'diameter'] if cutouts else []
+    holes = [item for item in required if item['category'] == 'diameter'] + side_holes
+    drills = [item for item in offered if item['category'] == 'diameter']
     return (_every_unit_matched(required, offered)
-            and all(any(_fits(p, hole) for p in offered) for hole in side_holes))
+            and all(any(_fits(p, hole) for p in offered) for hole in side_holes)
+            and _counts_agree(holes, drills, max if part['source']['format'] == 'PDF' else sum))
 
 
 # ---- generated cases around the known PASS ----
@@ -163,6 +183,32 @@ def test_known_pass_is_still_pass():
     panel, part = dict(_PANEL), _base_part()
     assert compare_detail_to_part(panel, part, 'DETAIL C', comparison_mode='displayed_values')['status'] == 'PASS'
     assert pass_is_justified(panel['details']['DETAIL C'], part)
+
+
+def _holes(panel_count, part_count, *, cutout, source='DXF', repeats=1):
+    def item(category, value, quantity=1, **extra):
+        return dict(category=category, value=value, unit='mm', quantity=quantity,
+                    verified=True, **extra)
+
+    cut = [item('linear', 92, feature='CUTOUT width')] if cutout else []
+    panel = {'details': {'A': {'measurements': cut + [item('diameter', 5, panel_count)]}}}
+    part = dict(purpose='part_measurements', part_number='X', source={'format': source},
+                coverage_confirmed=True,
+                measurements=cut + [item('diameter', 5, part_count) for _ in range(repeats)])
+    return compare_detail_to_part(panel, part, 'A', comparison_mode='displayed_values')['status']
+
+
+@pytest.mark.parametrize('cutout', [True, False])
+def test_pass_requires_equal_hole_counts(cutout):
+    assert _holes(4, 4, cutout=cutout) == 'PASS'
+    assert _holes(1, 4, cutout=cutout) == 'REVIEW'
+    assert _holes(4, 1, cutout=cutout) != 'PASS'
+
+
+def test_repeated_pdf_callout_is_one_hole():
+    # "0.20" printed over "(5.1)", or the same hole in two views.
+    assert _holes(1, 1, cutout=False, source='PDF', repeats=2) == 'PASS'
+    assert _holes(1, 4, cutout=False, source='PDF', repeats=2) == 'REVIEW'
 
 
 def test_pass_requires_a_fitting_part_measurement_for_every_requirement():

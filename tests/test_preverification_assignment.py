@@ -4,6 +4,9 @@ import tkinter as tk
 
 import pytest
 
+from comparison.bom_measurement_checks import numeric_part
+from comparison.report_verification import compare_report_part, report_result_status
+from desktop_app import PanelPartApp
 from detail_assignment_ui import assignment_key, compare_selected
 from input.pdf_dimensions import file_digest
 from test_verification_speed import app_for, terminal, panel_data
@@ -263,3 +266,42 @@ def test_report_row_value_and_model_can_be_approved(tmp_path):
     assert untouched['report_row']['reference_review_required']
     assert untouched['part']['unresolved_dimensions'] == [reading]
     assert app.manual_corrections and app._manual_snapshots['parts'] == {}
+
+
+def test_correction_keeps_report_rules_for_every_row_without_prior_verify(tmp_path):
+    pdf = tmp_path / 'a.pdf'
+    pdf.write_bytes(b'%PDF-1.4 x')
+    panel = dict(details={'DETAIL A': dict(source=dict(cad_file='p.dxf'), measurements=[
+        dict(category='diameter', value=1.0, unit='inch', quantity=1,
+             verified=True, source=dict(handle='H1'))])})
+
+    def record(row_id, **extra):
+        reading = dict(id='c1', category='diameter', value=1.0, unit='inch', quantity=1,
+                       display_value='1.00 DIA.', status='REVIEW',
+                       source=dict(format='PDF', page=1, extraction='native_text'))
+        part = dict(purpose='part_measurements', part_number=row_id,
+                    source=dict(format='PDF'), measurements=[],
+                    unresolved_dimensions=[reading], thread_callouts=[])
+        row = dict(id=row_id, bom=dict(part_number=row_id, description='CONTROLLER'), **extra)
+        numeric, _ = numeric_part(part, all_dimensions=True)
+        comparison = compare_report_part(panel, numeric, row, comparison_mode='displayed_values')
+        comparison['page_coverage'] = dict(selected_pages=[1])
+        return dict(path=str(pdf), prepared_sha256=file_digest(pdf), error=None,
+                    part=part, report_row=row, comparison=comparison)
+
+    app = object.__new__(PanelPartApp)
+    app.panel_data = panel
+    app.comparison_mode, app.comparison_scope = 'displayed_values', 'cutout_diameter'
+    app.component_assignments, app.component_reports = {}, {}
+    app.manual_corrections, app._manual_snapshots = [], {'panel': {}, 'parts': {}}
+    app.results = [record('conflict', verification_excluded_reason='two models'), record('other')]
+    with patch('desktop_app.validate_panel_sources'):
+        app._apply_manual_correction(
+            str(pdf), 'DETAIL A', 'Part', 'unresolved_dimensions', 0,
+            dict(value=1.0, unit='inch', category='diameter', quantity=1, feature='hole'),
+            'checked', True, result=app.results[0])
+    conflict, other = app.results
+    assert conflict['comparison']['results']['DETAIL A']['status'] == 'REVIEW'
+    assert conflict['comparison']['matching_details'] == []
+    assert report_result_status(other, 'DETAIL A') == 'VALUES MATCH'
+    assert other['comparison']['page_coverage'] == dict(selected_pages=[1])

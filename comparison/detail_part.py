@@ -316,6 +316,45 @@ def _measurement_counter(items):
     return counter, invalid
 
 
+def _hole_counts_differ(panel_holes, part_holes, *, repeated_callouts):
+    """True when holes that fit each other do not add up to the same count.
+
+    Sizes that share a fitting part value are counted together. PDF drawings
+    repeat one callout (inch and mm, two views), so with ``repeated_callouts``
+    the part's count is its largest callout; CAD lists each hole separately.
+    """
+    # shortcut: two separate same-size patterns in one PDF are not added up;
+    # tell them apart by position if that ever shows up.
+    total = max if repeated_callouts else sum
+
+    def valid(items):
+        rows = []
+        for item in items:
+            try:
+                measurement_key(item)
+                rows.append((item, _quantity(item.get('quantity', 1))))
+            except (KeyError, TypeError, ValueError):
+                continue
+        return rows
+
+    offered = valid(part_holes)
+    groups = []  # (indexes into offered, panel count)
+    for hole, count in valid(panel_holes):
+        fits = {
+            i
+            for i, (item, _) in enumerate(offered)
+            if part_fits_panel(item, hole)
+        }
+        if not fits:
+            continue  # A missing size is reported by the comparison itself.
+        for group in [g for g in groups if g[0] & fits]:
+            groups.remove(group)
+            fits |= group[0]
+            count += group[1]
+        groups.append((fits, count))
+    return any(total(offered[i][1] for i in fits) != count for fits, count in groups)
+
+
 def compare_detail_to_part(
     panel,
     part,
@@ -642,6 +681,22 @@ def compare_detail_to_part(
         review_reasons.append(
             'panel holes beside the cutout are not checked against this part'
         )
+    counts_differ = _hole_counts_differ(
+        [
+            *(
+                item
+                for item in detail.get('measurements', [])
+                if item.get('category') == 'diameter'
+            ),
+            *side_holes,
+        ],
+        [item for item in part_items if item.get('category') == 'diameter'],
+        repeated_callouts=is_pdf,
+    )
+    if counts_differ:
+        review_reasons.append(
+            'hole counts differ between the panel and the part drawing'
+        )
     for key, count in consumed_cutout_lines.items():
         verified_part[key] -= count
         if not verified_part[key]:
@@ -703,6 +758,7 @@ def compare_detail_to_part(
         and not invalid_panel_threads
         and (comparison_mode == 'displayed_values' or not requirement_review)
         and not unchecked_holes
+        and not counts_differ
         and not unchecked_callouts
     )
     if comparison_mode == 'displayed_values' and requirements_satisfied:

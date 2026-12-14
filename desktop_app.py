@@ -248,6 +248,22 @@ class PanelPartApp(tk.Tk):
             state='disabled',
         )
         self.compare_button.pack(side='left')
+        page_links = ttk.Frame(controls, style='Bar.TFrame')
+        page_links.grid(row=1, column=2, sticky='e', pady=(4, 0))
+        self.pages_button = ttk.Button(
+            page_links,
+            text='Review selected PDF pages',
+            style='Link.TButton',
+            command=self.review_pdf_pages,
+        )
+        self.pages_button.pack(side='left')
+        self.mounting_button = ttk.Button(
+            page_links,
+            text='Mounting area...',
+            style='Link.TButton',
+            command=self.review_mounting_area,
+        )
+        self.mounting_button.pack(side='left')
         ttk.Separator(verification).grid(row=0, column=0, sticky='sew')
         # No longer shown; importing a report still turns both on.
         self.fast_report_pages = tk.BooleanVar(value=True)
@@ -565,6 +581,44 @@ class PanelPartApp(tk.Tk):
                 return
         self.__dict__.setdefault('_pdf_page_selections', {})[key] = pages
         self.start_comparison()
+
+    def review_mounting_area(self):
+        if self.__dict__.get('comparison_running'):
+            return
+        selection = self.result_tree.selection()
+        chosen = self.result_lookup.get(selection[0]) if selection else None
+        result = chosen[0] if chosen else None
+        if (
+            not result
+            or result.get('error')
+            or 'report_row' not in result
+            or not result.get('part', {}).get('page_count')
+        ):
+            messagebox.showinfo(
+                'Mounting area',
+                'Select a PDF part row from the imported All Parts report first.',
+                parent=self,
+            )
+            return
+        try:
+            from input.pdf_mounting import load_area, part_identity
+            from mounting_area_ui import MountingAreaDialog
+
+            digest = file_digest(result['path'])
+            if digest != result['part']['source']['sha256']:
+                raise ValueError(
+                    'The PDF changed; import the current report again.'
+                )
+            MountingAreaDialog(
+                self,
+                result,
+                load_area(digest, part_identity(result['report_row'])),
+                lambda area: self._apply_mounting_area(result, area),
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            messagebox.showerror(
+                'Cannot open mounting area', str(error), parent=self
+            )
 
     def _apply_mounting_area(self, result, area):
         from input.pdf_mounting import part_identity, save_area
@@ -1785,6 +1839,8 @@ class PanelPartApp(tk.Tk):
             comparison = result['comparison']
             for name, report in reports.items():
                 comparison['results'][name] = report['parts'][result['path']]
+            if not comparison['results']:
+                continue  # Unassigned: keep REVIEW rather than "not applicable".
             comparison['matching_details'] = [
                 name
                 for name, detail in comparison['results'].items()
@@ -2575,7 +2631,8 @@ class PanelPartApp(tk.Tk):
                         '' if value is None or key == 'reason' else str(value),
                     )
             confirmed.set(False)
-            is_panel_measure = target == 'Panel'
+            # Report rows keep their own rules; owner assignment would bypass them.
+            is_panel_measure = target == 'Panel' and 'report_row' not in result
             owner_selector.configure(
                 state='readonly' if is_panel_measure else 'disabled'
             )
@@ -2602,7 +2659,9 @@ class PanelPartApp(tk.Tk):
                 )
             else:
                 assignment_status.configure(
-                    text='Part measurements cannot own panel requirements.'
+                    text='Owner assignment is not available for imported reports.'
+                    if 'report_row' in result
+                    else 'Part measurements cannot own panel requirements.'
                 )
 
         selector.bind('<<ComboboxSelected>>', choose)
@@ -2732,10 +2791,10 @@ class PanelPartApp(tk.Tk):
                 ),
             )
         verified = self.__dict__.get('_reviewed_detail_parts', {}).get('parts')
-        if verified and all(
+        # Unassigned parts carry no marker; a fresh comparison leaves none at all.
+        if verified and any(
             'reviewed_detail_assignment' in r.get('comparison', {})
             for r in records
-            if not r.get('error')
         ):
             from detail_assignment_ui import compare_selected
 
@@ -2744,14 +2803,40 @@ class PanelPartApp(tk.Tk):
                 panel, records, verified, self.comparison_mode, self.comparison_scope
             )
         else:
+            from comparison.bom_measurement_checks import numeric_part
+            from comparison.report_verification import compare_report_part
+
             for record in records:
-                if not record.get('error'):
-                    record['comparison'] = compare_all_details(
+                if record.get('error'):
+                    continue
+                if 'report_row' in record:
+                    # Same rules as the import: source conflicts and unconfirmed models.
+                    numeric, numeric_values = numeric_part(
+                        record['part'], all_dimensions=True
+                    )
+                    fresh = compare_report_part(
+                        panel,
+                        numeric,
+                        record['report_row'],
+                        comparison_mode='displayed_values'
+                        if numeric_values
+                        else 'verified',
+                    )
+                else:
+                    fresh = compare_all_details(
                         panel,
                         record['part'],
                         comparison_mode=self.comparison_mode,
                         comparison_scope=self.comparison_scope,
                     )
+                old = record.get('comparison', {})
+                # Page coverage, OCR flags and notes survive the recalculation.
+                record['comparison'] = dict(old, **fresh)
+                notes = list(
+                    dict.fromkeys([*old.get('notes', []), *fresh.get('notes', [])])
+                )
+                if notes:
+                    record['comparison']['notes'] = notes
         parts = {
             record['path']: record['part']
             for record in records
