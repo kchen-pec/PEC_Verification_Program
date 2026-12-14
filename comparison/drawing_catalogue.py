@@ -7,6 +7,7 @@ import ntpath
 import os
 from pathlib import Path
 
+from comparison.csv_cells import excel_text, plain_text
 from comparison.pdf_match_memory import _connect, read_reviews, review_identity
 from input.bom_lookup import _text_pattern, _manufacturer_parts
 from input.pdf_catalogue import check_search_cancel
@@ -46,7 +47,7 @@ def read_drawing_list(path, project_key, *, cancel=None):
                 raise ValueError(
                     f'Drawing CSV row {line} has the wrong number of columns'
                 )
-            link = {key: values.get(key, '').strip() for key in FIELDS}
+            link = {key: plain_text(values.get(key, '')).strip() for key in FIELDS}
             if not link['path'] and not link['drawing_number']:
                 continue  # Unfilled rows from an exported BOM request list.
             if not link['part_number']:
@@ -350,7 +351,10 @@ def export_drawing_list(path, project, store):
     def write(stream):
         writer = csv.DictWriter(stream, fieldnames=FIELDS)
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(
+            {key: excel_text(value) for key, value in row.items()}
+            for row in rows
+        )
 
     atomic_write(target, write, mode='w', newline='', encoding='utf-8-sig')
     return len(rows)

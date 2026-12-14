@@ -28,6 +28,7 @@ from input.pdf_search import (
     search_scanned_text,
     has_model_reference,
 )
+from comparison.csv_cells import excel_text
 from comparison.pdf_choices import (
     discovery_review,
     manufacturer_model_match,
@@ -1726,7 +1727,7 @@ def export_parts_bundle(result, target, *, cancel=None, progress=None):
             review_status=review_status(record),
             pdfs='; '.join(links),
         )
-        writer.writerow(row)
+        writer.writerow({key: excel_text(value) for key, value in row.items()})
         report_rows.append(
             dict(
                 row,

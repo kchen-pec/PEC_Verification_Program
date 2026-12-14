@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from comparison.component_cross_reference import cross_reference_components
+from comparison.csv_cells import excel_text
 
 
 class ComponentCrossReferenceWindow(tk.Toplevel):
@@ -148,7 +149,9 @@ class ComponentCrossReferenceWindow(tk.Toplevel):
             if Path(path).suffix.lower() == '.csv':
                 writer = csv.writer(stream)
                 writer.writerow(self.table['columns'])
-                writer.writerows(self._values(row) for row in self.report['rows'])
+                writer.writerows(
+                    map(excel_text, self._values(row)) for row in self.report['rows']
+                )
             else:
                 json.dump(self.report, stream, indent=2, ensure_ascii=False)
 
