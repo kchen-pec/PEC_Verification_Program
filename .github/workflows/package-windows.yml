@@ -14,12 +14,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            constraints.txt
+            requirements*.txt
+            packaging/requirements.txt
 
       - name: Install application and packaging dependencies
         run: |
@@ -49,7 +54,7 @@ jobs:
             -DestinationPath PanelPartVerification-Windows-x64.zip -Force
 
       - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: PanelPartVerification-Windows-x64
           path: PanelPartVerification-Windows-x64.zip

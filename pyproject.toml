@@ -1,3 +1,7 @@
+# Bug-only rules (syntax errors, undefined names); CI fails on these.
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
 [tool.pyink]
 line-length = 80
 pyink = true
