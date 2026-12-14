@@ -14,6 +14,7 @@ def main():
         "detail-extract",
         "part-extract",
         "detail-compare",
+        "bom-find",
         "link",
         "compare",
         "--help",

@@ -2,6 +2,10 @@
 [tool.ruff.lint]
 select = ["E9", "F63", "F7", "F82"]
 
+# agent-harness/ tests need their own install; run them by path.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.pyink]
 line-length = 80
 pyink = true

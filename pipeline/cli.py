@@ -86,6 +86,12 @@ def run(argv):
         default="all",
         help="Compare all existing requirements or cutouts/diameters and identically labeled spacing",
     )
+    detail_compare.add_argument(
+        "--mode",
+        choices=("verified", "displayed_values"),
+        default="verified",
+        help="displayed_values is what the desktop app uses",
+    )
     selection = detail_compare.add_mutually_exclusive_group()
     selection.add_argument(
         "--detail", help="Compare only one detail, for example: DETAIL A"
@@ -96,6 +102,14 @@ def run(argv):
         help="Compare the part against every detail (default)",
     )
     detail_compare.add_argument("--output", type=Path, required=True)
+    bom_find = commands.add_parser(
+        "bom-find", help="Find candidate part PDFs for each actual BOM row"
+    )
+    bom_find.add_argument("bom", type=Path)
+    bom_find.add_argument(
+        "--folder", action="append", required=True, help="Repeatable"
+    )
+    bom_find.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "prepare":
@@ -185,17 +199,39 @@ def run(argv):
                     panel_data,
                     part_data,
                     args.detail,
+                    comparison_mode=args.mode,
                     comparison_scope=args.scope,
                 )
                 if args.detail
                 else compare_all_details(
-                    panel_data, part_data, comparison_scope=args.scope
+                    panel_data,
+                    part_data,
+                    comparison_mode=args.mode,
+                    comparison_scope=args.scope,
                 )
             )
             args.output.parent.mkdir(parents=True, exist_ok=True)
             with args.output.open("x", encoding="utf-8") as stream:
                 json.dump(report, stream, indent=2, ensure_ascii=False)
             print(f"{report['status']}: comparison saved to {args.output}")
+        elif args.command == "bom-find":
+            from input.bom_lookup import find_bom_pdfs
+
+            rows, errors, pdf_count = find_bom_pdfs(args.bom, args.folder)
+            found = {
+                "bom": str(args.bom.resolve()),
+                "pdf_count": pdf_count,
+                "errors": errors,
+                "rows": rows,
+            }
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            with args.output.open("x", encoding="utf-8") as stream:
+                json.dump(
+                    found, stream, indent=2, ensure_ascii=False, default=str
+                )
+            print(
+                f"{len(rows)} BOM rows, {pdf_count} PDFs searched: {args.output}"
+            )
         elif args.command == "link":
             from comparison.linking import link_measurements
 
