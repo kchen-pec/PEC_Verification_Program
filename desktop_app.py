@@ -2511,6 +2511,7 @@ class PanelPartApp(tk.Tk):
                 'measurements',
                 'unresolved_dimensions',
                 'invalid_measurements',
+                'unverified_measurements',
             ):
                 for index, item in enumerate(document.get(section, [])):
                     if item.get('category') in {'thread', 'detail_selection'}:

@@ -381,6 +381,7 @@ def compare_detail_to_part(
         detail = panel['details'][detail_name]
     except KeyError as exc:
         raise ValueError(f'Panel detail not found: {detail_name}') from exc
+    panel_detail = detail  # before any scope narrows it
     layout_requirements = []
     if comparison_scope == 'cutout_diameter':
         from comparison.compatibility_scope import scope_compatibility
@@ -623,6 +624,33 @@ def compare_detail_to_part(
     ]
     if unverified:
         review_reasons.append('panel detail has unverified measurements')
+
+    # Panel dimensions that never reach the comparison: a PASS would hide them.
+    def not_compared(source):
+        return [
+            *source.get('invalid_measurements', []),
+            *(
+                item
+                for item in source.get('unresolved_dimensions', [])
+                if item.get('category') != 'detail_selection'
+            ),
+            *(
+                item
+                for item in source.get('unverified_measurements', [])
+                if not accepted_annotation(item)
+            ),
+        ]
+
+    # Scoping to a cutout drops the rest, but holes beside it still count.
+    unread_dimensions = bool(not_compared(detail)) or any(
+        item.get('category') == 'diameter'
+        or re.search(r'[\u00d8\u2205\u2300]|%%c', str(item.get('display_value')), re.I)
+        for item in not_compared(panel_detail)
+    )
+    if unread_dimensions:
+        review_reasons.append(
+            'panel dimensions that could not be read were not compared'
+        )
     if invalid_panel:
         review_reasons.append(
             'panel detail has measurements without numeric values'
@@ -760,6 +788,7 @@ def compare_detail_to_part(
         and not unchecked_holes
         and not counts_differ
         and not unchecked_callouts
+        and not unread_dimensions
     )
     if comparison_mode == 'displayed_values' and requirements_satisfied:
         status = 'PASS'
@@ -780,6 +809,7 @@ def compare_detail_to_part(
                 'thread_callouts',
                 'unresolved_dimensions',
                 'invalid_measurements',
+                'unverified_measurements',
             )
         )
     ):
@@ -848,7 +878,7 @@ def compare_detail_to_part(
         ]
         + (
             [
-                'PASS means all comparable extracted values and quantities are matched; extraction and ownership review notes are reported separately.'
+                'PASS means all panel values and quantities are matched and none was left unread; other extraction and ownership review notes are reported separately.'
             ]
             if comparison_mode == 'displayed_values'
             else []

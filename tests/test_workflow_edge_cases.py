@@ -143,7 +143,7 @@ class WorkflowEdgeCases(unittest.TestCase):
         items, _, unresolved = parse_annotations(records, 'inch')
         self.assertTrue(unresolved)
         report = self.compare(items, items, unresolved_dimensions=unresolved)
-        self.assertEqual(report['status'], 'PASS')
+        self.assertEqual(report['status'], 'REVIEW')
         self.assertEqual(report['quality_status'], 'REVIEW')
         self.assertTrue(report['panel_quality']['unresolved'])
 

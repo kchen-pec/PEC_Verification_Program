@@ -19,6 +19,7 @@ def correct_measurement(
         'measurements',
         'unresolved_dimensions',
         'invalid_measurements',
+        'unverified_measurements',
     }:
         raise ValueError('Choose a numeric measurement to correct')
     if (
@@ -88,6 +89,13 @@ def correct_measurement(
         corrected[section].pop(index)
         corrected.setdefault('measurements', []).append(item)
     handle = item.get('source', {}).get('handle')
+    if handle and section == 'unverified_measurements':
+        # Text-only dimensions are listed in both places; keep the corrected one.
+        corrected['measurements'] = [
+            other
+            for other in corrected['measurements']
+            if other is item or other.get('source', {}).get('handle') != handle
+        ]
     if handle:
         corrected['unverified_measurements'] = [
             other

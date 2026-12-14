@@ -280,7 +280,7 @@ COMPARISONS = [
         1,
         1,
         'displayed_values',
-        'PASS',
+        'REVIEW',
     ),
     (
         'unrelated_part_note',

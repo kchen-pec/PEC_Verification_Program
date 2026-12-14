@@ -94,6 +94,9 @@ def _counts_agree(holes, drills, total):
     return True
 
 
+UNREAD = ('invalid_measurements', 'unresolved_dimensions', 'unverified_measurements')
+
+
 def pass_is_justified(detail, part):
     """Scope rules mirror detail_part: a labelled cutout narrows the requirement
     to the cutout; holes beside it must still be fitted by some part value."""
@@ -109,7 +112,11 @@ def pass_is_justified(detail, part):
                   and item['category'] == 'diameter'] if cutouts else []
     holes = [item for item in required if item['category'] == 'diameter'] + side_holes
     drills = [item for item in offered if item['category'] == 'diameter']
-    return (_every_unit_matched(required, offered)
+    # A size the app could not read was never compared: no PASS.
+    unread = [item for section in UNREAD for item in detail.get(section, [])
+              if not cutouts or _is_cutout(item) or item['category'] == 'diameter']
+    return (not unread
+            and _every_unit_matched(required, offered)
             and all(any(_fits(p, hole) for p in offered) for hole in side_holes)
             and _counts_agree(holes, drills, max if part['source']['format'] == 'PDF' else sum))
 
@@ -142,6 +149,9 @@ def cases(draw):
             item['quantity'] = draw(quantity)
         if draw(st.booleans()) and draw(st.booleans()):
             item['value'], item['unit'] = round(item['value'] * INCH, 3), 'mm'
+    if draw(st.sampled_from([False] * 9 + [True])):
+        index = draw(st.integers(0, len(detail['measurements']) - 1))
+        detail[draw(st.sampled_from(UNREAD))] = [detail['measurements'].pop(index)]
     part = _base_part()
     for item in part['measurements']:
         item['value'] = round(item['value'] + draw(nudge), 4)

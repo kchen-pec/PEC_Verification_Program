@@ -22,9 +22,6 @@ class DetailPartComparisonTests(unittest.TestCase):
         panel, part = self.inputs()
         detail = panel['details']['DETAIL A']
         detail['measurements'][0]['verified'] = False
-        detail['unresolved_dimensions'] = [
-            {'display_value': 'unclear annotation'}
-        ]
         detail['thread_callouts'][0]['status'] = 'REVIEW'
         report = compare_detail_to_part(
             panel, part, 'DETAIL A', comparison_mode='displayed_values'
@@ -45,9 +42,7 @@ class DetailPartComparisonTests(unittest.TestCase):
     def test_displayed_last_required_occurrence_changes_status_to_pass(self):
         panel, part = self.inputs()
         last = part['measurements'].pop()
-        panel['details']['DETAIL A']['unresolved_dimensions'] = [
-            {'display_value': 'review note'}
-        ]
+        panel['details']['DETAIL A']['measurements'][0]['verified'] = False
         before = compare_detail_to_part(
             panel, part, 'DETAIL A', comparison_mode='displayed_values'
         )
