@@ -33,10 +33,18 @@ def load_part(path, number=None, *, pages="all", ocr="auto", extraction=None):
         )
     else:
         raise ValueError("A part must be a .dxf, .pdf or .json file")
+    files = {str(p): backend.digest(p) for p in sources}
+    # A review is only good for the PDF it was read from, so record that hash.
+    source = data.get("source") or {}
+    pdf, sha256 = source.get("pdf_file"), source.get("sha256")
+    if pdf and sha256 and Path(pdf).is_file():
+        if backend.digest(pdf) != sha256:
+            raise ValueError(f"This PDF changed after it was read: {pdf}")
+        files[str(Path(pdf).resolve())] = sha256
     return {
         "number": number,
         "path": str(path),
-        "files": {str(p): backend.digest(p) for p in sources},
+        "files": files,
         "data": dict(data, part_number=number),
     }
 

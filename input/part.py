@@ -13,8 +13,34 @@ class ExtractionRequiredError(ValueError):
     """A review decision file needs its original extraction evidence."""
 
 
+def check_source_pdf(document):
+    """Refuse PDF readings whose source file has changed since it was read."""
+    source = document.get('source')
+    if not isinstance(source, dict):
+        return
+    pdf, sha256 = source.get('pdf_file'), source.get('sha256')
+    # shortcut: a moved or unreachable PDF cannot be checked, so it still loads
+    # (reviews travel between machines). Block it if that ever causes harm.
+    if not (isinstance(pdf, str) and sha256 and Path(pdf).is_file()):
+        return
+    from input.pdf_dimensions import file_digest
+
+    if file_digest(pdf) != sha256:
+        raise ValueError(
+            f'This PDF changed after it was read: {pdf}. Extract and review it again.'
+        )
+
+
 def load_part_json(path, *, extraction_path=None, search_root=None):
     """Accept part data or apply decisions to exactly matching original evidence."""
+    part = _load_part_json(
+        path, extraction_path=extraction_path, search_root=search_root
+    )
+    check_source_pdf(part)
+    return part
+
+
+def _load_part_json(path, *, extraction_path, search_root):
     path = Path(path).resolve()
     document = json.loads(path.read_text(encoding='utf-8-sig'))
     if not isinstance(document, dict):

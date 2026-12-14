@@ -444,6 +444,8 @@ The PDF review step is useful when a drawing is scanned, contains multiple produ
 5. Click **Download reviewed JSON**. The browser downloads `<part-name>-reviewed.json`.
 6. Back in the desktop app, click **Add Part Drawings**, select the downloaded JSON, and run **Compare Parts**. The reviewed JSON includes its extraction evidence. For an older review file without that evidence, the app asks for the matching `extraction.json`.
 
+If the PDF at its recorded location has changed in any way since it was read, even by re-saving it, the reviewed JSON is refused: extract and review it again. A moved or unreachable PDF cannot be checked, so its review still loads.
+
 An `extraction.json` contains candidates, not approved dimensions. Possible matches from unreviewed PDF evidence appear under **Pending Review** and cannot create a PASS. OCR or native PDF text can miss or misread annotations, so inspect the drawing even when the reviewer finds candidates.
 
 ## Read the results

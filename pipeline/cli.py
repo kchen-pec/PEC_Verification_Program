@@ -178,11 +178,13 @@ def run(argv):
                 f"{extracted['status']}: part measurements saved to {args.output}"
             )
         elif args.command == "pdf-review":
+            from input.part import check_source_pdf
             from output.pdf_review import apply_pdf_review
 
             extracted = json.loads(args.extraction.read_text(encoding="utf-8"))
             decisions = json.loads(args.decisions.read_text(encoding="utf-8"))
             reviewed = apply_pdf_review(extracted, decisions)
+            check_source_pdf(reviewed)
             args.output.parent.mkdir(parents=True, exist_ok=True)
             with args.output.open("x", encoding="utf-8") as stream:
                 json.dump(reviewed, stream, indent=2, ensure_ascii=False)
@@ -193,7 +195,10 @@ def run(argv):
             from comparison.detail_part import compare_all_details, compare_detail_to_part
 
             load = lambda path: json.loads(path.read_text(encoding="utf-8"))
+            from input.part import check_source_pdf
+
             panel_data, part_data = load(args.panel), load(args.part)
+            check_source_pdf(part_data)
             report = (
                 compare_detail_to_part(
                     panel_data,

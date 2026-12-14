@@ -54,6 +54,8 @@ cli-anything-pec --project job.json report export job-report.json
 - Adding or removing inputs clears the last comparison. Changed source files
   block `compare` and `report export`: `part remove`, then `part add` again,
   or `panel set` again.
+- A reviewed PDF that changed must be extracted and reviewed again. If the PDF
+  is moved or unreachable it cannot be checked.
 
 ## Not covered
 

@@ -23,8 +23,7 @@ Not covered: live OCR, desktop GUI round trip, an agent-driven task.
 
 ## Results
 
-Run on 2026-12-14 with `CLI_ANYTHING_FORCE_INSTALLED=1`, on a working tree that also
-has uncommitted edits to `input/pdf_dimensions.py` and `ocr/engine.py`.
+Run on 2026-12-14 with `CLI_ANYTHING_FORCE_INSTALLED=1`.
 
 ```
 ============================= test session starts =============================
@@ -33,24 +32,25 @@ hypothesis profile 'default'
 rootdir: <repo>
 configfile: pyproject.toml
 plugins: anyio-4.15.1, hypothesis-6.170.32, platformdirs-4.12.1
-collecting ... collected 16 items
+collecting ... collected 17 items
 
-agent-harness/cli_anything/pec/tests/test_core.py::test_session_round_trip_and_history PASSED [  6%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_project_new_never_overwrites_foreign_files PASSED [ 12%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_json_stale_detection_and_export_guards PASSED [ 18%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_rejects_other_files[a.txt-x] PASSED [ 25%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_rejects_other_files[a.json-[]] PASSED [ 31%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_rejects_other_files[a.json-{"other": 1}] PASSED [ 37%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_split_line_keeps_windows_paths PASSED [ 43%]
-agent-harness/cli_anything/pec/tests/test_core.py::test_errors_are_json_and_nonzero PASSED [ 50%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_help PASSED  [ 56%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_reviewed_parts_match_app_expectations PASSED [ 62%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_unreviewed_pdf_never_passes PASSED [ 68%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_dxf_part PASSED [ 75%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_change_undo_redo_and_dry_run PASSED [ 81%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_changed_source_blocks_compare PASSED [ 87%]
-agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_bom_find PASSED [ 93%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_session_round_trip_and_history PASSED [  5%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_project_new_never_overwrites_foreign_files PASSED [ 11%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_json_stale_detection_and_export_guards PASSED [ 17%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_rejects_other_files[a.txt-x] PASSED [ 23%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_rejects_other_files[a.json-[]] PASSED [ 29%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_load_part_rejects_other_files[a.json-{"other": 1}] PASSED [ 35%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_split_line_keeps_windows_paths PASSED [ 41%]
+agent-harness/cli_anything/pec/tests/test_core.py::test_errors_are_json_and_nonzero PASSED [ 47%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_help PASSED  [ 52%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_reviewed_parts_match_app_expectations PASSED [ 58%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_unreviewed_pdf_never_passes PASSED [ 64%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_dxf_part PASSED [ 70%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_change_undo_redo_and_dry_run PASSED [ 76%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_changed_source_blocks_compare PASSED [ 82%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_replaced_source_pdf_blocks_review PASSED [ 88%]
+agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_bom_find PASSED [ 94%]
 agent-harness/cli_anything/pec/tests/test_full_e2e.py::test_repl PASSED  [100%]
 
-============================= 16 passed in 13.80s =============================
+============================= 17 passed in 14.02s =============================
 ```

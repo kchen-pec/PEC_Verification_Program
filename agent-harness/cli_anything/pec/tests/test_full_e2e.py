@@ -158,6 +158,37 @@ def test_changed_source_blocks_compare(work):
     assert "changed" in run("--project", project, "compare", ok=False).stderr
 
 
+def test_replaced_source_pdf_blocks_review(work):
+    project, _ = new_project(work)
+    pdf = work / "part.pdf"
+
+    def write(text):
+        with pymupdf.open() as document:
+            document.new_page().insert_text((72, 72), text)
+            document.save(pdf)
+
+    write("CUTOUT 5.47 in")
+    run("--project", project, "part", "add", pdf, "--ocr", "never")
+    saved = json.loads(project.read_text(encoding="utf-8"))
+    extraction = saved["state"]["parts"][0]["data"]
+    decisions = work / "review.json"
+    review = {k: extraction[k] for k in ("extraction_id", "selected_pages")}
+    review.update(
+        sha256=extraction["source"]["sha256"],
+        decisions={},
+        extraction=extraction,
+    )
+    decisions.write_text(json.dumps(review), encoding="utf-8")
+    run("--project", project, "part", "remove", "part")
+    run("--project", project, "part", "add", decisions)
+
+    write("CUTOUT 9.99 in")
+    assert "changed" in run("--project", project, "compare", ok=False).stderr
+    run("--project", project, "part", "remove", extraction["part_number"])
+    refused = run("--project", project, "part", "add", decisions, ok=False)
+    assert "changed" in refused.stderr
+
+
 def test_bom_find(tmp_path):
     bom = tmp_path / "bom.pdf"
     with pymupdf.open() as document:
