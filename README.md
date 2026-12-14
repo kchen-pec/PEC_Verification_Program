@@ -297,8 +297,11 @@ extraction method or review. Server files are never modified.
 
 **Run workflow** compares the material list with the BOM, builds the parts from
 the outline, searches for part PDFs and generates the linked All Parts PDF. The
-results are in two tabs, **1. Material & BOM** and **2. Parts & PDFs**. Check
-measurements in the separate top-level **Verification** tab.
+results are in two tabs, **1. Material & BOM** and **2. Parts & PDFs**. When the
+run finishes, the app switches to the **Verification** tab and loads the report
+for you, asking for the panel DXFs if none are chosen; there is nothing to
+export or import. If Verification already has results, the PDF opens instead;
+click **Verify parts** to replace them with the new report.
 
 For a PEC drawing number such as `73-253-913-001`, it searches filenames for that part number first and can also suggest a file containing the full manufacturer model. For a `W-` part number, it searches both the exact internal number and the BOM row's manufacturer model, including numbers found inside searchable PDFs. Punctuation differences in identifiers are allowed, but a longer model variant is not treated as an exact match. A shortened model or family number is suggested only when the filename also contains the manufacturer; those results are labeled for variant review. Generic codes such as `HMI` are not treated as unique part numbers. The results show the BOM item, quantity, part number, manufacturer information, page, and candidate PDF paths. Double-click a candidate to open it, or copy its path.
 
@@ -495,10 +498,10 @@ The ZIP can be copied to another Windows computer and extracted before running t
 ## Current part PDF discovery
 
 Run workflow has four stages: Material & BOM, outline parts, part PDF discovery,
-and an All Parts PDF with links for later manual verification.
+and an All Parts PDF with links, which is loaded into Verification.
 Open a part row to use a visible drawing, or choose a PDF child when several apply.
 Hidden project documents cannot override the visible choice. HMI rows show one
-qualifying PDF. Check measurements manually in the separate Verification tab.
+qualifying PDF. Check measurements in the Verification tab.
 PDFs matching the item's part number in their filename or native text appear
 before generic drawings. Explicit PDF choices remain pinned.
 
@@ -514,8 +517,8 @@ separately from dimensional drawings; project documents and unreadable PDFs stay
 filtered out. This includes accessories such as LED bulbs, which may have a part
 datasheet instead of an individual cutout drawing.
 
-The `--workflow-smoke` release check runs these four stages and preserves
-Verification state. Its manifest uses `expected_pdfs` for visible drawings and
+The `--workflow-smoke` release check runs these four stages without sending the
+report to Verification. Its manifest uses `expected_pdfs` for visible drawings and
 optional `expected_hidden_pdfs` for documents that must be filtered out.
 
 Workflow improvements:
@@ -713,7 +716,8 @@ ZIP** writes every source row as PDF/HTML/CSV, source PDFs, a provenance manifes
 and reference PDFs deduplicated by their contents. Exports validate hashes and
 finish atomically; cancellation leaves the previous output intact.
 
-**Run workflow** generates and opens a linked **All Parts.pdf** after PDF discovery.
+**Run workflow** generates a linked **All Parts.pdf** after PDF discovery and
+loads it into **Verification**. If it cannot be loaded, the PDF opens instead.
 It uses the Westport example's landscape layout: blue table headers, a cover
 summary, separate source-list tables, the outline tag index, numbered PDF
 references with page hints, a PDF catalogue, source hashes, and page footers.
@@ -771,8 +775,7 @@ importable inventory without repeating the search or appending part-PDF pages.
 It remains available after closing the All Parts window and protects the input
 and reference PDFs from being overwritten.
 **Open last report**
-reopens the completed PDF, and automatic opening also works after switching
-tabs or minimizing the app. Workflow errors remain visible until the next run.
+opens the completed PDF. Workflow errors remain visible until the next run.
 
 Later, use **Import All Parts PDF** in **Verification** or **BOM Verification**.
 The app restores the parts list and validates the linked PDF hashes before

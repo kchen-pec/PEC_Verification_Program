@@ -24,6 +24,9 @@ FIND PART PDFs (BOM Verification tab)
    to set the folders to search.
 2. Click Run workflow. It compares the material list with the BOM, builds the
    parts from the outline, searches for part PDFs and writes All Parts.pdf.
+   It then switches to Verification and loads those parts, asking for the panel
+   DXFs if none are chosen. If Verification already has results, the PDF opens
+   instead; click Verify parts to replace them.
 3. Use 1. Material & BOM to review differences and 2. Parts & PDFs to review
    drawings: Choose BOM match, Open PDF, Add PDF, Review PDF, Reject PDF.
 4. Turn on Details / settings for outline groups, control switches and search

@@ -29,6 +29,9 @@ def start_workflow_smoke(app, manifest_path):
     opened_reports = []
     original_error = messagebox.showerror
     original_open_pdf = bom_workflow_ui.open_pdf
+    # Sending the report on could open a file dialog nobody can close.
+    original_verify = frame.on_verify_report
+    frame.on_verify_report = None
     bom_workflow_ui.open_pdf = lambda path, parent: opened_reports.append(str(path))
     messagebox.showerror = lambda title, text, **_: dialogs.append(
         {"title": title, "text": str(text)}
@@ -51,6 +54,7 @@ def start_workflow_smoke(app, manifest_path):
     def finish(ok, **details):
         messagebox.showerror = original_error
         bom_workflow_ui.open_pdf = original_open_pdf
+        frame.on_verify_report = original_verify
         destination.write_text(
             json.dumps(
                 {

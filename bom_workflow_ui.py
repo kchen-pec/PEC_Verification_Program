@@ -28,7 +28,7 @@ from bom_files_ui import BomFilesEditor
 
 
 class BomWorkflowFrame(ttk.Frame):
-    """Coordinates existing BOM tools; the main Verification UI is independent."""
+    """Coordinates existing BOM tools and hands the finished report to Verification."""
 
     def __init__(self, parent):
         super().__init__(parent, padding=12)
@@ -49,6 +49,8 @@ class BomWorkflowFrame(ttk.Frame):
         self._stage = None
         self._pipeline_notice = None
         self.report_path = None
+        # Set by the app: (report path, replace=) -> True once it is loading.
+        self.on_verify_report = None
         self._export_result = None
         self._report_inputs = ()
         self._selection = {}
@@ -204,6 +206,13 @@ class BomWorkflowFrame(ttk.Frame):
             state='disabled',
         )
         self.open_report_button.pack(side='right', padx=(8, 0))
+        self.verify_button = ttk.Button(
+            toolbar,
+            text='Verify parts',
+            command=self.verify_report,
+            state='disabled',
+        )
+        self.verify_button.pack(side='right', padx=(8, 0))
         self.export_report_button = ttk.Button(
             toolbar,
             text='Export All Parts PDF',
@@ -872,7 +881,8 @@ class BomWorkflowFrame(ttk.Frame):
                     'All Parts PDF ready for manual verification: '
                     + self.report_path
                 )
-                self.open_report()
+                if not self.verify_report(replace=False):
+                    self.open_report()
                 return
         self._pipeline_after = self.after(150, self.pipeline)
 
@@ -884,6 +894,17 @@ class BomWorkflowFrame(ttk.Frame):
     def open_report(self):
         if self.report_path:
             open_pdf(self.report_path, self)
+
+    def verify_report(self, *, replace=True):
+        if not self.report_path or self.on_verify_report is None:
+            return False
+        if self.on_verify_report(self.report_path, replace=replace):
+            return True
+        self.status.set(
+            'Parts not sent: Verification is busy, has results or has no panel '
+            'DXF. Save your work there, then click Verify parts.'
+        )
+        return False
 
     def _remember_report(self, path, result):
         self.report_path = path
@@ -914,6 +935,7 @@ class BomWorkflowFrame(ttk.Frame):
             )
         )
         self.open_report_button.configure(state='normal')
+        self.verify_button.configure(state='normal')
         self.export_report_button.configure(state='normal')
 
     def _update_export_button(self):
@@ -936,9 +958,10 @@ class BomWorkflowFrame(ttk.Frame):
         if window.operation_ok:
             self._export_result = window.result
             self.report_path = window.report_path
-            self.open_report_button.configure(
-                state='normal' if self.report_path else 'disabled'
-            )
+            for button in (self.open_report_button, self.verify_button):
+                button.configure(
+                    state='normal' if self.report_path else 'disabled'
+                )
             if window.report_path:
                 self._remember_report(window.report_path, window.result)
                 if not self._stage:

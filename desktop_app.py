@@ -464,6 +464,7 @@ class PanelPartApp(tk.Tk):
         from bom_workflow_ui import BomWorkflowFrame
 
         self.bom_workflow = BomWorkflowFrame(self.workflow_tabs)
+        self.bom_workflow.on_verify_report = self.import_verification_report
         self.bom_tabs = self.bom_workflow.tabs
         self.material_bom_tab = self.bom_workflow.material
         self.part_discovery_tab = self.bom_workflow.parts
@@ -681,7 +682,9 @@ class PanelPartApp(tk.Tk):
             self._update_panel_label()
             self._update_compare_state()
 
-    def import_verification_report(self, path=None):
+    def import_verification_report(self, path=None, *, replace=True):
+        if not replace and self.results:
+            return False  # never drop existing work without a click
         if (
             self.__dict__.get('comparison_running')
             or self.__dict__.get('pdf_cancel_event') is not None
@@ -689,7 +692,7 @@ class PanelPartApp(tk.Tk):
             self.status_label.configure(
                 text='Finish or cancel the current operation before importing a report.'
             )
-            return
+            return False
         if path is None:
             path = filedialog.askopenfilename(
                 parent=self,
@@ -697,11 +700,11 @@ class PanelPartApp(tk.Tk):
                 filetypes=(('All Parts PDF', '*.pdf'),),
             )
         if not path:
-            return
+            return False
         if not self.panel_path:
             self.choose_panel()
         if not self.panel_path:
-            return
+            return False
         self.verification_report_path = Path(path)
         self.fast_report_pages.set(True)
         self.read_scanned_pdfs.set(True)
@@ -711,6 +714,7 @@ class PanelPartApp(tk.Tk):
         self.workflow_tabs.select(0)
         self._update_compare_state()
         self.start_comparison()
+        return True
 
     def add_parts(self):
         if self.__dict__.get('comparison_running'):

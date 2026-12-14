@@ -417,6 +417,7 @@ def test_run_full_pipeline_generates_linked_report_and_leaves_main_verifier_alon
     app.report_callback_exception = lambda *args: errors.append(args)
     try:
         frame = app.bom_workflow
+        frame.on_verify_report = None  # hand-off: test_verify_handoff.py
         opened = Mock()
         monkeypatch.setattr('bom_workflow_ui.open_pdf', opened)
         monkeypatch.setattr(frame, 'winfo_viewable', lambda: False)
