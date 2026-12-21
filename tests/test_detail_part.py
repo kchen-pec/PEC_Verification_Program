@@ -527,3 +527,19 @@ def test_thread_callout_with_unreadable_count_blocks_displayed_pass():
     )
     assert result['status'] == 'REVIEW'
     assert not result['requirements_satisfied']
+
+
+def test_string_tolerance_is_read_not_replaced_by_the_default_band():
+    from comparison.detail_part import part_range_mm
+
+    def item(plus, minus):
+        return {'value': 1.0, 'unit': 'inch',
+                'tolerance': {'plus': plus, 'minus': minus}}
+
+    low, high = part_range_mm(item('0.001', '1/1000'))
+    assert round(high - 25.4, 4) == round(0.0254, 4)
+    assert round(25.4 - low, 4) == round(0.0254, 4)
+    assert part_range_mm(item(0.001, 0.001)) == part_range_mm(item('0.001', '0.001'))
+    # An unreadable printed tolerance is unknown, not the default band.
+    assert part_range_mm(item('abc', '0.001')) is None
+    assert part_range_mm(item('1/0', '0.001')) is None

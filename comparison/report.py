@@ -23,7 +23,11 @@ def _in_mm(item, mm):
     tolerance = item.get("tolerance")
     if isinstance(tolerance, dict) and not tolerance.get("unit"):
         tolerance = dict(tolerance, unit=item.get("unit"))
-    return dict(item, value=float(mm), unit="mm", tolerance=tolerance)
+    try:
+        value = float(mm)
+    except OverflowError:
+        raise ValueError("Measurement is too large to compare") from None
+    return dict(item, value=value, unit="mm", tolerance=tolerance)
 
 
 def index_by(records, field):
@@ -94,6 +98,12 @@ def compare_component(component, reference):
                     )
                     else "FAIL",
                 )
+                if (left[0].get("tolerance") or {}).get("unresolved"):
+                    # The lost symbol may be a minus sign: the fit is unknown.
+                    check.update(
+                        status="REVIEW",
+                        reason="Part tolerance could not be read",
+                    )
                 if "quantity" in left[0] or "quantity" in right[0]:
                     expected_count, observed_count = left[0].get(
                         "quantity", 1

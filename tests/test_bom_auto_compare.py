@@ -554,3 +554,17 @@ def test_request_key_changes_when_the_panel_content_changes(auto_project):
     path = Path(panel)
     path.write_bytes(path.read_bytes() + b"\n0\nEOF\n")
     assert comparison_request_key(project, panel) != key
+
+
+def test_request_key_changes_when_a_part_pdf_is_revised(
+    auto_project, project_files
+):
+    project, panel = auto_project
+    catalog = project_files[2]
+    result = compare_available_bom_pdfs(project, panel)
+    key = comparison_request_key(result, panel)
+    assert result["items"][0]["measurement_comparison"]["status"] == "PASS"
+    # The part drawing is revised on disk: the hole is now 1.250, not .875.
+    make_pdf(catalog, ["ABB CL-100R\nALL DIMENSIONS IN INCHES\n1.250 DIA.",
+                       "ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA."])
+    assert comparison_request_key(result, panel) != key

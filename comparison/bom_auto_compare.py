@@ -40,27 +40,52 @@ def _panel_digest(panel_path):
         return None  # No file yet: the key still follows the path.
 
 
+def _pdf_stamp(path):
+    """Size and mtime of a part PDF: a revised drawing changes the key."""
+    try:
+        info = Path(str(path)).stat()
+        return [info.st_size, info.st_mtime_ns]
+    except (OSError, ValueError):
+        return None  # Missing now: the key still follows the path.
+
+
+def _item_pdf_stamps(item):
+    paths = {
+        entry.get("path")
+        for entry in [
+            item.get("confirmed_pdf"),
+            item.get("auto_pdf"),
+            *item.get("candidates", []),
+        ]
+        if isinstance(entry, dict) and entry.get("path")
+    }
+    return {path: _pdf_stamp(path) for path in sorted(paths)}
+
+
 def comparison_request_key(project, panel_path):
     """Ignore filters and previous results when deciding whether inputs changed."""
     data = {
-        "comparison_version": 6,
+        "comparison_version": 7,
         "drawing_context": project_context(project),
         "automatic_ocr": bool(project.get("automatic_ocr", False)),
         "bom": project["bom"],
         "panel": str(panel_path).strip(),
         "panel_sha256": _panel_digest(panel_path),
         "items": [
-            {
-                k: item.get(k)
-                for k in (
-                    "id",
-                    "bom",
-                    "required",
-                    "confirmed_pdf",
-                    "auto_pdf",
-                    "candidates",
-                )
-            }
+            dict(
+                {
+                    k: item.get(k)
+                    for k in (
+                        "id",
+                        "bom",
+                        "required",
+                        "confirmed_pdf",
+                        "auto_pdf",
+                        "candidates",
+                    )
+                },
+                pdf_files=_item_pdf_stamps(item),
+            )
             for item in project["items"]
         ],
     }

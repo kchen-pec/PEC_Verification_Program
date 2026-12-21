@@ -173,3 +173,29 @@ class ComparisonTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_huge_measurement_value_is_review_not_a_crash():
+    from comparison.report import build_report
+
+    data = project()
+    data['components'][0]['measurements'][0]['value'] = '9' * 400
+    report = build_report(data)
+    assert report['status'] == 'REVIEW'
+
+
+def test_unresolved_part_tolerance_is_review_with_a_reason():
+    from comparison.report import compare_component
+
+    source = {'pdf': 'p.pdf', 'page': 1}
+
+    def item(**extra):
+        return dict(category='cutout_dimension', feature='width',
+                    value='22.3', unit='mm', verified=True, source=source,
+                    **extra)
+
+    reference = {'coverage_confirmed': True,
+                 'measurements': [item(tolerance={'unresolved': True})]}
+    result = compare_component({'measurements': [item()]}, reference)
+    assert result['status'] == 'REVIEW'
+    assert result['checks'][0]['reason'] == 'Part tolerance could not be read'

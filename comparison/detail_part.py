@@ -3,6 +3,7 @@
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 from copy import deepcopy
+from fractions import Fraction
 import re
 import math
 
@@ -81,6 +82,16 @@ def panel_actual_mm(item):
     return _to_mm(item['value'], item.get('unit'))
 
 
+def _tolerance_number(value):
+    """A printed tolerance as a number; exact strings such as '1/1000' count."""
+    if isinstance(value, str):
+        try:
+            return float(Fraction(value.strip()))
+        except (ValueError, ZeroDivisionError, OverflowError):
+            return None
+    return value
+
+
 def part_range_mm(item):
     """Allowed panel size in mm: printed tolerance, MIN, or the default band."""
     nominal = _to_mm(item['value'], item.get('unit'))
@@ -90,6 +101,10 @@ def part_range_mm(item):
     if tolerance.get('unresolved'):
         return None  # The lost symbol may be a minus sign; never assume a band.
     plus, minus = tolerance.get('plus'), tolerance.get('minus')
+    if isinstance(plus, str) or isinstance(minus, str):
+        plus, minus = _tolerance_number(plus), _tolerance_number(minus)
+        if plus is None or minus is None:
+            return None  # A printed tolerance that cannot be read is unknown.
     if isinstance(plus, (int, float)) and isinstance(minus, (int, float)):
         unit = tolerance.get('unit') or item.get('unit')
         plus, minus = _to_mm(plus, unit), _to_mm(minus, unit)

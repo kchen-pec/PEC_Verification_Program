@@ -95,6 +95,15 @@ def _item_value(text):
     )
 
 
+def _has_word(words, y, height, bounds, pattern):
+    return any(
+        abs(w[1] - y) < height * 0.5
+        and bounds[0] <= w[0] < bounds[1]
+        and re.fullmatch(pattern, w[4])
+        for w in words
+    )
+
+
 def _lines(words):
     lines = []
     for word in sorted(words, key=lambda w: (w[1], w[0])):
@@ -312,6 +321,18 @@ def extract_bom_rows(document):
                     re.I,
                 )
             ]
+            footer = min(footers, default=None)
+            if footer is not None and any(
+                footer < w[1] < bottom
+                and left <= w[0] < right
+                and re.fullmatch(r"\d+", w[4])
+                and _has_word(words, w[1], height, cells["quantity"], r"\d+")
+                and _has_word(words, w[1], height, cells["part_number"], r".+")
+                for w in words
+            ):
+                raise ValueError(
+                    f"Page {page_index + 1}: BOM rows continue below a note or footer line; review the PDF rather than omit them"
+                )
             bottom = min(footers, default=bottom)
             body = [
                 w
