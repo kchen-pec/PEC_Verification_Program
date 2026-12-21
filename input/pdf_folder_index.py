@@ -185,7 +185,10 @@ def indexed_pdfs(
                         f'saved folder index ({int(age // 60)} min old); Refresh folders for new PDFs',
                     )
                 return [Path(value) for value in paths], []
-        except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        except (
+            OSError, ValueError, KeyError, TypeError, OverflowError,
+            RecursionError,
+        ):
             pass
     if cached_only:
         return [], [

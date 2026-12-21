@@ -45,7 +45,13 @@ def find_outline_locations(entry, *, recognize=None, cache_dir=None, cancelled=l
         found = []
         for item in items:
             text = item['text'].strip().upper().replace('\u2013', '-').replace('\u2014', '-').lstrip('-')
-            if text not in tags or float(item.get('confidence', 1)) < .9:
+            # OCR items can lack a box or a score; skip them, not crash.
+            confidence = item.get('confidence')
+            if (
+                text not in tags
+                or not isinstance(item.get('bbox'), dict)
+                or (confidence is not None and float(confidence) < .9)
+            ):
                 continue
             found.append({'path': str(path), 'sha256': digest, 'page': page_number,
                           'bbox': [item['bbox'][key] / scale for key in ('x0', 'y0', 'x1', 'y1')],

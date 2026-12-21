@@ -134,7 +134,10 @@ class BomCheckCache:
                     }
                 ):
                     return data
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (
+            OSError, ValueError, KeyError, TypeError, AttributeError,
+            RecursionError,
+        ):
             pass
         return None
 

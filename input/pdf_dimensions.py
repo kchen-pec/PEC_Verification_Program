@@ -821,7 +821,10 @@ def extract_pdf_dimensions(
                     candidates.extend(saved['candidates'])
                     page_records.append(dict(saved['page'], cache_hit=True))
                     continue
-                except (OSError, ValueError, KeyError, TypeError):
+                except (
+                    OSError, ValueError, KeyError, TypeError, AttributeError,
+                    RecursionError,
+                ):
                     pass  # Incomplete cache entries are recomputed.
             issues = []
             if number == selected[0] and (

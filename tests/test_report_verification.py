@@ -1469,3 +1469,20 @@ def test_report_pages_gain_cutout_pages_found_by_current_rules(tmp_path):
     assert _with_current_dimension_pages(dict(candidate, dimension_pages=[1]), pdf)[
         'dimension_pages'] == [1]  # nothing new: unchanged
     assert _with_current_dimension_pages(candidate, tmp_path / 'gone.pdf') == candidate
+
+
+def test_report_is_refused_while_part_drawings_are_selected(report, monkeypatch):
+    path, _, _, _ = report
+    app = PanelPartApp()
+    app.withdraw()
+    try:
+        shown = Mock()
+        monkeypatch.setattr('desktop_app.messagebox.showinfo', shown)
+        monkeypatch.setattr('desktop_app.filedialog.askopenfilenames', lambda **k: (str(path),))
+        app.part_paths.append(Path('part.dxf'))
+        app.add_parts()
+        shown.assert_called_once()
+        assert app.verification_report_path is None
+        assert app.part_paths == [Path('part.dxf')]
+    finally:
+        app.destroy()

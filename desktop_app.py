@@ -741,6 +741,13 @@ class PanelPartApp(tk.Tk):
                     parent=self,
                 )
                 return
+            if self.part_paths:
+                messagebox.showinfo(
+                    'Clear the part drawings first',
+                    'The All Parts report is compared on its own, so the part drawings already selected would be ignored. Clear them, then add the report.',
+                    parent=self,
+                )
+                return
             self.verification_report_path = reports[0]
             self.fast_report_pages.set(True)
             self.read_scanned_pdfs.set(True)

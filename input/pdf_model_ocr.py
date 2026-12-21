@@ -79,7 +79,7 @@ def model_field_text(
             and saved.get('sha256') == cache_key([fields, saved['regions']])
         ):
             cached = fields, saved['regions']
-    except (OSError, TypeError, ValueError):
+    except (OSError, TypeError, ValueError, RecursionError):
         pass
     if cached is not None:
         fields, regions = cached

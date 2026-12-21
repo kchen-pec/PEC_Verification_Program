@@ -121,7 +121,7 @@ def load_area(digest, identity, directory=None):
             and saved['identity'] == identity
         ):
             return validate_area(saved['area'])
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
         pass
     return None
 
