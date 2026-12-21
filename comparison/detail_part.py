@@ -408,9 +408,9 @@ def compare_detail_to_part(
         handles = {
             item.get('source', {}).get('handle') for item in cutout_items
         }
+        # Thread and hole callouts stay in scope: holes beside a cutout
+        # still have to be found on the part.
         for section in (
-            'thread_callouts',
-            'hole_callouts',
             'unresolved_dimensions',
             'invalid_measurements',
             'unverified_measurements',
@@ -773,6 +773,11 @@ def compare_detail_to_part(
     )
     # Displayed-value PASS answers whether the extracted requirements are
     # satisfied. Document/geometry quality is reported separately.
+    # A tapped-hole callout with no readable count is an unknown requirement.
+    unread_thread_counts = any(
+        item.get('quantity_unresolved')
+        for item in detail.get('thread_callouts', [])
+    )
     requirement_review = [
         reason
         for reason in review_reasons
@@ -789,6 +794,7 @@ def compare_detail_to_part(
         and not counts_differ
         and not unchecked_callouts
         and not unread_dimensions
+        and not unread_thread_counts
     )
     if comparison_mode == 'displayed_values' and requirements_satisfied:
         status = 'PASS'

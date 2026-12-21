@@ -485,3 +485,45 @@ def test_unchecked_hole_callout_blocks_displayed_value_pass():
     )
     assert result['status'] != 'PASS'
     assert not result['results']['D']['requirements_satisfied']
+
+
+def _displayed_part(measurements=(), threads=()):
+    return {
+        'purpose': 'part_measurements', 'part_number': 'P',
+        'source': {'format': 'DXF'}, 'measurements': list(measurements),
+        'thread_callouts': list(threads),
+    }
+
+
+def test_callouts_beside_a_cutout_still_block_pass():
+    def cut(value, handle):
+        return dict(measurement(value, handle), feature='cutout',
+                    display_value=f'{value} CUTOUT')
+    detail = {
+        'measurements': [cut(3.0, 'A'), cut(2.0, 'B')],
+        'thread_callouts': [{'thread': '10-32 UNC-2B', 'quantity': 4,
+                             'status': 'RESOLVED', 'source': {'handle': 'T'}}],
+        'hole_callouts': [dict(category='mounting_hole_diameter', value=0.2,
+                               unit='inch', quantity=4, status='RESOLVED',
+                               display_value='4X .200', source={'handle': 'H'})],
+    }
+    part = _displayed_part([measurement(3.0, 'p1'), measurement(2.0, 'p2')])
+    result = compare_detail_to_part(
+        {'details': {'D': detail}}, part, 'D',
+        comparison_mode='displayed_values',
+    )
+    assert result['status'] != 'PASS'
+    assert not result['requirements_satisfied']
+
+
+def test_thread_callout_with_unreadable_count_blocks_displayed_pass():
+    thread = {'thread': '#6-32', 'quantity': 1, 'quantity_unresolved': True,
+              'status': 'REVIEW', 'source': {'handle': 'T1'}}
+    part = _displayed_part(threads=[{'thread': '#6-32', 'quantity': 1,
+                                     'status': 'RESOLVED'}])
+    result = compare_detail_to_part(
+        {'details': {'D': {'measurements': [], 'thread_callouts': [thread]}}},
+        part, 'D', comparison_mode='displayed_values',
+    )
+    assert result['status'] == 'REVIEW'
+    assert not result['requirements_satisfied']
