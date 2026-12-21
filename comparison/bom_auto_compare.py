@@ -50,16 +50,13 @@ def _pdf_stamp(path):
 
 
 def _item_pdf_stamps(item):
-    paths = {
-        entry.get("path")
-        for entry in [
-            item.get("confirmed_pdf"),
-            item.get("auto_pdf"),
-            *item.get("candidates", []),
-        ]
-        if isinstance(entry, dict) and entry.get("path")
-    }
-    return {path: _pdf_stamp(path) for path in sorted(paths)}
+    """Stamp only the PDF the comparison reads, not every candidate."""
+    try:
+        source, _ = available_source(item)
+    except (KeyError, TypeError):
+        source = None
+    path = (source or {}).get("path")
+    return {path: _pdf_stamp(path)} if path else {}
 
 
 def comparison_request_key(project, panel_path):
