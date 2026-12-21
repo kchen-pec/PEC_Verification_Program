@@ -32,3 +32,6 @@ verify_pompano_all_parts_4.bat
 
 # Agent worktrees and local Claude settings
 .claude/
+
+# Third-party agent skills (installed locally)
+.agents/
