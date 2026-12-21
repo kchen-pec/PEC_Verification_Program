@@ -9,11 +9,11 @@ import os
 from pathlib import Path
 import re
 import sqlite3
-import tempfile
 import time
 import zipfile
 
 from input.bom_lookup import read_bom_rows, candidate_matches
+from output.serialization import create_temp_file
 from input.bom_sources import bom_paths
 from input.pdf_catalogue import PdfCatalogue, check_search_cancel
 from input.pdf_dimensions import file_digest
@@ -1772,10 +1772,7 @@ def export_parts_bundle(result, target, *, cancel=None, progress=None):
                     'PEC All Parts.json', json.dumps(manifest).encode('utf-8')
                 )
                 validate_sources(result, cancel=cancel)
-                with tempfile.NamedTemporaryFile(
-                    dir=target.parent, suffix='.pdf', delete=False
-                ) as file:
-                    temporary = Path(file.name)
+                temporary = create_temp_file(target.parent, '.pdf')
                 document.save(temporary, garbage=4, deflate=True)
             check_search_cancel(cancel)
             os.replace(temporary, target)
@@ -1785,10 +1782,7 @@ def export_parts_bundle(result, target, *, cancel=None, progress=None):
         return str(target)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(
-            dir=target.parent, suffix='.zip', delete=False
-        ) as file:
-            temporary = Path(file.name)
+        temporary = create_temp_file(target.parent, '.zip')
         with zipfile.ZipFile(
             temporary, 'w', compression=zipfile.ZIP_DEFLATED
         ) as bundle:
@@ -1971,11 +1965,8 @@ def import_parts_pdf(
                 target = destination / (digest[:16] + '.pdf')
                 temporary = None
                 try:
-                    with tempfile.NamedTemporaryFile(
-                        dir=destination, delete=False
-                    ) as stream:
-                        temporary = Path(stream.name)
-                        stream.write(raw)
+                    temporary = create_temp_file(destination)
+                    temporary.write_bytes(raw)
                     check_search_cancel(cancel)
                     os.replace(temporary, target)
                 finally:
