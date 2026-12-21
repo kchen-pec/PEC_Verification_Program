@@ -231,7 +231,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         return None
     try:
         value = numeric(match['number'])
-    except (ValueError, ZeroDivisionError):
+    except (ValueError, ZeroDivisionError, OverflowError):
         return None
     rest = match['rest'].strip()
     tolerance, alternate = None, None
@@ -247,7 +247,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
                 # The drawing legend ("INCHES [MM]") names the bracketed unit.
                 'unit': unit_name(dual[2] or dual[4]) or alternate_unit,
             }
-        except (ValueError, ZeroDivisionError):
+        except (ValueError, ZeroDivisionError, OverflowError):
             return None
         rest = rest[: dual.start()].strip()
     # ISO hole fit ("Ø22.3 H11"): basic-hole tolerance is +IT grade / -0, in mm.
@@ -278,7 +278,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
                 'minus': numeric(symmetric[1]),
                 'unit': unit_name(trailing_unit),
             }
-        except (ValueError, ZeroDivisionError):
+        except (ValueError, ZeroDivisionError, OverflowError):
             return None
     elif asymmetric:
         try:
@@ -287,7 +287,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
                 'minus': numeric(asymmetric[2]),
                 'unit': unit_name(trailing_unit),
             }
-        except (ValueError, ZeroDivisionError):
+        except (ValueError, ZeroDivisionError, OverflowError):
             return None
     elif re.fullmatch(rf'\ufffd\s*{NUMBER}', rest):
         # The nominal value is readable, but the missing symbol may be a

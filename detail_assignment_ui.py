@@ -13,9 +13,11 @@ from input.panels import panel_digest, validate_panel_sources, detail_sort_key
 
 
 def assignment_key(result):
+    row = result.get('report_row', {})
+    reference = row.get('reference_pdf', {})
     return repr((result['path'], result.get('prepared_sha256'),
-                 result.get('report_row', {}).get('id'),
-                 result.get('report_row', {}).get('reference_pdf', {}).get('pages')))
+                 result.get('report_sha256'), row.get('id'),
+                 reference.get('sha256'), reference.get('pages')))
 
 
 def compare_selected(panel, results, assignments, mode, scope):

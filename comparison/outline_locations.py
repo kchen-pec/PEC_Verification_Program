@@ -115,8 +115,11 @@ def find_outline_locations(entry, *, recognize=None, cache_dir=None, cancelled=l
                         items = run_ocr(model, image, min_confidence=0)
                     else:
                         items = recognize(image)
-                    cache.mkdir(parents=True, exist_ok=True)
-                    atomic_write(cache_file, lambda stream: json.dump({'source_digest': digest, 'items': items}, stream), mode='w', encoding='utf-8')
+                    try:
+                        cache.mkdir(parents=True, exist_ok=True)
+                        atomic_write(cache_file, lambda stream: json.dump({'source_digest': digest, 'items': items}, stream), mode='w', encoding='utf-8')
+                    except OSError:
+                        pass  # A failed cache write must not discard the OCR.
                 matches = mark_reference_tables(document[number - 1], collect(items, number, 1.5, 'display'))
                 if matches:
                     break

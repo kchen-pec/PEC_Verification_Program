@@ -322,7 +322,7 @@ def _first_number(text):
         if "/" in match.group():
             try:
                 return numeric(match.group())
-            except ZeroDivisionError:
+            except (ZeroDivisionError, OverflowError):
                 continue
         return float(match.group())
     return None
@@ -665,7 +665,7 @@ def _quantity_from_callout(text):
 def _callout_number(text):
     try:
         return numeric(text)
-    except ZeroDivisionError:
+    except (ZeroDivisionError, OverflowError):
         return None
 
 

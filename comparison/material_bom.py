@@ -365,7 +365,10 @@ def read_material_list(
     source = Path(pdf_path)
     digest = file_digest(source)
     cache = Path(cache_dir) if cache_dir is not None else _default_cache_dir()
-    cache.mkdir(parents=True, exist_ok=True)
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass  # The cache write below is skipped if this failed.
     model = None
     all_rows = []
     selected_pages = []
@@ -401,16 +404,19 @@ def read_material_list(
                     items = recognize(image, "page")
                 if cancel_event is not None and cancel_event.is_set():
                     break
-                atomic_write(
-                    cache_file,
-                    lambda stream: json.dump(
-                        {"source_digest": digest, "items": items},
-                        stream,
-                        ensure_ascii=False,
-                    ),
-                    mode="w",
-                    encoding="utf-8",
-                )
+                try:
+                    atomic_write(
+                        cache_file,
+                        lambda stream: json.dump(
+                            {"source_digest": digest, "items": items},
+                            stream,
+                            ensure_ascii=False,
+                        ),
+                        mode="w",
+                        encoding="utf-8",
+                    )
+                except OSError:
+                    pass  # A failed cache write must not discard the OCR.
             try:
                 rows = parse_material_rows(items, page_number=page_number)
             except ValueError:

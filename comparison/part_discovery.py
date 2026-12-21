@@ -431,7 +431,10 @@ def read_nameplates(
     source = Path(pdf_path)
     digest = file_digest(source)
     cache = Path(cache_dir) if cache_dir is not None else _cache_dir()
-    cache.mkdir(parents=True, exist_ok=True)
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass  # The cache write below is skipped if this failed.
     cache_file = (
         cache / f"{digest}-outline-v{CACHE_VERSION}-page-{page_number}.json"
     )
@@ -487,14 +490,17 @@ def read_nameplates(
                 items = recognize(image)
             if cancel_event is not None and cancel_event.is_set():
                 return None
-            atomic_write(
-                cache_file,
-                lambda stream: json.dump(
-                    {"source_digest": digest, "items": items}, stream
-                ),
-                mode="w",
-                encoding="utf-8",
-            )
+            try:
+                atomic_write(
+                    cache_file,
+                    lambda stream: json.dump(
+                        {"source_digest": digest, "items": items}, stream
+                    ),
+                    mode="w",
+                    encoding="utf-8",
+                )
+            except OSError:
+                pass  # A failed cache write must not discard the OCR.
     try:
         plates = native_plates or parse_nameplates(
             items, page_number=int(page_number)
@@ -545,7 +551,10 @@ def refine_outline_locations(
     plates = outline["plates"]
     locations = list(outline.get("nameplate_locations", []))
     cache = Path(cache_dir) if cache_dir is not None else _cache_dir()
-    cache.mkdir(parents=True, exist_ok=True)
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass  # The cache write below is skipped if this failed.
     visited = set()
     model = None
     with pymupdf.open(outline["path"]) as document:
@@ -616,15 +625,18 @@ def refine_outline_locations(
                         items = recognize(image)
                     if cancel_event is not None and cancel_event.is_set():
                         return None
-                    atomic_write(
-                        cache_file,
-                        lambda stream: json.dump(
-                            {"source_digest": outline["sha256"], "items": items},
-                            stream,
-                        ),
-                        mode="w",
-                        encoding="utf-8",
-                    )
+                    try:
+                        atomic_write(
+                            cache_file,
+                            lambda stream: json.dump(
+                                {"source_digest": outline["sha256"], "items": items},
+                                stream,
+                            ),
+                            mode="w",
+                            encoding="utf-8",
+                        )
+                    except OSError:
+                        pass  # A failed cache write must not discard the OCR.
                 # Pixmap origins are rounded to device pixels by MuPDF.
                 origin_x, origin_y = int(clip.x0 * 4) / 4, int(clip.y0 * 4) / 4
                 transformed = [

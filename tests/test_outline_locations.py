@@ -135,3 +135,15 @@ def test_ocr_items_without_box_or_score_are_skipped_not_fatal(tmp_path):
                  'bbox': {'x0': 150, 'y0': 150, 'x1': 210, 'y1': 180}}]
     matches = find_outline_locations(entry, recognize=recognize, cache_dir=tmp_path / 'cache')
     assert [m['bbox'] for m in matches] == [[100, 100, 140, 120]]
+
+
+def test_unwritable_cache_folder_does_not_discard_the_ocr_result(tmp_path):
+    entry = drawing(tmp_path)
+    entry['search_tags'] = ['PB_1']
+    blocker = tmp_path / 'blocker'
+    blocker.write_text('a file, so the cache folder cannot be created')
+    def recognize(image):
+        return [{'text': 'PB_1', 'confidence': .99,
+                 'bbox': {'x0': 150, 'y0': 150, 'x1': 210, 'y1': 180}}]
+    matches = find_outline_locations(entry, recognize=recognize, cache_dir=blocker / 'cache')
+    assert len(matches) == 1

@@ -33,3 +33,17 @@ def test_pdf_page_cache_with_wrong_shape_is_recomputed(tmp_path):
     for bad in ('{"page": [], "candidates": []}', DEEP):
         files[0].write_text(bad, encoding='utf-8')
         assert len(extract_pdf_dimensions(pdf, 'P1', cache_dir=cache, ocr_mode='never')) == len(first)
+
+
+def test_huge_number_in_text_is_unresolved_not_a_crash():
+    from parsing.pdf_dimensions import parse_annotation
+    parse_annotation('Ø' + '9' * 400)  # must not raise OverflowError
+
+
+def test_assignment_key_differs_across_reports_and_reference_pdfs():
+    from detail_assignment_ui import assignment_key
+    base = {'path': 'p.pdf', 'prepared_sha256': 'a', 'report_sha256': 'r1',
+            'report_row': {'id': 1, 'reference_pdf': {'sha256': 's1', 'pages': [1]}}}
+    other_report = dict(base, report_sha256='r2')
+    other_ref = dict(base, report_row={'id': 1, 'reference_pdf': {'sha256': 's2', 'pages': [1]}})
+    assert len({assignment_key(base), assignment_key(other_report), assignment_key(other_ref)}) == 3
