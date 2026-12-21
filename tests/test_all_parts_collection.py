@@ -967,3 +967,25 @@ def test_export_omits_outline_material_rows_without_changing_workflow_data(
         assert [r['origin'] for r in imported['records']] == [
             'BOM', 'Enclosure parts list'
         ]
+
+
+def test_lettered_and_decimal_item_numbers_are_not_dropped(tmp_path):
+    path = tmp_path / 'items.pdf'
+    items = ['1', '2A', '3.1', 'NOTE']
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=900, height=900)
+        page.insert_text((180, 50), 'PARTS LIST')
+        xs = [30, 60, 90, 220, 430]
+        ys = [70 + n * 20 for n in range(len(items) + 2)]
+        for x in xs:
+            page.draw_line((x, ys[0]), (x, ys[-1]))
+        for y in ys:
+            page.draw_line((xs[0], y), (xs[-1], y))
+        rows = [['ITEM', 'QTY', 'PART NUMBER', 'DESCRIPTION']] + [
+            [item, '2', f'PN-{n}', 'BRACKET'] for n, item in enumerate(items)
+        ]
+        for index, values in enumerate(rows):
+            for x, text in zip(xs, values):
+                page.insert_text((x + 2, ys[index] + 14), text, fontsize=7)
+        doc.save(path)
+    assert [row['item'] for row in read_parts_lists(path)] == ['1', '2A', '3.1']

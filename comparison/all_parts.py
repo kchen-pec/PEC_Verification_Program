@@ -167,7 +167,8 @@ def read_parts_lists(path, *, cancel=None):
                         else ''
                         for key, col in columns.items()
                     }
-                    if not row['item'].isdigit():
+                    # Item numbers such as 2A or 10.1 are rows; headers and notes are not.
+                    if not re.fullmatch(r'\d+(?:\.\d+)?[A-Za-z]?', row['item']):
                         continue
                     if not all(row.values()):
                         raise ValueError(
