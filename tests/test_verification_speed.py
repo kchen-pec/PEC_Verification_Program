@@ -281,7 +281,9 @@ def test_live_verification_reports_pdf_page_and_cancels_cleanly(
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             app.update()
-            if entered.is_set() and 'Reading PDF' in app.status_label.cget(
+            # OCR progress arrives after 'Reading PDF'; wait for it so a
+            # slow runner does not read the label too early.
+            if entered.is_set() and 'OCR section 1/' in app.status_label.cget(
                 'text'
             ):
                 break
