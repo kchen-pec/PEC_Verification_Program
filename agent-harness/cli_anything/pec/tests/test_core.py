@@ -58,6 +58,13 @@ def test_load_part_json_stale_detection_and_export_guards(tmp_path):
     assert project.stale_files(state) == []
     with pytest.raises(ValueError, match="separate from the source"):
         compare.export_report(state, source, force=True)
+    project_file = tmp_path / "proj.json"
+    project_file.write_text("{}")
+    with pytest.raises(ValueError, match="separate from the source"):
+        compare.export_report(
+            state, project_file, force=True, protected=[project_file]
+        )
+    assert project_file.read_text() == "{}"
     out = tmp_path / "report.json"
     assert compare.export_report(state, out)["bytes"] > 0
     with pytest.raises(FileExistsError):

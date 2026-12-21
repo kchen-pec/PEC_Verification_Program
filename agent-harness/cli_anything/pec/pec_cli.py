@@ -222,8 +222,9 @@ def report_group():
 def report_export(ctx, output, force):
     if ctx.obj["dry_run"]:
         raise ValueError("report export writes a file; remove --dry-run")
+    current = session(ctx)
     result = compare_mod.export_report(
-        session(ctx).state, output, force=force
+        current.state, output, force=force, protected=[current.path]
     )
     emit(ctx, result, f"Report: {result['output']}")
 

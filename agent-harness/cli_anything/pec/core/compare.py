@@ -52,7 +52,7 @@ def summary(results):
     }
 
 
-def export_report(state, path, *, force=False):
+def export_report(state, path, *, force=False, protected=()):
     if not state["results"]:
         raise ValueError("No current comparison (use: compare)")
     _require_current(state)
@@ -60,6 +60,7 @@ def export_report(state, path, *, force=False):
     sources = {state["panel"]["path"]}
     for part in state["parts"]:
         sources.update(part["files"])
+    sources.update(str(p) for p in protected)  # e.g. the project file
     if target.suffix.lower() != ".json" or target in {
         Path(p).resolve() for p in sources
     }:
