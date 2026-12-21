@@ -158,6 +158,17 @@ def _insert_entity(entity, layout_name):
     }
 
 
+def _printed_unit(unit, scale_factor):
+    """Unit of the printed value: DIMLFAC of 25.4 or 1/25.4 converts it."""
+    if unit == "unitless":
+        return None
+    if unit == "mm" and abs(scale_factor * 25.4 - 1) < 1e-6:
+        return "inch"
+    if unit == "inch" and abs(scale_factor - 25.4) < 1e-6:
+        return "mm"
+    return unit  # Other factors, such as 0.5, are drawing scale.
+
+
 def _dimension_entity(entity, layout_name, unit):
     raw_dimtype = int(_dxf(entity, "dimtype", 0))
     base_dimtype = raw_dimtype & 15
@@ -247,7 +258,7 @@ def _dimension_entity(entity, layout_name, unit):
         "quantity_unresolved": _quantity_from_callout(display_value or "") is None,
         "display_numeric_inferred": display_number_inferred,
         "display_matches_calculated": display_matches,
-        "unit": unit if unit != "unitless" else None,
+        "unit": _printed_unit(unit, measurement_scale_factor),
         "text_override": _dxf(entity, "text", ""),
         "definition_points": points,
         "visual_bbox": _preview_bounds(entity),
@@ -636,14 +647,19 @@ def _dimension_requirements(path, layouts):
 
 def _quantity_from_callout(text):
     counts = {int(m[1]) for m in re.finditer(
-        r"(?<![\w.,/+-])([0-9]+)\s*(?:HOLES?|PLC['\u2019]?S?|PLACES?)\b", text, re.I
+        r"(?<![\w.,/+-])([0-9]+)\s*(?:HOLES?|PL(?:C['\u2019]?S?)?|PLACES?)\b", text, re.I
     ) if not re.search(r'/\s*$', text[:m.start()])}
     prefix = re.match(r'^\s*(\d+)\s*[Xx\u00d7]\s*(?=[\u00d8\u2205\u2300R\d.])', text)
     if prefix:
         counts.add(int(prefix[1]))
+    # A count written after the value: "4X" or "(4X)".
+    counts.update(int(m[1]) for m in re.finditer(
+        r"(?<![\w.,/+-])\(?\s*([0-9]+)\s*[Xx\u00d7]\s*\)?\s*$", text
+    ))
     if counts:
         return next(iter(counts)) if len(counts) == 1 and min(counts) > 0 else None
-    return None if re.search(r"\b(?:HOLES?|PLC['\u2019]?S?|PLACES?)\b", text, re.I) else 1
+    # TYP and the count words say there are several but not how many.
+    return None if re.search(r"\b(?:HOLES?|PL(?:C['\u2019]?S?)?|PLACES?|TYP(?:ICAL)?)\b", text, re.I) else 1
 
 
 def _callout_number(text):

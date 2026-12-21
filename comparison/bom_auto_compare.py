@@ -23,6 +23,23 @@ from comparison.pdf_shortlist import project_context, resolve_project_shortlists
 EXTRACTION_DPI = 300
 
 
+_panel_digests = {}
+
+
+def _panel_digest(panel_path):
+    """Content hash of the panel, re-read only when size or mtime change."""
+    try:
+        path = Path(str(panel_path).strip())
+        info = path.stat()
+        stamp = (str(path), info.st_size, info.st_mtime_ns)
+        if stamp not in _panel_digests:
+            _panel_digests.clear()
+            _panel_digests[stamp] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return _panel_digests[stamp]
+    except OSError:
+        return None  # No file yet: the key still follows the path.
+
+
 def comparison_request_key(project, panel_path):
     """Ignore filters and previous results when deciding whether inputs changed."""
     data = {
@@ -31,6 +48,7 @@ def comparison_request_key(project, panel_path):
         "automatic_ocr": bool(project.get("automatic_ocr", False)),
         "bom": project["bom"],
         "panel": str(panel_path).strip(),
+        "panel_sha256": _panel_digest(panel_path),
         "items": [
             {
                 k: item.get(k)

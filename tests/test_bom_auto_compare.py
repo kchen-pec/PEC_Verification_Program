@@ -546,3 +546,11 @@ def test_invalid_saved_provisional_selection_is_rejected(auto_project, fault):
         item["auto_pdf"] = "bad selection"
     with pytest.raises(ValueError, match="automatic comparison PDF selection"):
         validate_inventory(project)
+
+
+def test_request_key_changes_when_the_panel_content_changes(auto_project):
+    project, panel = auto_project
+    key = comparison_request_key(project, panel)
+    path = Path(panel)
+    path.write_bytes(path.read_bytes() + b"\n0\nEOF\n")
+    assert comparison_request_key(project, panel) != key

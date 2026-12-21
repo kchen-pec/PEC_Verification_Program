@@ -487,3 +487,30 @@ def test_leading_count_before_value_is_not_the_value():
     cases = {'2X%%C.188': 0.188, '4XR.25': 0.25, '4X.88': 0.88,
              '6X6': 6.0, 'M6X1.0': None, 'P4000': None}
     assert {text: _first_number(text) for text in cases} == cases
+
+
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize("text,count", [
+    ("4 PL", 4), ("(4X)", 4), ("4X", 4), ("4 PLCS", 4), ("2 PLACES", 2),
+    ("4X Ø.25", 4), ("Ø.25", 1), ("4 HOLES", 4),
+])
+def test_count_after_the_value_is_read(text, count):
+    from input.dxf import _quantity_from_callout
+    assert _quantity_from_callout("Ø.250 " + text if "Ø" not in text else text) == count
+
+
+@_pytest.mark.parametrize("text", ["Ø.250 TYP", "Ø.250 TYPICAL", "Ø.250 HOLES"])
+def test_typ_without_a_count_is_unresolved(text):
+    from input.dxf import _quantity_from_callout
+    assert _quantity_from_callout(text) is None
+
+
+def test_dimlfac_inch_print_on_mm_drawing_reports_inches():
+    from input.dxf import _printed_unit
+    assert _printed_unit("mm", 1 / 25.4) == "inch"
+    assert _printed_unit("inch", 25.4) == "mm"
+    assert _printed_unit("mm", 1.0) == "mm"
+    assert _printed_unit("inch", 0.5) == "inch"
+    assert _printed_unit("unitless", 1.0) is None
