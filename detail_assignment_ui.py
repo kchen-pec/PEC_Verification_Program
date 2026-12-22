@@ -54,18 +54,6 @@ def compare_selected(panel, results, assignments, mode, scope):
             part, numeric = numeric_part(result['part'], all_dimensions=True)
             comparison = compare_report_part(selected, part, row,
                 comparison_mode='displayed_values' if numeric else 'verified')
-            if row.get('verification_excluded_reason'):
-                # Keep the explicit assignment visible without comparing the disputed model.
-                empty = dict(part, measurements=[], unresolved_dimensions=[],
-                             thread_callouts=[], invalid_measurements=[],
-                             unverified_measurements=[], hole_callouts=[])
-                comparison = compare_all_details(selected, empty, comparison_mode='verified')
-                comparison['status'] = 'REVIEW'
-                comparison['matching_details'] = []
-                for check in comparison['results'].values():
-                    check.update(status='REVIEW', requirements_satisfied=False,
-                                 geometry_verified=False)
-                    check.setdefault('notes', []).append(row['verification_excluded_reason'])
         else:
             comparison = compare_all_details(selected, result['part'],
                 comparison_mode=mode, comparison_scope='all')

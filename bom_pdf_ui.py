@@ -12,6 +12,7 @@ import queue
 import sqlite3
 import tempfile
 import threading
+import time
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
@@ -73,6 +74,17 @@ from input.bom_sources import refresh_bom, row_source
 from bom_files_ui import BomFilesEditor
 from utils.deferred_tree import DeferredTreeRows
 from utils.worker_queue import WorkerQueue
+
+
+def folder_list_age(created, now=None):
+    """The saved folder list never expires, so an old one must say so."""
+    text = "Last refresh: " + datetime.fromtimestamp(created).strftime(
+        "%Y-%m-%d %H:%M"
+    )
+    days = int(((time.time() if now is None else now) - created) // 86400)
+    if days > 14:
+        text += f"\n\u26a0 {days} days old: newer PDFs are not found. Click Refresh folders."
+    return text
 
 
 class BomPdfTab(ttk.Frame):
@@ -2220,10 +2232,7 @@ class BomPdfTab(ttk.Frame):
         ]
         try:
             self.index_status.set(
-                "Last refresh: "
-                + datetime.fromtimestamp(min(timestamps)).strftime(
-                    "%Y-%m-%d %H:%M"
-                )
+                folder_list_age(min(timestamps))
                 if timestamps
                 else "Last refresh: unknown"
             )

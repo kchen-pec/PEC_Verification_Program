@@ -100,7 +100,10 @@ def _cutout_pairs(items):
         if not match:
             # "PANEL CUTOUT 92 x 45": no units printed, the page unit applies.
             split = size_pair(
-                re.sub(r'^.*?\bCUT[- ]?OUT\b\s*[:=]?\s*', '', item['text'], flags=re.I)
+                re.sub(
+                    r'^.*?\bCUT[- ]?OUT\b(?:\s+(?:DIMENSIONS?|SIZE)\b)?\s*[:=]?\s*',
+                    '', item['text'], flags=re.I,
+                )
             )
             label = dict(text=item['text'], bbox=item['bbox'], method=item['method'])
             pairs.extend(
@@ -343,9 +346,46 @@ def _native(page):
                         'method': 'native_text',
                         'confidence': None,
                         'direction': list(direction),
+                        # A scan's hidden text layer has alpha 0: it is OCR too.
+                        'visible': all(s.get('alpha', 0) > 0 for s in spans),
                     },
                 )
     return items
+
+
+def _printed_text(page, items):
+    """Native text a reader can see: not a hidden layer, not under an image."""
+    log = page.get_bboxlog()
+    first = next((i for i, (kind, _) in enumerate(log) if 'text' in kind), 0)
+    images = [box for kind, box in log[first:] if kind == 'fill-image']
+    return [
+        item
+        for item in items
+        if item.get('visible')
+        and '\ufffd' not in item['text']
+        and not any(_overlap(item['bbox'], box) for box in images)
+    ]
+
+
+def _rereads_printed_text(reading, printed):
+    """True when OCR only read printed native text again, rightly or wrongly."""
+    x0, y0, x1, y1 = reading['bbox']
+    covered = 0
+    for item in printed:
+        a, b, c, d = item['bbox']
+        area = max(0, min(x1, c) - max(x0, a)) * max(0, min(y1, d) - max(y0, b))
+        if not area:
+            continue
+        covered += area
+        old, new = (''.join(i['text'].split()) for i in (item, reading))
+        # Same digits plus a symbol: a diameter sign or point drawn as artwork.
+        if (
+            _overlap(item['bbox'], reading['bbox']) >= 0.65
+            and len(new) > len(old)
+            and re.sub(r'\D', '', new) == re.sub(r'\D', '', old)
+        ):
+            return False
+    return covered >= 0.5 * (x1 - x0) * (y1 - y0) > 0
 
 
 def _quantity_labels(items, parsed):
@@ -902,6 +942,7 @@ def extract_pdf_dimensions(
                             for d in page.get_drawings()
                         ):
                             region = bounds
+                    printed = _printed_text(page, items)
                     for observation in _ocr_tiles(
                         page,
                         recognize or recognize_default,
@@ -914,9 +955,10 @@ def extract_pdf_dimensions(
                             else {}
                         ),
                     ):
-                        if area is None or scope.contains(
-                            pymupdf.Rect(observation['bbox'])
-                        ):
+                        if (
+                            area is None
+                            or scope.contains(pymupdf.Rect(observation['bbox']))
+                        ) and not _rereads_printed_text(observation, printed):
                             _merge_observation(items, observation)
                 except PdfExtractionCancelled:
                     raise

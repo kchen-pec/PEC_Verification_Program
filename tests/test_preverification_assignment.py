@@ -1,4 +1,5 @@
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 import tkinter as tk
 
@@ -160,6 +161,33 @@ def test_results_hide_empty_details_and_keep_assigned_conflicts(tmp_path, link_f
     status = app.status_label.configure.call_args.kwargs['text']
     assert f'{int(keep_check)} details with parts' in status
     assert f'{int(not keep_check)} references listed without a detail match' in status
+
+
+def test_assigned_source_conflict_shows_its_values_but_never_passes():
+    # Trumeter P12-4916 vs P12-491BC: both cutout sizes are printed in the PDF.
+    from comparison.report_verification import report_result_status
+    from grouping.details import extract_detail_measurements
+    from input.dxf import extract_dxf
+    from input.pdf_dimensions import extract_pdf_dimensions
+
+    fixtures = Path(__file__).parent / 'fixtures' / 'real_drawings'
+    pdf = fixtures / 'trumeter' / 'drawing.pdf'
+    panel = extract_detail_measurements(extract_dxf(fixtures / 'swing-panel.dxf'))
+    row = dict(id='counter', bom=dict(part_number='W-626-128', description='COUNTER'),
+               verification_excluded_reason='Issued drawing lists another model.')
+    result = dict(path=str(pdf), prepared_sha256=file_digest(pdf), error=None,
+                  part=extract_pdf_dimensions(pdf, 'P', ocr_mode='never'),
+                  report_row=row, comparison={})
+    with patch('detail_assignment_ui.validate_panel_sources'):
+        output = compare_selected(panel, [result], {assignment_key(result): ['DETAIL C']},
+                                  'displayed_values', 'cutout_diameter')[0]
+    check = output['comparison']['results']['DETAIL C']
+    assert [r['display_key'][1] for r in check['matched']['measurements']] == [1.01, 1.46]
+    assert not check['missing_from_part']['measurements']
+    assert check['status'] == 'REVIEW' and not check['requirements_satisfied']
+    assert not output['comparison']['matching_details']
+    assert row['verification_excluded_reason'] in output['comparison']['notes']
+    assert report_result_status(output, 'DETAIL C').startswith('SOURCE CONFLICT')
 
 
 def test_detail_letters_sort_after_z_and_keep_duplicate_sheets_together():

@@ -94,7 +94,7 @@ class DetailPartComparisonTests(unittest.TestCase):
         report = compare_detail_to_part(
             panel, part, 'DETAIL A', comparison_mode='displayed_values'
         )
-        self.assertEqual(report['status'], 'MISSING')
+        self.assertEqual(report['status'], 'REVIEW')
         self.assertFalse(report['requirements_satisfied'])
         self.assertTrue(report['pending_review']['measurements'])
 

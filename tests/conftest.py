@@ -1,7 +1,6 @@
 """Dispose test Tcl interpreters on the UI thread before starting more workers."""
 
 import gc
-import sys
 import tkinter as tk
 
 import pytest
@@ -31,10 +30,6 @@ def block_real_ocr(request, monkeypatch):
     import ocr.engine
 
     monkeypatch.setattr(ocr.engine, 'create_ocr', unavailable)
-    if 'pipeline.processor' in sys.modules:
-        monkeypatch.setattr(
-            sys.modules['pipeline.processor'], 'create_ocr', unavailable
-        )
 
 
 @pytest.fixture(scope="session")

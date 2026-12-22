@@ -650,6 +650,7 @@ def compare_report_part(panel, part, row, *, comparison_mode='verified'):
             # Never satisfies a detail: assignment code treats that as met.
             check['conflict_values_match'] = bool(
                 check.get('requirements_satisfied')
+                and not check.get('uncompared_sizes')
             )
             check['requirements_satisfied'] = False
             if check.get('status') == 'PASS':
@@ -825,10 +826,13 @@ def _measurement_status(result, detail_name=None):
     details = (
         [checks[detail_name]] if detail_name is not None else checks.values()
     )
-    if any(d.get('requirements_satisfied') for d in details):
+    details = list(details)
+    met = [d for d in details if d.get('requirements_satisfied')]
+    if met:
         return (
             'VALUES MATCH / REVIEW'
             if result.get('report_row', {}).get('reference_review_required')
+            or all(d.get('uncompared_sizes') for d in met)
             else 'VALUES MATCH'
         )
     if any(d.get('association_status') == 'TYPE_CANDIDATE' for d in details):

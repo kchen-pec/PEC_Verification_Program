@@ -112,11 +112,50 @@ class CompatibilityScopeTests(unittest.TestCase):
         report = self.compare(
             required, [dimension(0.88, 'diameter', handle='P')]
         )
-        self.assertEqual(report['status'], 'PASS')
+        # The hole matches, but 2 and 4 could also be an unlabelled opening.
+        self.assertTrue(report['requirements_satisfied'])
+        self.assertEqual(report['status'], 'REVIEW')
         self.assertEqual(report['missing_from_part']['measurements'], [])
         self.assertEqual(
-            [item['value'] for item in report['layout_requirements']], [2, 4]
+            [item['value'] for item in report['uncompared_sizes']], [2, 4]
         )
+        self.assertIn('2, 4', ' '.join(report['review_reasons']))
+
+    def test_unlabelled_opening_passes_only_when_the_part_has_its_sizes(self):
+        required = [
+            dimension(5.15),
+            dimension(3.42, handle='H2'),
+            dimension(0.14, 'diameter', handle='H3'),
+        ]
+        hole = dimension(0.14, 'diameter', handle='P')
+        for sizes, expected in (
+            ((9, 7), 'REVIEW'),
+            ((5.15, 7), 'REVIEW'),
+            ((5.15, 3.42), 'PASS'),
+        ):
+            report = self.compare(
+                required,
+                [hole]
+                + [dimension(v, handle=f'P{v}') for v in sizes],
+            )
+            self.assertEqual(report['status'], expected, sizes)
+
+    def test_unread_unlabelled_size_blocks_a_clean_pass(self):
+        panel = {'details': {'D': {
+            'measurements': [dimension(0.14, 'diameter')],
+            'unresolved_dimensions': [dimension(3.42, handle='H2')],
+        }}}
+        part = {
+            'purpose': 'part_measurements',
+            'part_number': 'P',
+            'measurements': [dimension(0.14, 'diameter', handle='P')],
+        }
+        report = compare_detail_to_part(
+            panel, part, 'D', comparison_mode='displayed_values',
+            comparison_scope='cutout_diameter',
+        )
+        self.assertEqual(report['status'], 'REVIEW')
+        self.assertIn('3.42', ' '.join(report['review_reasons']))
 
     def test_equal_numbers_without_spacing_labels_do_not_establish_spacing(
         self,

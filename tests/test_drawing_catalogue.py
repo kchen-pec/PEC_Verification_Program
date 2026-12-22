@@ -238,6 +238,8 @@ def test_missing_engineering_pdf_explains_access_gap_without_losing_row(
     bom, _, drawing, _, store, csv_path = catalogue
     import_drawing_list(csv_path, store, file_digest(bom))
     drawing.unlink()
+    for copy in (store.parent / 'linked-pdfs').glob('*.pdf'):
+        copy.unlink()
     project = find(catalogue)
     assert len(project['items']) == 1
     assert not project['items'][0]['candidates']
@@ -246,6 +248,36 @@ def test_missing_engineering_pdf_explains_access_gap_without_losing_row(
     report = evaluate_drawing_search(project, csv_path)
     assert report['tested_parts'] == 1 and report['unavailable_parts'] == 1
     assert report['top_two_rate'] is None
+
+
+def test_linked_pdf_survives_losing_its_folder_and_says_so(catalogue):
+    bom, _, drawing, _, store, csv_path = catalogue
+    import_drawing_list(csv_path, store, file_digest(bom))
+    copies = store.parent / 'linked-pdfs'
+    # A link saved before copies existed gets one at the next search.
+    for copy in copies.glob('*.pdf'):
+        copy.unlink()
+    find(catalogue)
+    make_pdf(drawing, ['PART MOUNTING\nALL DIMENSIONS IN INCHES\n1.875 DIA.'])
+    find(catalogue)
+    digest = file_digest(drawing)
+    drawing.unlink()
+    project = find(catalogue)
+    (candidate,) = project['items'][0]['candidates']
+    assert Path(candidate['path']).parent == copies
+    assert file_digest(candidate['path']) == digest  # the newest version
+    assert str(drawing) in candidate['reason']
+    assert project['drawing_catalogue']['unavailable_links'] == 0
+    assert read_links(store)[0]['path'] == str(drawing)
+    validate_inventory(json.loads(json.dumps(project)))
+
+
+def test_weak_suggestion_does_not_hide_a_missing_linked_pdf():
+    item = dict(
+        candidates=[dict(path='weak.pdf', score=30)],
+        catalogue_links=[dict(availability='not_accessible')],
+    )
+    assert 'unavailable' in discovery_reason(item)
 
 
 def test_export_includes_blank_request_rows_and_reimport_does_not_approve(
@@ -642,3 +674,26 @@ def test_one_damaged_link_row_does_not_hide_the_others(catalogue):
             "INSERT INTO drawing_links VALUES ('x', 'y', '{not json')"
         )
     assert read_links(store) == before
+
+
+def test_unusable_weak_match_does_not_block_a_linked_catalogue(tmp_path):
+    # Pompano: "ABB PILOT LIGHT CL2 SERIES.pdf" kept the CL-100 catalogue away.
+    from comparison.pdf_match_memory import review_identity
+
+    shared = tmp_path / 'catalogue.pdf'
+    make_pdf(shared, ['ABB pilot lights\nCL-100G green\nCL-100R red', 'CL-100L blue'])
+    row = lambda part, model, *paths, **extra: dict(
+        bom=dict(part_number=part, manufacturer_info=model,
+                 description='PILOT LIGHT'),
+        candidates=[dict(path=str(p), score=20, reason='Keyword', **extra)
+                    for p in paths])
+    green = row('W-654-942', 'ABB - CL-100G')
+    blue = row('W-654-947', 'ABB - CL-100L', tmp_path / 'CL2 SERIES.pdf')
+    red = row('W-654-943', 'ABB - CL-100R', shared, rejected=True)
+    link = dict(identity=review_identity(green['bom'], 'project'),
+                drawing_number='', path=str(shared), pages=[1])
+    apply_drawing_links([green, blue, red], 'project', [link], [], siblings=True)
+    assert [c['path'] for c in green['candidates']] == [str(shared)]
+    assert blue['candidates'][-1]['path'] == str(shared)
+    assert blue['candidates'][-1]['pages_hint'] == [2]
+    assert len(red['candidates']) == 1  # the user's rejection stands

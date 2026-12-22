@@ -4,6 +4,36 @@ import json
 from pathlib import Path
 
 
+def dimension_candidates(items):
+    """Sizes for review; a line that looks like a size but cannot be read keeps value None."""
+    from parsing.dimensions import looks_like_dimension
+    from parsing.pdf_dimensions import parse_annotation, size_pair
+
+    found = []
+    for item in items:
+        for text in size_pair(item["text"]) or [item["text"]]:
+            parsed = parse_annotation(text) or {}
+            if parsed.get("bare_integer"):
+                continue
+            if parsed.get("value") is None and not looks_like_dimension(text):
+                continue
+            confidence = item.get("confidence")
+            found.append(
+                {
+                    "id": len(found) + 1,
+                    "raw_text": item["text"],
+                    "type": parsed.get("category"),
+                    "value": parsed.get("value"),
+                    "quantity": parsed.get("quantity", 1),
+                    "confidence": None
+                    if confidence is None
+                    else round(confidence, 4),
+                    "bbox": item.get("bbox"),
+                }
+            )
+    return found
+
+
 def prepare_project(config_path, output_dir, *, native_only=False):
     import pymupdf
 
@@ -53,9 +83,6 @@ def prepare_project(config_path, output_dir, *, native_only=False):
         raise ValueError(
             f"Output already exists; choose a new output directory: {target}"
         )
-    # Import the existing dimension parser only after validating the input plan.
-    from pipeline.processor import extract_dimensions_from_ocr
-
     ocr = None
     extracted = []
     for entry in documents:
@@ -99,8 +126,8 @@ def prepare_project(config_path, output_dir, *, native_only=False):
                 source = {"pdf": entry["pdf"], "page": page_number}
                 measurements = []
                 if entry["role"] in {"part", "panel"}:
-                    for candidate in extract_dimensions_from_ocr(items):
-                        # Legacy values are heuristic candidates, not authoritative units/features.
+                    for candidate in dimension_candidates(items):
+                        # Candidates only: units and features need review.
                         candidate.update(
                             unit=None,
                             category=None,

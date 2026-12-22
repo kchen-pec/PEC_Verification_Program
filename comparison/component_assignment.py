@@ -282,15 +282,15 @@ def compare_assigned_detail(
     # With reviewed ownership, every participating part must satisfy its scope.
     # Without ownership, a single part must satisfy the entire detail: never
     # combine partial matches from unrelated candidate parts to imply a pass.
+    def satisfied(report):
+        return report['requirements_satisfied'] and not report.get(
+            'uncompared_sizes'
+        )
+
     requirements_satisfied = (
-        all(
-            results[part_id]['requirements_satisfied']
-            for part_id in active_parts
-        )
+        all(satisfied(results[part_id]) for part_id in active_parts)
         if active_parts
-        else any(
-            report['requirements_satisfied'] for report in results.values()
-        )
+        else any(satisfied(report) for report in results.values())
     )
     if comparison_mode == 'displayed_values':
         status = summarize_detail_matches(

@@ -395,54 +395,6 @@ class DxfFractionTextTests(unittest.TestCase):
         self.assertFalse(_display_matches("1/2", 0.5, 1.0))
 
 
-class LegacyParsingTests(unittest.TestCase):
-    def test_zero_denominator_and_size_decimals_are_not_values(self):
-        from parsing.dimensions import extract_quantity, extract_value
-
-        self.assertIsNone(extract_value("3/0"))
-        self.assertEqual(extract_quantity("1.25 X 2.00"), 1)
-        self.assertEqual(extract_quantity("M6X1.0"), 1)
-        self.assertEqual(extract_quantity("4X Ø.88"), 4)
-        self.assertEqual(extract_quantity("Ø1/4 X .50 DP"), 1)
-        self.assertEqual(extract_quantity("3/8 X 1/2 SLOT"), 1)
-        # OCR spacing and the U+2044 fraction slash are still fractions.
-        self.assertEqual(extract_quantity("1 / 4 X .50 DP"), 1)
-        self.assertEqual(extract_quantity("Ø1/ 4 X .50 DP"), 1)
-        self.assertEqual(extract_quantity("Ø1⁄4 X .50 DP"), 1)
-        self.assertEqual(extract_value("Ø1⁄4 X .50 DP"), 0.25)
-        self.assertEqual(extract_quantity("4 X Ø.88"), 4)
-        # Thread sizes: the pitch after the dash is not a count.
-        self.assertEqual(extract_quantity("10-32 X 3/8 DP"), 1)
-        self.assertEqual(extract_quantity("1/4-20 X 4 PL"), 4)
-        self.assertEqual(extract_quantity("#10-32 4X"), 4)
-        self.assertEqual(extract_quantity("Ø.25 THRU-4 PL"), 4)
-        # A chamfer is a size at 45°, not a count; "4X 90°" still counts.
-        self.assertEqual(extract_quantity("2 X 45°"), 1)
-        self.assertEqual(extract_quantity("1 X 45 DEG CHAMFER"), 1)
-        self.assertEqual(extract_quantity("4X 90°"), 4)
-
-    def test_mixed_fractions_and_stated_units(self):
-        from parsing.dimensions import extract_value, stated_unit
-        from pipeline.processor import extract_dimensions_from_ocr
-
-        cases = {
-            '1 1/2"': (1.5, "inch"),
-            "Ø 1/2": (0.5, None),
-            "Ø1 1/2": (1.5, None),
-            "Ø12.5mm": (12.5, "mm"),
-            "1-3/16": (1.1875, None),
-            "Ø.88": (0.88, None),
-        }
-        for text, (value, unit) in cases.items():
-            with self.subTest(text=text):
-                self.assertAlmostEqual(extract_value(text), value)
-                self.assertEqual(stated_unit(text), unit)
-        [measurement] = extract_dimensions_from_ocr(
-            [{"text": "Ø12.5mm", "confidence": 0.9, "bbox": None}]
-        )
-        self.assertEqual((measurement["value"], measurement["unit"]), (12.5, "mm"))
-
-
 class InchCalloutRegressionTests(unittest.TestCase):
     """Audit fixes: wrong inch callouts must never come out as verified."""
 

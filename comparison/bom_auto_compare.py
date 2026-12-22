@@ -159,7 +159,10 @@ def _result_status(part, report):
     ):
         return "NO DIMENSIONS"
     results = report["results"].values()
-    if any(r["requirements_satisfied"] for r in results):
+    if any(
+        r["requirements_satisfied"] and not r.get("uncompared_sizes")
+        for r in results
+    ):
         return "PASS"
     if any(
         any(r["pending_review"].values())

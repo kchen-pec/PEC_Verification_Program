@@ -203,6 +203,36 @@ class Case(tuple):
         return '\n' + _describe(self[0]['details']['DETAIL C'], self[1])
 
 
+@pytest.mark.parametrize('labelled', [True, False])
+def test_report_scope_never_passes_an_unmatched_size(labelled):
+    """Imported report rows use scope 'cutout_diameter' (compare_report_part)."""
+    seen = {'PASS': 0, 'other': 0}
+
+    @settings(max_examples=700, derandomize=True, database=None, deadline=None,
+              suppress_health_check=[HealthCheck.too_slow])
+    @given(cases())
+    def check(case):
+        panel, part = case
+        detail = panel['details']['DETAIL C']
+        if not labelled:
+            # Keep only the opening and holes: the part never prints the spacing.
+            detail['measurements'] = [
+                m for m in detail['measurements']
+                if _is_cutout(m) or m['category'] == 'diameter']
+            for item in [m for s in ('measurements', *UNREAD) for m in detail.get(s, [])]:
+                item['feature'] = None
+                item['display_value'] = str(item['value'])
+        status = compare_detail_to_part(
+            panel, part, 'DETAIL C', comparison_mode='displayed_values',
+            comparison_scope='cutout_diameter')['status']
+        seen['PASS' if status == 'PASS' else 'other'] += 1
+        if status == 'PASS':
+            assert pass_is_justified(detail, part), 'PASS with an unmatched panel size'
+
+    check()
+    assert min(seen.values()) >= 0.02 * sum(seen.values()), seen
+
+
 def test_known_pass_is_still_pass():
     panel, part = dict(_PANEL), _base_part()
     assert compare_detail_to_part(panel, part, 'DETAIL C', comparison_mode='displayed_values')['status'] == 'PASS'
