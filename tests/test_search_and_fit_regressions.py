@@ -47,3 +47,17 @@ def test_part_values_fill_each_panel_size_before_doubling_up():
     report = compare_detail_to_part(
         panel, part, 'A', comparison_mode='displayed_values')
     assert report['status'] == 'PASS', report['missing_from_part']
+
+
+def test_one_pdf_length_printed_twice_does_not_cover_two_panel_sizes():
+    def length(value, name):
+        return dict(_diameter(value, name), category='linear', feature='cutout')
+
+    panel = {'details': {'A': {'measurements': [
+        length(45.0, 'a'), length(45.2, 'b')]}}}
+    part = {'purpose': 'part_measurements', 'part_number': 'X',
+            'source': {'format': 'PDF'},
+            'measurements': [length(45.1, 'c'), length(45.1, 'd')]}
+    report = compare_detail_to_part(
+        panel, part, 'A', comparison_mode='displayed_values')
+    assert report['status'] != 'PASS'

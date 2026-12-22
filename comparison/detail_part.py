@@ -183,7 +183,7 @@ def part_fits_panel(part_item, panel_item):
     return allowed[0] - 1e-6 <= actual <= allowed[1] + 1e-6
 
 
-def _fit_to_panel(panel_items, part_items, counter):
+def _fit_to_panel(panel_items, part_items, counter, *, repeated_callouts):
     """Re-key each part value onto the panel value it fits; others never match.
 
     Counter keys stay exact, so a part value that only coincides with a panel
@@ -223,7 +223,13 @@ def _fit_to_panel(panel_items, part_items, counter):
     # first, tightest upper limit first, places the most holes when bands overlap.
     for target in sorted(needed, key=lambda key: (key[0], key[1])):
         for entry in sorted(
-            (e for e in supply if target in e[2]),
+            (
+                e for e in supply
+                if target in e[2]
+                # A PDF may print one length twice, so two readings must not
+                # cover two panel sizes. Hole counts are checked separately.
+                and not (repeated_callouts and not e[0][0].startswith('diameter'))
+            ),
             key=lambda e: (e[3][1], e[2][target]),
         ):
             taken = min(entry[1], needed[target])
@@ -488,8 +494,12 @@ def compare_detail_to_part(
         if not non_mounting_feature(item)
     ]
     part_measurements, invalid_part = _measurement_counter(part_items)
+    is_pdf = part.get('source', {}).get('format') == 'PDF'
     part_measurements = _fit_to_panel(
-        detail.get('measurements', []), part_items, part_measurements
+        detail.get('measurements', []),
+        part_items,
+        part_measurements,
+        repeated_callouts=is_pdf,
     )
     comparison_part_measurements = part_measurements.copy()
     consumed_cutout_lines = Counter()
@@ -498,7 +508,6 @@ def compare_detail_to_part(
     # checked the source and assigned the feature to the cutout, allow that
     # exact numeric callout to satisfy a diameter requirement. Keep this narrow
     # and auditable; unreviewed or unassigned linear dimensions stay linear.
-    is_pdf = part.get('source', {}).get('format') == 'PDF'
     review_decisions = part.get('review_decisions', {})
     if is_pdf and isinstance(review_decisions, dict):
         cutout_lines = Counter()
@@ -593,6 +602,7 @@ def compare_detail_to_part(
                 detail.get('measurements', []),
                 candidates,
                 _measurement_counter(candidates)[0],
+                repeated_callouts=is_pdf,
             )
 
         without_leads = pending_for(numeric_candidates)
@@ -717,6 +727,7 @@ def compare_detail_to_part(
         detail.get('measurements', []),
         verified_items,
         _measurement_counter(verified_items)[0],
+        repeated_callouts=is_pdf,
     )
     # Holes beside a labelled cutout are not part of the cutout comparison;
     # unless this part accounts for them, the result cannot be a clean PASS.
