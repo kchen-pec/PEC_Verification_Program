@@ -4,14 +4,17 @@ import csv
 from copy import deepcopy
 import json
 import ntpath
+import hashlib
 import os
 from pathlib import Path
+import shutil
 
 from comparison.csv_cells import excel_text, plain_text
 from comparison.pdf_match_memory import _connect, read_reviews, review_identity
 from input.bom_lookup import _text_pattern, _manufacturer_parts
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_dimensions import file_digest
+from output.serialization import atomic_write
 
 FIELDS = (
     'part_number',
@@ -94,6 +97,32 @@ def read_drawing_list(path, project_key, *, cancel=None):
     return links
 
 
+def _copy_path(store, path):
+    name = hashlib.sha256(ntpath.normcase(path).encode()).hexdigest()
+    return str(Path(os.path.abspath(store)).parent / 'linked-pdfs' / f'{name}.pdf')
+
+
+def keep_link_copy(link):
+    """Keep the app's own copy of a linked PDF, so a folder cleanup cannot lose it."""
+    if not link.get('saved_copy') or not link['path']:
+        return
+    try:
+        source, copy = Path(link['path']), Path(link['saved_copy'])
+        original = source.stat()
+        if copy.is_file():
+            kept = copy.stat()
+            if (kept.st_size, int(kept.st_mtime)) == (
+                original.st_size, int(original.st_mtime)
+            ):
+                return
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        with source.open('rb') as stream:
+            atomic_write(copy, lambda target: shutil.copyfileobj(stream, target))
+        os.utime(copy, (original.st_atime, original.st_mtime))
+    except OSError:
+        pass  # The link itself still works; the next search tries again.
+
+
 def import_drawing_list(path, store, project_key, *, cancel=None):
     links = read_drawing_list(path, project_key, cancel=cancel)
     check_search_cancel(cancel)
@@ -116,6 +145,8 @@ def import_drawing_list(path, store, project_key, *, cancel=None):
                 )
     finally:
         connection.close()
+    for link in links:
+        keep_link_copy(dict(link, saved_copy=_copy_path(store, link['path'])))
     return len(links)
 
 
@@ -142,6 +173,8 @@ def read_links(store, errors=None):
                         f'link; the other links are still used: {error}'
                     )
                 continue
+            if link['path']:
+                link['saved_copy'] = _copy_path(store, link['path'])
             links.append(link)
         return links
     finally:
@@ -194,6 +227,20 @@ def apply_drawing_links(
             review_identity(item['bom'], project_key), []
         ):
             check_search_cancel(cancel)
+            reason = 'Engineering drawing link; review model and revision'
+            if link['path']:
+                original = link['path']
+                if original not in available:
+                    available[original] = Path(original).is_file()
+                    if available[original]:
+                        keep_link_copy(link)
+                copy = link.get('saved_copy')
+                if not available[original] and copy and Path(copy).is_file():
+                    reason = (
+                        f'Saved copy; the linked PDF is gone from {original}. '
+                        'Check for a newer revision'
+                    )
+                    link = dict(link, path=copy)
             pattern = (
                 _text_pattern(link['drawing_number'])
                 if link['drawing_number']
@@ -222,7 +269,7 @@ def apply_drawing_links(
                     candidate = dict(
                         path=path,
                         score=0,
-                        reason='Engineering drawing link; review model and revision',
+                        reason=reason,
                         lookup_kind='catalogue',
                     )
                     item['candidates'].append(candidate)
@@ -252,9 +299,16 @@ def apply_drawing_links(
 def _add_linked_catalogue_matches(items, linked_paths, cancel):
     """Suggest a linked PDF for another row only when its model is printed inside."""
     import pymupdf
+    from comparison.all_parts import reference_candidates
     from input.pdf_search import _part_content_identity, _queries
 
-    waiting = [item for item in items if not item['candidates']]
+    # A weak match that is never offered as a reference must not block the link.
+    waiting = [
+        item
+        for item in items
+        if not reference_candidates(item)
+        and not any(c.get('catalogue_link') for c in item['candidates'])
+    ]
     queries = _queries(waiting) if linked_paths and waiting else []
     for path in linked_paths:
         if not queries:
@@ -274,7 +328,12 @@ def _add_linked_catalogue_matches(items, linked_paths, cancel):
                 keys,
                 manufacturer_info=item['bom'].get('manufacturer_info', ''),
             )
-            if not identifiers or rejection:
+            if (
+                not identifiers
+                or rejection
+                # Already listed for this row, perhaps rejected by the user.
+                or any(c['path'] == path for c in item['candidates'])
+            ):
                 remaining.append((item, brands, keys))
                 continue
             item['candidates'].append(
@@ -346,8 +405,6 @@ def export_drawing_list(path, project, store):
     ):
         raise ValueError('Save the drawing list to a separate .csv file')
     # Keep the original CSV intact if writing the replacement fails.
-    from output.serialization import atomic_write
-
     def write(stream):
         writer = csv.DictWriter(stream, fieldnames=FIELDS)
         writer.writeheader()
@@ -371,15 +428,15 @@ def discovery_reason(item):
         if not c.get('rejected')
         and not c.get('drawing_rejection', '').startswith('Unable to read')
     ]
-    if candidates:
-        if any(c.get('catalogue_link') for c in candidates):
-            return 'Engineering drawing link found; open the PDF and review its model, revision and pages.'
-        return 'Choose a drawing and review the exact model/revision; suggestions are not approvals.'
+    if any(c.get('catalogue_link') for c in candidates):
+        return 'Engineering drawing link found; open the PDF and review its model, revision and pages.'
     if any(
         link['availability'] == 'not_accessible'
         for link in item.get('catalogue_links', [])
     ):
         return 'Catalogue drawing unavailable; request the PDF or access from engineering.'
+    if candidates:
+        return 'Choose a drawing and review the exact model/revision; suggestions are not approvals.'
     if item['candidates']:
         return 'Existing candidates were rejected or unreadable; choose another drawing or request the correct PDF.'
     return 'Not found in accessible folders. Request a drawing link or PDF from engineering.'

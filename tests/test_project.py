@@ -7,10 +7,29 @@ from pathlib import Path
 
 import pymupdf
 
-from pipeline.project import prepare_project
+from pipeline.project import dimension_candidates, prepare_project
 
 
 class ProjectTests(unittest.TestCase):
+
+    def test_candidates_use_the_main_size_reader_and_never_guess(self):
+        read = lambda text: [
+            (c["value"], c["quantity"])
+            for c in dimension_candidates([{"text": text, "confidence": None}])
+        ]
+        for text, expected in {
+            "Ø22,3": [(22.3, 1)],
+            "(4) Ø.22": [(0.22, 4)],
+            "2 HOLES Ø.88": [(0.88, 2)],
+            "1-3/16": [(1.1875, 1)],
+            "92 x 45.5 mm": [(92, 1), (45.5, 1)],
+            "5'-6\"": [(None, 1)],  # kept for review, not read as 6
+            "3/0": [(None, 1)],
+            "25": [],
+            "REVISION 1.2": [],
+        }.items():
+            with self.subTest(text=text):
+                self.assertEqual(read(text), expected)
 
     def test_multipage_part_requires_valid_explicit_page_selection_before_output(
         self,

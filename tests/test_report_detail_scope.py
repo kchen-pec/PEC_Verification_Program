@@ -91,6 +91,23 @@ def test_switch_scope_keeps_three_mounts_and_does_not_require_pilot_lights(
     )['results']['DETAIL D']['requirements_satisfied']
 
 
+def test_unlabelled_opening_is_not_a_clean_match_or_a_conflict_match():
+    panel = {'details': {'DETAIL X': {'measurements': [
+        dimension(5.15, 'w', category='linear'),
+        dimension(3.42, 'h', category='linear'),
+        dimension(0.14, 'holes', quantity=4),
+    ]}}}
+    device = part([dimension(0.14, 'p', quantity=4), dimension(9, 'b', category='linear')])
+    for row, expected in (
+        ({}, 'VALUES MATCH / REVIEW'),
+        ({'reference_model_unconfirmed': True}, 'MODEL REVIEW / PARTIAL MATCH'),
+    ):
+        report = compare_report_part(panel, device, row, comparison_mode='displayed_values')
+        result = dict(path='p.pdf', part=device, comparison=report, report_row=row)
+        assert report_result_status(result, 'DETAIL X') == expected
+        assert not report['matching_details']
+
+
 def test_one_pilot_light_is_checked_against_one_slot_in_a_composite_detail(
     panel,
 ):

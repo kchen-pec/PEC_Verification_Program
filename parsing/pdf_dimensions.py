@@ -11,6 +11,9 @@ VALUE = re.compile(
 )
 
 
+# European decimal comma ("22,3"); 3 trailing digits would be a thousands separator.
+_DECIMAL_COMMA = re.compile(r'(?<=\d),(?=\d{1,2}(?!\d))')
+
 _SIDE = rf'({NUMBER})\s*((?:\+/-|±|-\s*0\s*/?\s*\+|\+)\s*{NUMBER}(?:\s*/?\s*-\s*{NUMBER})?)?\s*({UNIT})?'
 _PAIR = re.compile(rf'{_SIDE}\s*[xX×]\s*{_SIDE}', re.I)
 
@@ -20,6 +23,14 @@ def size_pair(text):
 
     '4X .88' (small integer, then a plain decimal) stays a quantity.
     """
+    text = _DECIMAL_COMMA.sub('.', text)
+    # "130.8 mm ±1" is "130.8 ±1 mm".
+    text = re.sub(
+        rf'({UNIT})\s*((?:\+/-|±)\s*{NUMBER})(?![\d.])(?!\s*{UNIT})',
+        r' \2 \1',
+        text,
+        flags=re.I,
+    )
     match = _PAIR.fullmatch(text.strip())
     if not match:
         return None
@@ -153,13 +164,23 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         .replace('\u201d', '"')
         .replace('\u201c', '"'),
     ).strip()
-    # European decimal comma ("22,3"); 3 trailing digits would be a thousands separator.
-    text = re.sub(r'(?<=\d),(?=\d{1,2}(?!\d))', '.', text)
+    text = _DECIMAL_COMMA.sub('.', text)
     # OCR reads the diameter glyph as 0 or O: "022.3", "O.88". A drawing never
     # prints a leading zero before more digits, and "0.88" is left untouched.
     text, glyph_guess = re.subn(
         r'^((?:\d+\s*[Xx×]\s*)?)(?:0(?=\d+\.\d)|[Oo](?=\.?\d))', r'\1Ø', text
     )
+    # 'Ø 30 1.18"' on a "mm, inches" drawing: both units side by side.
+    side = re.fullmatch(
+        r'([Ø⌀∅Φ]?\s*(\d+(?:\.\d+)?)) (\d*\.(\d+)) ?(?:"|in\.?|inch)', text
+    )
+    if (
+        side
+        and (default_unit, alternate_unit) == ('mm', 'inch')
+        and abs(float(side[2]) / 25.4 - float(side[3]))
+        <= 0.5 * 10 ** -len(side[4]) + 1e-9
+    ):
+        text = f'{side[1]} mm ({side[3]} in)'
     # "68 x 68" is a width-by-height pair, not 68 holes; callers split it.
     if size_pair(text):
         return None

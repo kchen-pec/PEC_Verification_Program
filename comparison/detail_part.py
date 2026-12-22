@@ -799,6 +799,37 @@ def compare_detail_to_part(
         review_reasons.append(
             'equal panel sizes are matched by separate PDF readings, which may be one dimension printed twice; confirm on the drawing, then set the quantity in the PDF review'
         )
+    # Without a CUTOUT label the opening's own size looks like panel spacing,
+    # so sizes set aside here must be shown unless this part has them too.
+    uncompared_sizes = []
+    if comparison_scope == 'cutout_diameter' and not cutout_items:
+        set_aside = [
+            item
+            for item in layout_requirements
+            if item.get('section') == 'measurements'
+            and item.get('category') == 'linear'
+        ]
+        needed = _measurement_counter(set_aside)[0]
+        found = needed & _fit_to_panel(
+            set_aside, part_items, _measurement_counter(part_items)[0],
+            repeated_callouts=is_pdf,
+        )
+        if needed - found or (
+            is_pdf and _lengths_repeated(set_aside, part_items, found)
+        ):
+            uncompared_sizes = set_aside
+        # A size that could not be read cannot be ruled out as the opening.
+        uncompared_sizes = uncompared_sizes + not_compared(panel_detail)
+    uncompared_reason = (
+        'panel sizes without a CUTOUT label were not matched to this part: '
+        + ', '.join(
+            str(item.get('display_value') or item.get('value') or 'unreadable size')
+            for item in uncompared_sizes
+        )
+        + '; check whether they are the opening or only spacing'
+    )
+    if uncompared_sizes:
+        review_reasons.append(uncompared_reason)
     for key, count in consumed_cutout_lines.items():
         verified_part[key] -= count
         if not verified_part[key]:
@@ -855,7 +886,11 @@ def compare_detail_to_part(
     requirement_review = [
         reason
         for reason in review_reasons
-        if reason != 'PDF part page coverage and applicability require review'
+        if reason
+        not in {
+            'PDF part page coverage and applicability require review',
+            uncompared_reason,
+        }
     ]
     requirements_satisfied = (
         bool(panel_measurements or panel_threads)
@@ -872,12 +907,17 @@ def compare_detail_to_part(
         and not unread_thread_counts
     )
     if comparison_mode == 'displayed_values' and requirements_satisfied:
-        status = 'PASS'
+        status = 'REVIEW' if uncompared_sizes else 'PASS'
     elif comparison_mode == 'displayed_values' and (
         missing_measurements or missing_threads
     ):
         status = (
-            'REVIEW' if matched_measurements or matched_threads else 'MISSING'
+            'REVIEW'
+            if matched_measurements
+            or matched_threads
+            or pending_measurements
+            or pending_threads
+            else 'MISSING'
         )
     if (
         comparison_scope == 'cutout_diameter'
@@ -929,6 +969,7 @@ def compare_detail_to_part(
         if cutout_items
         else 'all',
         'layout_requirements': layout_requirements,
+        'uncompared_sizes': uncompared_sizes,
         'context_requirements': context_requirements,
         'display_units': 'source_drawing',
         'normalized_length_unit': 'mm',
@@ -959,7 +1000,9 @@ def compare_detail_to_part(
         ]
         + (
             [
-                'PASS means all panel values and quantities are matched and none was left unread; other extraction and ownership review notes are reported separately.'
+                'PASS means all compared cutouts and holes are matched; sizes in Panel Layout are not part of it.'
+                if comparison_scope == 'cutout_diameter'
+                else 'PASS means all panel values and quantities are matched and none was left unread; other extraction and ownership review notes are reported separately.'
             ]
             if comparison_mode == 'displayed_values'
             else []

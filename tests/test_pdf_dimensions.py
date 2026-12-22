@@ -675,12 +675,20 @@ def test_unit_after_any_tolerance_form():
 
 
 def test_size_pair_shares_unit_both_ways_and_is_not_a_count():
-    from parsing.dimensions import extract_quantity
-    from parsing.pdf_dimensions import size_pair
+    from parsing.pdf_dimensions import parse_annotation, size_pair
 
     assert size_pair('92 mm x 45') == ['92 mm', '45 mm']
-    assert extract_quantity('92 x 45.5 mm') == 1
-    assert extract_quantity('4X .88') == 4
+    assert parse_annotation('92 x 45.5 mm') is None  # a size, not 92 holes
+    assert size_pair('4X .88') is None
+    assert parse_annotation('4X .88')['quantity'] == 4
+
+
+def test_size_pair_reads_decimal_commas_but_not_thousands():
+    from parsing.pdf_dimensions import size_pair
+
+    assert size_pair('47,6 x 47,6') == ['47.6', '47.6']
+    assert size_pair('28,6mm x 28,6mm') == ['28.6 mm', '28.6 mm']
+    assert size_pair('1,250 x 2,500') is None
 
 
 def test_parenthesized_quantity_suffix_without_space():
@@ -737,3 +745,65 @@ def test_pass_that_drops_the_decimal_point_is_not_a_conflict(order):
         _merge_observation(items, read(first, 0.9))
         _merge_observation(items, read(second, 0.99))
         assert len(items) == 2 and items[0]['conflicting_text'] == [second]
+
+
+def test_ocr_reread_of_printed_text_does_not_cast_doubt_on_it(tmp_path):
+    # Trumeter 4916: OCR read the printed 1.46 again as "146" and "5.46".
+    import pymupdf
+
+    def extract(render_mode=0, cover=False, read='146', height=12):
+        path = tmp_path / f'{render_mode}{cover}{len(read)}{height}.pdf'
+        with pymupdf.open() as document:
+            page = document.new_page(width=200, height=200)
+            page.insert_text((50, 60), '1.46', render_mode=render_mode)
+            if cover:
+                pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 9, 9))
+                page.insert_image(page.rect, pixmap=pixmap)
+            box = page.get_text('words')[0][:4]
+            document.save(path)
+        scale = 300 / 72
+        x0, y0, x1, y1 = (v * scale for v in box)
+        reads = iter([[dict(text=read, confidence=0.99, bbox=dict(
+            x0=x0, y0=y0, x1=x0 + (x1 - x0) * height / 12, y1=y1))]])
+        result = extract_pdf_dimensions(
+            path, 'P', ocr_mode='always', recognize=lambda _: next(reads, []))
+        return [(c['value'], c['conflicting_text'])
+                for c in result['unresolved_dimensions']]
+
+    for read in ('146', '5.46'):
+        assert extract(read=read) == [(1.46, [])]
+    # A hidden scan layer or text under an image is not printed text.
+    assert extract(render_mode=3)[0] == (1.46, ['146'])
+    assert extract(cover=True)[0] == (1.46, ['146'])
+    # A symbol the text lacks, or a longer line around it, is new information.
+    assert extract(read='Ø1.46')[0] == (1.46, ['Ø1.46'])
+    assert extract(read='1.46 x 92', height=40)[0][1]
+
+
+def test_mm_and_inch_printed_side_by_side():
+    # ABB CL-100 catalogue p. 105, legend "Dimensions (mm,inches)".
+    from parsing.pdf_dimensions import parse_annotation
+
+    hole = parse_annotation('Ø  30 1.18"', 'mm', 'inch')
+    assert (hole['category'], hole['value'], hole['unit']) == ('diameter', 30, 'mm')
+    assert hole['alternate'] == {'value': 1.18, 'unit': 'inch'}
+    assert not parse_annotation('13 0.51"', 'mm', 'inch')['bare_integer']
+    assert parse_annotation('Ø 30 1.28"', 'mm', 'inch') is None  # disagree
+    assert parse_annotation('Ø 30 1.18"') is None  # no legend
+
+
+def test_cutout_pair_with_the_unit_before_its_tolerance(tmp_path):
+    # B&R Power Panel T30 (HMI): the cutout is only given in this sentence.
+    import pymupdf
+    from comparison.bom_measurement_checks import numeric_part
+
+    path = tmp_path / 'hmi.pdf'
+    with pymupdf.open() as document:
+        document.new_page().insert_text(
+            (50, 60), 'Cutout dimensions: 130.8 mm ±1 x 86.8 mm ±1')
+        document.save(path)
+    part, _ = numeric_part(extract_pdf_dimensions(path, 'HMI', ocr_mode='never'))
+    assert [
+        (m['value'], m['unit'], m['tolerance']['plus'], m['tolerance']['minus'], m['feature'])
+        for m in part['measurements']
+    ] == [(130.8, 'mm', 1, 1, 'cutout'), (86.8, 'mm', 1, 1, 'cutout')]

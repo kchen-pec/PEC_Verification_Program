@@ -317,3 +317,12 @@ def test_reading_a_saved_bom_check_keeps_it_from_the_prune(tmp_path):
     (tmp_path / 'pdf-cache').mkdir()
     assert prune_stale_pdf_cache(tmp_path / 'pdf-cache') == 0
     assert path.exists()
+
+
+def test_old_folder_list_warns_that_new_pdfs_are_missing():
+    from bom_pdf_ui import folder_list_age
+
+    day = 86400
+    assert '\u26a0' not in folder_list_age(100 * day, now=114 * day)
+    old = folder_list_age(100 * day, now=155 * day)
+    assert '55 days old' in old and 'Refresh folders' in old
