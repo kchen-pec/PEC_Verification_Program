@@ -64,6 +64,11 @@ class DetailPartComparisonTests(unittest.TestCase):
         part['coverage_confirmed'] = False
         for thread in part['thread_callouts']:
             thread['status'] = 'RESOLVED'
+        # One reading for both equal sizes: two could be a repeated dimension.
+        part['measurements'] = [
+            dict(measurement(0.47, 'A1'), quantity=2),
+            measurement(0.37, 'A3'),
+        ]
         part['measurements'].append(measurement(99, 'EXTRA'))
         report = compare_detail_to_part(
             panel, part, 'DETAIL A', comparison_mode='displayed_values'
