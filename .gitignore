@@ -27,7 +27,6 @@ graphify-out/
 /output/*/
 .playwright-cli/
 *.zip
-verify_pompano_all_parts_4.bat
 .hypothesis/
 
 # Agent worktrees and local Claude settings

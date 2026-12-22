@@ -273,8 +273,7 @@ To run the regression suite and the same lint check used by CI:
 .\venv\Scripts\python.exe -m ruff check .
 ```
 
-The default test suite covers `tests/`. The optional agent harness has its own
-[installation and tests](agent-harness/cli_anything/pec/README.md).
+The test suite covers `tests/`.
 
 ## Compare a panel with parts
 
@@ -802,11 +801,6 @@ reports without the embedded inventory cannot be imported with this action.
 Document IDs open the relevant page in the separate PDF when a valid page
 hint is available, and otherwise open its first page. ZIP export remains
 available when a copy of the reference files is needed.
-
-For the current Pompano check, run `verify_pompano_all_parts_4.bat` to open
-`Desktop\All Parts (4).pdf` against the previously used
-`Downloads\73-454-699-02-03 Swing Panels.dxf` in Verification. The launcher uses
-the source app and leaves both input files unchanged.
 
 New All Parts reports use a summary overview and four main columns: outline,
 location and quantity; part number and description; manufacturer/model; and
