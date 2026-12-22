@@ -285,9 +285,13 @@ def _text_pattern(value):
     pieces = re.findall(r"[A-Z]+|[0-9]+", value.upper())
     if not pieces:
         return None
+    # The first character leads so re can skip straight to it; a leading
+    # lookbehind is tried at every position, ~15x slower over cached PDF text.
+    first, rest = pieces[0][0], pieces[0][1:]
     return re.compile(
-        r"(?<![A-Z0-9])"
-        + r"[^A-Z0-9]*".join(re.escape(piece) for piece in pieces)
+        first
+        + r"(?<![A-Z0-9].)"
+        + r"[^A-Z0-9]*".join([rest, *pieces[1:]])
         + r"(?![A-Z0-9])"
     )
 

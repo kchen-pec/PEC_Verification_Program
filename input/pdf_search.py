@@ -137,9 +137,6 @@ def cached_identifier_paths(
                         )
     if not keys:
         return []
-    seeds = re.compile(
-        '|'.join(re.escape(k) for k in sorted(keys, key=len, reverse=True))
-    )
     allowed = {os.path.normcase(os.path.abspath(p)): p for p in paths}
     found = []
     count = 0
@@ -206,16 +203,19 @@ def cached_identifier_paths(
             if _project_document(Path(path), pages):
                 continue
             text = '\n'.join(pages).upper()
-            active = {match.group() for match in seeds.finditer(_compact(text))}
-            if active and any(
+            compact = _compact(text)
+            # Test every seed: one alternation regex skips a part number that
+            # sits inside or across another row's, losing that row's PDF.
+            if any(
                 pattern.search(text)
                 and (
                     kind == 'internal'
                     or not brands
                     or any(b.search(text) for b in brands)
                 )
-                for seed in active
-                for pattern, kind, brands in keys[seed]
+                for seed, rows in keys.items()
+                if seed in compact
+                for pattern, kind, brands in rows
             ):
                 found.append(allowed[key])
     if report is not None:

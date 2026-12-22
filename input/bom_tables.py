@@ -85,7 +85,7 @@ FOOTER_LABELS = {
 
 def _compact(value):
     """Part numbers and labels compared without case, spaces or punctuation."""
-    return re.sub(r"[^A-Z0-9]", "", str(value).upper())
+    return "".join(re.findall(r"[A-Z0-9]+", str(value).upper()))
 
 
 def _item_value(text):
