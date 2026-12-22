@@ -232,8 +232,7 @@ incomplete until that search finishes. Readable PDFs without image-bearing or
 unreadable pages skip the scan fallback. Printed primary-model or manufacturer
 conflicts prevent automatic identity matching, even when the filename matches.
 
-Local measurements are saved under `artifacts/qa/workflow-speed-*.json` and
-`artifacts/qa/mixed-ocr-speed.json`. A 63-row, 600-PDF cold discovery benchmark
+In local measurements, a 63-row, 600-PDF cold discovery benchmark
 more than halved its runtime with identical matches. A mixed-page live OCR check
 with both paths warmed fell from 95.98 seconds to 5.34 seconds while retaining
 native dimensions and recovering the scanned cutout. These measurements do not establish a runtime
