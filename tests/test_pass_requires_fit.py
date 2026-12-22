@@ -94,6 +94,19 @@ def _counts_agree(holes, drills, total):
     return True
 
 
+def _lengths_confirmed(required, offered):
+    """Equal lengths need one PDF reading that carries the whole count."""
+    lengths = [item for item in required if item['category'] == 'linear']
+    for length in lengths:
+        size = _mm(length['value'], length['unit'])
+        count = sum(item.get('quantity', 1) for item in lengths
+                    if abs(_mm(item['value'], item['unit']) - size) < 1e-9)
+        if count > 1 and not any(_fits(p, length) and p.get('quantity', 1) >= count
+                                 for p in offered):
+            return False
+    return True
+
+
 UNREAD = ('invalid_measurements', 'unresolved_dimensions', 'unverified_measurements')
 
 
@@ -117,6 +130,7 @@ def pass_is_justified(detail, part):
               if not cutouts or _is_cutout(item) or item['category'] == 'diameter']
     return (not unread
             and _every_unit_matched(required, offered)
+            and (part['source']['format'] != 'PDF' or _lengths_confirmed(required, offered))
             and all(any(_fits(p, hole) for p in offered) for hole in side_holes)
             and _counts_agree(holes, drills, max if part['source']['format'] == 'PDF' else sum))
 
@@ -219,6 +233,24 @@ def test_repeated_pdf_callout_is_one_hole():
     # "0.20" printed over "(5.1)", or the same hole in two views.
     assert _holes(1, 1, cutout=False, source='PDF', repeats=2) == 'PASS'
     assert _holes(1, 4, cutout=False, source='PDF', repeats=2) == 'REVIEW'
+
+
+@pytest.mark.parametrize('source, readings, expected', [
+    ('PDF', [(45, 1), (45, 1), (60, 1)], 'REVIEW'),  # width printed twice
+    ('PDF', [(45, 2)], 'PASS'),  # "45 SQ", or quantity set in the PDF review
+    ('DXF', [(45, 1), (45, 1)], 'PASS'),  # CAD lists each side once
+])
+def test_repeated_pdf_length_is_not_a_square_cutout(source, readings, expected):
+    def side(value, quantity=1):
+        return dict(category='linear', value=value, unit='mm', quantity=quantity,
+                    verified=True, feature='cutout')
+
+    panel = {'details': {'A': {'measurements': [side(45), side(45)]}}}
+    part = dict(purpose='part_measurements', part_number='X', source={'format': source},
+                coverage_confirmed=True, measurements=[side(*r) for r in readings])
+    report = compare_detail_to_part(panel, part, 'A', comparison_mode='displayed_values')
+    assert report['status'] == expected
+    assert pass_is_justified(panel['details']['A'], part) == (expected == 'PASS')
 
 
 def test_pass_requires_a_fitting_part_measurement_for_every_requirement():

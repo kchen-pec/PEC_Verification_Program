@@ -391,6 +391,32 @@ def _hole_counts_differ(panel_holes, part_holes, *, repeated_callouts):
     return any(total(offered[i][1] for i in fits) != count for fits, count in groups)
 
 
+def _lengths_repeated(panel_items, part_items, matched):
+    """True when equal panel lengths are matched only by adding PDF readings.
+
+    A PDF may print one length twice, so two 45 mm readings do not prove a
+    45 x 45 cutout. A single reading with the full quantity does ("45 SQ", or
+    a quantity set in the PDF review).
+    """
+    for panel_item in panel_items:
+        try:
+            key = measurement_key(panel_item)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if panel_item['category'] != 'linear' or matched[key] < 2:
+            continue
+        largest = 0
+        for item in part_items:
+            try:
+                if part_fits_panel(item, panel_item) or measurement_key(item) == key:
+                    largest = max(largest, _quantity(item.get('quantity', 1)))
+            except (KeyError, TypeError, ValueError):
+                continue
+        if largest < matched[key]:
+            return True
+    return False
+
+
 def compare_detail_to_part(
     panel,
     part,
@@ -766,6 +792,13 @@ def compare_detail_to_part(
         review_reasons.append(
             'hole counts differ between the panel and the part drawing'
         )
+    lengths_repeated = is_pdf and _lengths_repeated(
+        detail.get('measurements', []), part_items, matched_measurements
+    )
+    if lengths_repeated:
+        review_reasons.append(
+            'equal panel sizes are matched by separate PDF readings, which may be one dimension printed twice; confirm on the drawing, then set the quantity in the PDF review'
+        )
     for key, count in consumed_cutout_lines.items():
         verified_part[key] -= count
         if not verified_part[key]:
@@ -833,6 +866,7 @@ def compare_detail_to_part(
         and (comparison_mode == 'displayed_values' or not requirement_review)
         and not unchecked_holes
         and not counts_differ
+        and not lengths_repeated
         and not unchecked_callouts
         and not unread_dimensions
         and not unread_thread_counts
