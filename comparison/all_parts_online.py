@@ -17,7 +17,7 @@ from input.pdf_catalogue import check_search_cancel
 from output.serialization import atomic_write
 from input.pdf_folder_index import write_snapshot
 from comparison.pdf_choices import manufacturer_model_match, part_number_match
-from comparison.all_parts import apply_rejections, inspect_references, reference_candidates, validate_sources
+from comparison.all_parts import apply_rejections, inspect_references, reference_candidates, settled_references, validate_sources
 
 
 class _SearchPage(HtmlPage):
@@ -162,7 +162,7 @@ def download_missing_pdfs(
     updated = deepcopy(result)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    unresolved = [r for r in updated['records'] if not reference_candidates(r)]
+    unresolved = [r for r in updated['records'] if not settled_references(r)]
     cached = list(directory.glob('*.pdf')) if unresolved else []
     cached_digests = {}
     updated['errors'].extend(

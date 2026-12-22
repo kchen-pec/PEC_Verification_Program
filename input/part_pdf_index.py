@@ -12,6 +12,7 @@ import re
 import time
 
 from comparison.bom_check_cache import cache_key
+from input.bom_lookup import _extended_windows_path
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_dimensions import file_digest
 from input.pdf_folder_index import write_snapshot
@@ -47,6 +48,24 @@ MATCH_FIELDS = (
 
 
 @lru_cache(maxsize=1)
+def unusable_pdf(path):
+    """True when searching again cannot help: the file is gone or is not a PDF."""
+    try:
+        with open(_extended_windows_path(path), 'rb') as stream:
+            return b'%PDF' not in stream.read(1024)
+    except FileNotFoundError:
+        # An unreachable server must not count as a deleted file.
+        return os.path.isdir(_extended_windows_path(os.path.dirname(path)))
+    except OSError:
+        return False
+
+
+def only_unusable_pdfs(errors):
+    """One broken PDF must not stop every other lookup from being saved."""
+    named = [re.match(r'(.+?\.pdf): ', str(e), re.I) for e in errors]
+    return all(m and unusable_pdf(m[1]) for m in named)
+
+
 def search_rules_fingerprint():
     digest = hashlib.sha256(b'part-pdf-index-v1')
     for name in (
@@ -267,6 +286,8 @@ class PartPdfIndex:
                             pending_hashes[path] = file_digest(path)
                         digest = pending_hashes[path]
                     except (OSError, ValueError, RuntimeError):
+                        if unusable_pdf(path):
+                            continue
                         return  # Incomplete searches must not become saved coverage.
                 if (
                     path in self.hashes

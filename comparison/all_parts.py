@@ -18,7 +18,7 @@ from input.bom_sources import bom_paths
 from input.pdf_catalogue import PdfCatalogue, check_search_cancel
 from input.pdf_dimensions import file_digest
 from input.pdf_folder_index import indexed_pdfs
-from input.part_pdf_index import PartPdfIndex
+from input.part_pdf_index import PartPdfIndex, only_unusable_pdfs
 from input.pdf_search import (
     _project_document,
     cached_identifier_paths,
@@ -385,13 +385,29 @@ def _individual_part_pdf(candidate, row):
 
 def reference_candidates(record):
     """Only inspected PDFs for this individual part count as available."""
-    return [
+    found = [
         c
         for c in record['candidates']
         if not c.get('rejected')
         and (c.get('part_document') or c.get('reference_only'))
         and _individual_part_pdf(c, record.get('bom', {}))
     ]
+    return [c for c in found if not _filename_lead(c)] or found
+
+
+def _filename_lead(candidate):
+    """A shared or series drawing known only by filename; anything better wins."""
+    return bool(
+        candidate.get('family_reference')
+        and not candidate.get('identity_pages')
+        and not candidate.get('manual')
+        and candidate.get('pdf_review', {}).get('status') != 'approved'
+    )
+
+
+def settled_references(record):
+    """References good enough to stop searching for a better PDF."""
+    return [c for c in reference_candidates(record) if not _filename_lead(c)]
 
 
 def reference_choices(record):
@@ -1087,7 +1103,7 @@ def search_staged_references(
         unresolved = [
             r
             for r in result['records']
-            if deep_scan or not reference_candidates(r)
+            if deep_scan or not settled_references(r)
         ]
         if not unresolved:
             break
@@ -1169,7 +1185,7 @@ def search_staged_references(
             source_digests=source_digests,
             reference_only=True,
             deep_scan=deep_scan,
-            has_reference=reference_candidates,
+            has_reference=settled_references,
             on_result=(lambda: on_result(result)) if on_result else None,
         )
     )
@@ -1390,7 +1406,7 @@ def _search_reference_stage(
                 if (
                     _individual_part_pdf(c, r['bom'])
                     or c.get('catalogue_link')
-                    or c.get('lookup_kind') == 'model_family'
+                    or c.get('lookup_kind') in {'model_family', 'drawing_family'}
                 )
                 and not c.get('reference_inspected')
             ],
@@ -1408,7 +1424,7 @@ def _search_reference_stage(
         )
     )
     validate_sources(result, cancel=cancel)
-    if not result['errors']:
+    if only_unusable_pdfs(result['errors']):
         index.save(
             records, dict(path=str(bom_path), sha256=file_digest(bom_path))
         )

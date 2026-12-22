@@ -898,7 +898,9 @@ def build_bom_inventory(
     from comparison.pdf_shortlist import resolve_project_shortlists
 
     resolve_project_shortlists(result, cancel=cancel, progress=progress)
-    if not errors and part_index is not None:
+    from input.part_pdf_index import only_unusable_pdfs
+
+    if part_index is not None and only_unusable_pdfs(errors):
         part_index.save(discovered, {"path": str(path), "sha256": digest})
     if staged_result is not None:
         result["search_stages"] = staged_result["search_stages"]
