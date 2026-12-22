@@ -10,7 +10,7 @@ from comparison.all_parts import (
     search_staged_references,
     settled_references,
 )
-from input.part_pdf_index import only_unusable_pdfs
+from input.part_pdf_index import only_unusable_pdfs, unusable_pdf
 from input.pdf_dimensions import file_digest
 from input.pdf_search import shared_drawing_covers
 from tests.test_bom_pdf_inventory import make_pdf
@@ -113,3 +113,11 @@ def test_only_missing_or_broken_files_allow_saving(tmp_path):
     assert not only_unusable_pdfs([f'{good}: [Errno 13] Permission denied'])
     assert not only_unusable_pdfs([f'{tmp_path / "offline" / "a.pdf"}: [Errno 2]'])
     assert not only_unusable_pdfs(['PDF text cache unavailable'])
+
+
+def test_a_repaired_pdf_is_noticed_without_restarting(tmp_path):
+    pdf = tmp_path / 'part.pdf'
+    pdf.write_bytes(b'')
+    assert unusable_pdf(str(pdf))
+    make_pdf(pdf, ['PART'])
+    assert not unusable_pdf(str(pdf))

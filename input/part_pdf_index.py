@@ -47,7 +47,6 @@ MATCH_FIELDS = (
 )
 
 
-@lru_cache(maxsize=1)
 def unusable_pdf(path):
     """True when searching again cannot help: the file is gone or is not a PDF."""
     try:
@@ -66,6 +65,7 @@ def only_unusable_pdfs(errors):
     return all(m and unusable_pdf(m[1]) for m in named)
 
 
+@lru_cache(maxsize=1)
 def search_rules_fingerprint():
     digest = hashlib.sha256(b'part-pdf-index-v1')
     for name in (
