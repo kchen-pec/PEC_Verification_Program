@@ -30,6 +30,19 @@ def _bom(item, location, manufacturer, description="CONTROL SWITCH"):
 
 class MaterialBomTests(unittest.TestCase):
 
+    def test_letter_and_digit_lookalikes_are_a_misread_not_a_conflict(self):
+        for bom_model, drawing, expected in (
+            ("VULCAN - OS1408-400B", "VULCAN - 0S1408-400B", "REVIEW"),
+            ("HUBBELL - GFSG5262I", "HUBBELL - GFSG52621", "REVIEW"),
+            ("VULCAN - OS1408-400B", "VULCAN - 0S1409-400B", "DIFFERENCE"),
+        ):
+            [result] = compare_rows(
+                [_material("CH1", drawing, "STRIP HEATER")],
+                [_bom("1", "CH1", bom_model, "STRIP HEATER")],
+            )
+            with self.subTest(drawing=drawing):
+                self.assertEqual(result["status"], expected)
+
     def test_part_search_checks_both_documents_and_respects_issue_filter(self):
         thermostat = {
             "status": "MATCH",

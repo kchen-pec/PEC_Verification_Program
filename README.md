@@ -131,6 +131,9 @@ Report exports retain all distinct qualified PDFs per part from the searched dat
 folders, with readable dimensional drawings first. Matched PDFs without readable dimensions
 stay linked as **Needs review**. Explicit engineering links can retain PDFs
 outside those folders when their part identity and current contents validate.
+The app keeps its own copy of each linked PDF in
+`%LOCALAPPDATA%\PanelPartVerification\linked-pdfs`. If the original is gone, the
+copy is used and labeled as a saved copy, so check for a newer revision.
 Downloads require an explicit link to that exact file on the row; an outside
 reference does not gain approval simply by being included in the report.
 Report screening reuses completed scan readings without starting OCR.
@@ -303,7 +306,7 @@ for you, asking for the panel DXFs if none are chosen; there is nothing to
 export or import. If Verification already has results, the PDF opens instead;
 click **Verify parts** to replace them with the new report.
 
-For a PEC drawing number such as `73-253-913-001`, it searches filenames for that part number first and can also suggest a file containing the full manufacturer model. For a `W-` part number, it searches both the exact internal number and the BOM row's manufacturer model, including numbers found inside searchable PDFs. Punctuation differences in identifiers are allowed, but a longer model variant is not treated as an exact match. A shortened model or family number is suggested only when the filename also contains the manufacturer; those results are labeled for variant review. Generic codes such as `HMI` are not treated as unique part numbers. The results show the BOM item, quantity, part number, manufacturer information, page, and candidate PDF paths. Double-click a candidate to open it, or copy its path.
+For a PEC drawing number such as `73-253-913-001`, it searches filenames for that part number first and can also suggest a file containing the full manufacturer model. For a `W-` part number, it searches both the exact internal number and the BOM row's manufacturer model, including numbers found inside searchable PDFs. Punctuation differences in identifiers are allowed, but a longer model variant is not treated as an exact match. A shortened model or family number is suggested only when the filename also contains the manufacturer; those results are labeled for variant review. When no exact PDF exists, a drawing shared by several component suffixes is offered as **Needs review** (`73-350-074 Rev 02` for `73-350-074-856`), unless its filename names other suffixes. A scanned series sheet such as `Vulcan OS14.pdf` is offered the same way for a Vulcan `OS1408-400B`. Generic codes such as `HMI` are not treated as unique part numbers. The results show the BOM item, quantity, part number, manufacturer information, page, and candidate PDF paths. Double-click a candidate to open it, or copy its path.
 
 Filename results are suggestions. Open each PDF and check its product identity, revision, and applicable cutout information before using it as part evidence. A missing or ambiguous result remains unresolved; the finder does not create a comparison PASS.
 
@@ -339,7 +342,7 @@ link** with a review note to save it. **Clear link** removes only that mapping;
 
 Open the top-level **BOM Verification** tab. Choose the scanned material-list drawing and the searchable actual BOM PDF, enter the material-reference page number (page 1 for the Pompano drawing), and click **Compare**. The tab OCRs the full selected page and finds material tables by their column headers, so the table can move on the page. It compares each device's manufacturer reference with the BOM item, location, and description. Use **Search parts** to filter the results as you type by device, PEC part number, manufacturer model, or description. **Issues only** shows differences and rows needing review; turn it off to include matched parts in your search. Select a row to see both source descriptions, PDF pages, and the BOM item. Use **Open material list** and **Open BOM** to inspect the originals, or **Save JSON** for a report with source coordinates and file hashes.
 
-**DIFFERENCE** flags a conflicting model or a recognized temperature-range conflict. **NOT FOUND** means no plausible BOM row was found. **REVIEW** covers different printed voltage values, ambiguous matches, OCR uncertainty, missing device tags, and Hitachi internal breaker or switch components that may not have separate Phoenix BOM rows. These are leads for checking the PDFs; OCR and table coverage are not automatically approved. The material table has no explicit quantities, so this tab does not confirm BOM quantities. The existing panel-to-part comparison remains separate.
+**DIFFERENCE** flags a conflicting model or a recognized temperature-range conflict. **NOT FOUND** means no plausible BOM row was found. **REVIEW** covers different printed voltage values, ambiguous matches, OCR uncertainty, models that differ only by O/0 or I/1 (usually a scan misread), missing device tags, and Hitachi internal breaker or switch components that may not have separate Phoenix BOM rows. These are leads for checking the PDFs; OCR and table coverage are not automatically approved. The material table has no explicit quantities, so this tab does not confirm BOM quantities. The existing panel-to-part comparison remains separate.
 
 ### Part types
 
@@ -375,8 +378,8 @@ The left pane groups results by panel detail. A detail heading summarizes its co
 | Result | Meaning |
 | --- | --- |
 | **PASS** | The applicable comparable requirements are satisfied in the selected scope. A panel dimension in scope that could not be read or verified keeps the detail out of PASS until it is corrected. |
-| **MISSING** | No comparable required values match, or a listed required value has no match. |
-| **REVIEW** | Some evidence matches, but a requirement or its evidence still needs attention. |
+| **MISSING** | No comparable required values match, and none are waiting for review. |
+| **REVIEW** | Some evidence matches or is waiting for review, but a requirement or its evidence still needs attention. |
 | **FAIL** | A checked requirement conflicts with reviewed reference evidence in a mode that can establish a failure. |
 
 The panel-to-part comparison in **Verification** has four result tabs:
@@ -385,6 +388,8 @@ The panel-to-part comparison in **Verification** has four result tabs:
 - **Review** groups possible PDF matches that still need approval, extraction and coverage issues, and additional values found in the selected part drawing.
 - **Missing** lists required values not satisfied by their assigned part. Unassigned values remain visible until you assign them. When you select a part row, this tab lists values missing from that part.
 - **Panel Layout** lists spacing, offsets, and other requirements assigned to the panel assembly rather than to a part.
+
+Panel sizes without a CUTOUT label can be either spacing or the opening itself. If the part does not have those sizes, or one could not be read, a report part shows **VALUES MATCH / REVIEW** instead of **VALUES MATCH**, and the review note names the sizes to check. BOM comparisons show **PARTIAL MATCH** for the same case.
 
 Select a measurement row to highlight its source on the drawing previews. PDF evidence opens at its source page and location; DXF evidence highlights its source entity.
 
@@ -463,7 +468,7 @@ Paths are relative to the configuration file. Run:
 .\venv\Scripts\python.exe main.py prepare project.json --output-dir artifacts\project
 ```
 
-The `prepare` command produces extraction candidates with source pages and coordinates. It does not approve dimensions or compare parts. PDFs in `parts_dir` are included automatically; multi-page part PDFs need an explicit `part_pages` entry.
+The `prepare` command produces extraction candidates with source pages and coordinates. It does not approve dimensions or compare parts. A line that looks like a size but cannot be read is kept with an empty value for review. PDFs in `parts_dir` are included automatically; multi-page part PDFs need an explicit `part_pages` entry.
 
 ### Compare reviewed project data
 
@@ -537,6 +542,7 @@ review still run normally. Folder indexes are stored in
 `%LOCALAPPDATA%\PanelPartVerification\folder-index`, outside Windows' temporary
 folder. Existing valid temporary indexes are reused during migration.
 **Last refresh** beside **Refresh folders** shows when that folder list was built.
+After 14 days it also warns that newer PDFs are not found.
 
 In **Parts & PDFs**, repeated references to one BOM item appear as one part row
 per device. The selected row's details retain all supporting
@@ -611,7 +617,10 @@ The first search still discovers the library and builds the lookup. Use
 including when a previously unrelated PDF gains a matching part number. The app
 cannot discover those changes from the saved dictionary alone. Failed or
 canceled searches do not publish partial lookups, and damaged or locked JSON
-falls back to normal discovery.
+falls back to normal discovery. A PDF that was deleted or is not a real PDF (for
+example an empty file) is listed under **Search issues** but does not stop the
+other lookups from being saved. After repairing such a file, click
+**Refresh folders**.
 
 **Parts & PDFs** starts with all equipment, device, part and PDF branches
 collapsed, including when loading a saved project or looking up a switch. Open
@@ -741,7 +750,8 @@ check and appear as `Needs review` references before broader content searches.
 The saved folder and OCR indexes are reused on repeat searches. For remaining
 parts, content searches run in stages: Phil's PDF Files, then Master File.
 Any qualified individual part PDF stops that part's normal lookup, including
-references without readable dimensions. Found references are retained and cached;
+references without readable dimensions. A shared or series drawing known only by
+its filename does not stop it; a better PDF replaces it. Found references are retained and cached;
 only parts still showing **No PDF found** enter the next layer or OCR fallback.
 PDF availability does not approve identity, dimensions or fit.
 The default search stops after Phil's PDF Files and Master File, including their

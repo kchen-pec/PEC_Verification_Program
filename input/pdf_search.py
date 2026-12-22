@@ -925,6 +925,19 @@ def related_mounting_pages(pages, identity_pages):
     return sorted(nearest)
 
 
+def shared_drawing_covers(name, part):
+    """'73-350-074 Rev 02' covers 73-350-074-856; '73-350-074 801-809' does not."""
+    base, _, mark = part.strip().rpartition('-')
+    named = re.search(
+        rf'(?<!\d){re.escape(base)}(?!\d)(?:[-_ ]+(\d{{3}})(?!\d)(?:-(\d{{3}})(?!\d))?)?',
+        name,
+    )
+    if not named:
+        return False
+    first, last = named.groups()
+    return first is None or int(first) <= int(mark) <= int(last or first)
+
+
 def inspect_part_drawings(
     items,
     cache_path,
@@ -1109,10 +1122,12 @@ def inspect_part_drawings(
                             for n, text in enumerate(upper_pages, 1)
                             if family and _text_pattern(family).search(text)
                         ]
+                        # A scan has no text to check; its filename named the series.
+                        scanned = not any(t.strip() for t in upper_pages)
                         branded = (
                             any(
                                 _text_pattern(name).search(
-                                    path.stem + '\n' + '\n'.join(upper_pages)
+                                    path.stem.upper() + '\n' + '\n'.join(upper_pages)
                                 )
                                 for name in _brand_names(brand)
                             )
@@ -1120,7 +1135,7 @@ def inspect_part_drawings(
                             else False
                         )
                         candidate['family_reference'] = bool(
-                            family_pages and branded
+                            (family_pages or scanned) and branded
                         )
                         if candidate['family_reference']:
                             candidate.update(
@@ -1131,6 +1146,25 @@ def inspect_part_drawings(
                                     pages, family_pages
                                 ),
                             )
+                    if (
+                        candidate.get('lookup_kind') == 'drawing_family'
+                        and digest
+                        and not project_document
+                        and shared_drawing_covers(
+                            path.stem, row.get('part_number', '')
+                        )
+                    ):
+                        mark = row['part_number'].strip().rsplit('-', 1)[-1]
+                        candidate.update(
+                            family_reference=True,
+                            reference_only=True,
+                            comparison_eligible=False,
+                            identity_pages=[
+                                n
+                                for n, text in enumerate(upper_pages, 1)
+                                if re.search(rf'(?<![\d.]){mark}(?!\d)', text)
+                            ],
+                        )
                     if (
                         allow_model_ocr
                         and candidate.get('evidence') == 'OCR model field'

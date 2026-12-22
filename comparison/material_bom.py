@@ -526,6 +526,9 @@ def _model_has_suffix(model, text):
     )
 
 
+_LOOKALIKES = str.maketrans('OI', '01')
+
+
 def _candidate_score(material, bom):
     material_reference = _compact(material["manufacturer_info"])
     brand, model = _model_parts(bom["manufacturer_info"])
@@ -722,6 +725,18 @@ def compare_rows(material_rows, bom_rows):
             status, reason = (
                 "REVIEW",
                 "Model base matches, but the material-list suffix or variant needs confirmation",
+            )
+        elif (
+            not exact_model
+            and tag_overlap
+            and _whole_model_in_text(
+                _primary_model(model).upper().translate(_LOOKALIKES),
+                reference.upper().translate(_LOOKALIKES),
+            )
+        ):
+            status, reason = (
+                "REVIEW",
+                "Model differs only by O/0 or I/1; probably a scan misread",
             )
         elif not exact_model and tag_overlap:
             status, reason = (
