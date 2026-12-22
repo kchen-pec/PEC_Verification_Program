@@ -189,15 +189,21 @@ def _fit_to_panel(panel_items, part_items, counter):
     Counter keys stay exact, so a part value that only coincides with a panel
     key after rounding (but is outside the allowed range) is moved aside.
     """
-    targets = []
+    targets, needed = {}, Counter()
     for item in panel_items:
         try:
             key = measurement_key(item)
         except (KeyError, TypeError, ValueError):
             continue
-        if key[2] == 'mm':
-            targets.append((key, item))
+        if key[2] != 'mm':
+            continue
+        targets[key] = item
+        try:
+            needed[key] += _quantity(item.get('quantity', 1))
+        except ValueError:
+            pass
     fitted = Counter(counter)
+    supply = []  # [part key, units not yet placed, {panel key it fits: distance}]
     for item in part_items:
         try:
             key = measurement_key(item)
@@ -206,25 +212,34 @@ def _fit_to_panel(panel_items, part_items, counter):
             continue
         if key[2] != 'mm' or fitted[key] < amount:
             continue
-        matches = [
-            (abs(panel_actual_mm(panel) - key[1]), target)
-            for target, panel in targets
+        fits = {
+            target: abs(panel_actual_mm(panel) - key[1])
+            for target, panel in targets.items()
             if target[0] == key[0] and part_fits_panel(item, panel)
-        ]
-        if matches:
-            target = min(matches)[1]
-        elif any(target == key for target, _ in targets):
-            # Equal after rounding but outside the allowed range: not a match.
-            target = (key[0] + OUTSIDE_FIT,) + key[1:]
-        else:
-            continue
-        if target == key:
-            continue
+        }
         fitted[key] -= amount
-        if not fitted[key]:
-            del fitted[key]
-        fitted[target] += amount
-    return fitted
+        supply.append([key, amount, fits, part_range_mm(item)])
+    # Fill each panel size's quantity before any size takes spares. Smallest size
+    # first, tightest upper limit first, places the most holes when bands overlap.
+    for target in sorted(needed, key=lambda key: (key[0], key[1])):
+        for entry in sorted(
+            (e for e in supply if target in e[2]),
+            key=lambda e: (e[3][1], e[2][target]),
+        ):
+            taken = min(entry[1], needed[target])
+            entry[1] -= taken
+            needed[target] -= taken
+            fitted[target] += taken
+    for key, amount, fits, _ in supply:
+        if not amount:
+            continue
+        if fits:
+            key = min(fits, key=lambda target: (fits[target], target))
+        elif key in targets:
+            # Equal after rounding but outside the allowed range: not a match.
+            key = (key[0] + OUTSIDE_FIT,) + key[1:]
+        fitted[key] += amount
+    return +fitted
 
 
 def _quantity(value):
