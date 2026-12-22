@@ -5,7 +5,6 @@ import ntpath
 from functools import lru_cache
 import re
 
-FUSE_SCOPE_NOTE = "Fuses removed from this project's cutout comparison."
 PART_SCOPE_NOTE = (
     "Fuses and relays removed from this project's cutout comparison."
 )
