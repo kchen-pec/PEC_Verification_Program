@@ -837,8 +837,13 @@ def compare_detail_to_part(
             item.get('source', {}).get('handle')
             for item in panel_detail.get('measurements', [])
         } - {None}
+        def as_length(item):  # an aligned dimension is a slanted linear one
+            aligned = item.get('category') == 'aligned'
+            return dict(item, category='linear') if aligned else item
+
+        part_sizes = [as_length(item) for item in part_items]
         set_aside = [
-            item
+            as_length(item)
             for item in layout_requirements
             if item.get('section') == 'measurements'
             and item.get('category') != 'diameter'
@@ -850,11 +855,11 @@ def compare_detail_to_part(
         ]
         needed, unusable = _measurement_counter(set_aside)
         found = needed & _fit_to_panel(
-            set_aside, part_items, _measurement_counter(part_items)[0],
+            set_aside, part_sizes, _measurement_counter(part_sizes)[0],
             repeated_callouts=is_pdf,
         )
         if unusable or needed - found or (
-            is_pdf and _lengths_repeated(set_aside, part_items, found)
+            is_pdf and _lengths_repeated(set_aside, part_sizes, found)
         ):
             uncompared_sizes = set_aside
         # A size that could not be read cannot be ruled out as the opening.

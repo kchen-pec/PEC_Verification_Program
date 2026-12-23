@@ -117,8 +117,14 @@ def test_an_unlabelled_size_in_an_unusable_unit_blocks_a_clean_match():
     )
 
 
-def test_a_radius_the_part_has_does_not_block():
-    panel, part = inputs('hole_callouts', dim(0.25, 'radius_callout'))
+@pytest.mark.parametrize('section, kind, part_kind', [
+    ('hole_callouts', 'radius_callout', 'radius'),
+    ('measurements', 'aligned', 'linear'),
+    ('measurements', 'aligned', 'aligned'),
+])
+def test_an_unlabelled_size_the_part_has_does_not_block(section, kind, part_kind):
+    panel, part = inputs(section, dim(0.25, kind))
+    part['measurements'].append(dim(3.0, part_kind))
     assert compare(panel, part, 'cutout_diameter')['status'] == 'REVIEW'
-    part['measurements'].append(dim(0.25, 'radius'))
+    part['measurements'].append(dim(0.25, part_kind))
     assert compare(panel, part, 'cutout_diameter')['status'] == 'PASS'
