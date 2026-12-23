@@ -29,6 +29,18 @@ Windows Tkinter app that checks panel DXF drawings against part and BOM PDFs. Se
 
 Saved OCR and PDF data live under `app_cache_root()/PanelPartVerification` (`ocr-raw-v1`, `pdf-cache`, `bom-checks`, `folder-index`). `prune_stale_pdf_cache` removes entries unused for 30 days; reading an OCR entry or a saved BOM check counts as use. Saved OCR files are validated on read (`ocr/cache.py`); a bad file must fall back to real OCR, never crash.
 
+## Rules and what enforces them
+
+When the user corrects you, fix the mistake and add a row here. If a row has no check and the mistake repeats, add one. Drop a row once the mistake can't happen.
+
+| Rule | Enforced by |
+| --- | --- |
+| Anything unchecked on a panel detail blocks a clean match. Use `clean_match()`, not `requirements_satisfied` alone | `tests/test_nothing_left_unchecked.py` (add new kinds of panel item to `LEFTOVERS`) |
+| UI code compares imported report parts only through `compare_report_record` | `tests/test_one_report_comparison.py` |
+| A module that changes what a PDF reads as is in `rules_fingerprint` | `tests/test_rules_fingerprint_list.py` (module list only, not file-content keys) |
+| README and this file name only real files and buttons | `tests/test_docs_name_real_things.py` (paths with a folder, "click **X**" labels) |
+| Before saying the app shows a result, trace it from a button or run it in the window. A function result is not an app result: the BOM tab is discovery-only and never compares | nothing; judgment |
+
 ## Decisions already made
 
 Don't re-propose these unless the trigger changes: no checksum on OCR cache files; no rewrite of the ~1 GB git history; split `bom_pdf_ui.py` and `desktop_app.py` only when already editing them.
