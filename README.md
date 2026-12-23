@@ -387,9 +387,9 @@ The panel-to-part comparison in **Verification** has four result tabs:
 - **Missing** lists required values not satisfied by their assigned part. Unassigned values remain visible until you assign them. When you select a part row, this tab lists values missing from that part.
 - **Panel Layout** lists spacing, offsets, and other requirements assigned to the panel assembly rather than to a part. Holes and thread notes are never put there automatically: they block PASS until a part matches them or you assign them yourself.
 
-Panel sizes without a CUTOUT label can be either spacing or the opening itself. If the part does not have those sizes, or one could not be read, a report part shows **VALUES MATCH / REVIEW** instead of **VALUES MATCH**, and the review note names the sizes to check. BOM comparisons show **PARTIAL MATCH** for the same case.
+Panel sizes without a CUTOUT label can be either spacing or the opening itself. If the part does not have those sizes, or one could not be read, a report part shows **VALUES MATCH / REVIEW** instead of **VALUES MATCH**, and the review note names the sizes to check.
 
-A PDF size you have not reviewed counts as identified only when the drawing marks it as a cutout. If a match needs any other PDF size (it could be the body or bezel), a report part shows **VALUES MATCH / REVIEW** and BOM comparisons show **POSSIBLE MATCH**. This includes most hole diameters. Check the size on the drawing, then accept it in the PDF review or approve it with **Manual Correction**.
+A PDF size you have not reviewed counts as identified only when the drawing marks it as a cutout. If a match needs any other PDF size (it could be the body or bezel), a report part shows **VALUES MATCH / REVIEW**. This includes most hole diameters. Check the size on the drawing, then accept it in the PDF review or approve it with **Manual Correction**.
 
 Select a measurement row to highlight its source on the drawing previews. PDF evidence opens at its source page and location; DXF evidence highlights its source entity.
 
