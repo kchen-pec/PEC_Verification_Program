@@ -37,7 +37,7 @@ def correct_measurement(
     item = dict(deepcopy(original), **changes)
     if (
         item.get('category') not in {'linear', 'diameter', 'radius', 'angle'}
-        or item.get('unit') is None
+        or not item.get('unit')
     ):
         raise ValueError('Choose a valid measurement type and unit')
     measurement_key(item)

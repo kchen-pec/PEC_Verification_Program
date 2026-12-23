@@ -35,8 +35,8 @@ def report(tmp_path):
     make_pdf(
         pdf,
         [
-            'ABB CL-100R\nALL DIMENSIONS IN INCHES\n.875 DIA.',
-            'ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA.',
+            'ABB CL-100R\nALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT',
+            'ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA.\nCUTOUT',
             'ABB CL-400\nSupplier instructions without dimensions',
         ],
     )
@@ -675,7 +675,7 @@ def test_broken_reference_does_not_block_another_pdf(
 ):
     path, bom, pdf, result = report
     other = tmp_path / 'other.pdf'
-    make_pdf(other, ['ABB CL-400\nALL DIMENSIONS IN INCHES\n.875 DIA.'])
+    make_pdf(other, ['ABB CL-400\nALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT'])
 
     def change(m):
         m['records'][3]['candidates'] = [deepcopy(m['records'][0]['candidates'][0])]
@@ -739,7 +739,7 @@ def test_pdf_page_alternatives_remain_independent_references(
 def test_all_distinct_part_pdfs_import_without_duplicate_jobs(report, tmp_path, missing):
     path, _, pdf, _ = report
     alternative = tmp_path / 'alternate-mounting.pdf'
-    make_pdf(alternative, ['ABB CL-100R\nALL DIMENSIONS IN INCHES\n1.00 DIA.'])
+    make_pdf(alternative, ['ABB CL-100R\nALL DIMENSIONS IN INCHES\n1.00 DIA.\nCUTOUT'])
 
     def change(manifest):
         candidates = manifest['records'][0]['candidates']

@@ -389,6 +389,8 @@ The panel-to-part comparison in **Verification** has four result tabs:
 
 Panel sizes without a CUTOUT label can be either spacing or the opening itself. If the part does not have those sizes, or one could not be read, a report part shows **VALUES MATCH / REVIEW** instead of **VALUES MATCH**, and the review note names the sizes to check. BOM comparisons show **PARTIAL MATCH** for the same case.
 
+A PDF size you have not reviewed counts as identified only when the drawing marks it as a cutout. If a match needs any other PDF size (it could be the body or bezel), a report part shows **VALUES MATCH / REVIEW** and BOM comparisons show **POSSIBLE MATCH**. This includes most hole diameters. Check the size on the drawing, then accept it in the PDF review or approve it with **Manual Correction**.
+
 Select a measurement row to highlight its source on the drawing previews. PDF evidence opens at its source page and location; DXF evidence highlights its source entity.
 
 Repeated requirements count separately. A match in one part file does not automatically establish that the part belongs to the panel detail. A value-match PASS does not by itself verify the drawing's geometry, extraction coverage, or part applicability.

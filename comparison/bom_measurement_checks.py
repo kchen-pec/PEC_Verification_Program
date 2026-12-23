@@ -221,6 +221,32 @@ def _unit_twin(value, others):
     return None
 
 
+def with_twin_units(part):
+    """A copy of the part with missing units read from printed inch/mm twins.
+
+    Order is kept and nothing is accepted or verified, so these stay pending.
+    """
+    pending = part.get("unresolved_dimensions", [])
+    if part.get("source", {}).get("format") != "PDF" or any(
+        value.get("unit_twin_confirmed") for value in pending
+    ):
+        return part  # numeric_part has already paired these
+    # Pair against the printed units only, so one inferred unit never seeds another.
+    twins = [
+        None if value.get("unit") else _unit_twin(value, pending)
+        for value in pending
+    ]
+    if not any(twins):
+        return part
+    return dict(
+        part,
+        unresolved_dimensions=[
+            dict(value, unit=twin[0], category=twin[1]) if twin else value
+            for value, twin in zip(pending, twins)
+        ],
+    )
+
+
 def numeric_part(part, *, all_dimensions=False):
     """Accept clear native drawing values for numeric checks, retaining review flags.
 

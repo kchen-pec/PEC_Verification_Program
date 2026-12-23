@@ -164,7 +164,7 @@ def _result_status(part, report):
         for r in results
     ):
         return "PASS"
-    if any(
+    if any(r.get("unidentified_sizes") for r in results) or any(
         any(r["pending_review"].values())
         and not any(r["missing_from_part"].values())
         for r in results
@@ -501,6 +501,7 @@ def _compare_source(
                 name
                 for name, detail in report["results"].items()
                 if detail["requirements_satisfied"]
+                and not detail.get("uncompared_sizes")
             ],
             "source_pdf": dict(source, sha256=digest, pages=pages),
             "panel": {"path": str(panel), "sha256": panel_hash},

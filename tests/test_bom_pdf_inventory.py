@@ -78,8 +78,8 @@ def project_files(tmp_path):
     make_pdf(
         catalog,
         [
-            "ABB CL-100R\nALL DIMENSIONS IN INCHES\n.875 DIA.",
-            "ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA.",
+            "ABB CL-100R\nALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT",
+            "ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA.\nCUTOUT",
         ],
     )
     panel = tmp_path / "panel.dxf"

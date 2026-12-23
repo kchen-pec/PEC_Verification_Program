@@ -417,6 +417,15 @@ def _lengths_repeated(panel_items, part_items, matched):
     return False
 
 
+def _unidentified_size(item):
+    """An unreviewed PDF size that the reader could not tie to a cutout."""
+    return (
+        item.get('source', {}).get('type') == 'PDF'
+        and not item.get('verified')
+        and not item.get('feature')
+    )
+
+
 def compare_detail_to_part(
     panel,
     part,
@@ -443,7 +452,11 @@ def compare_detail_to_part(
         detail = panel['details'][detail_name]
     except KeyError as exc:
         raise ValueError(f'Panel detail not found: {detail_name}') from exc
+    from comparison.bom_measurement_checks import with_twin_units
+
+    part = with_twin_units(part)  # before scoping can drop a twin
     panel_detail = detail  # before any scope narrows it
+    whole_part = part
     layout_requirements = []
     if comparison_scope == 'cutout_diameter':
         from comparison.compatibility_scope import scope_compatibility
@@ -906,6 +919,33 @@ def compare_detail_to_part(
         and not unread_dimensions
         and not unread_thread_counts
     )
+    # A match that needs a size nobody identified (a body or bezel size may
+    # equal the opening) is shown, but sent to review.
+    unidentified_sizes = []
+    values = whole_part.get('measurements', [])
+    identified = [m for m in values if not _unidentified_size(m)]
+    if requirements_satisfied and len(identified) < len(values):
+        without = compare_detail_to_part(
+            panel,
+            dict(whole_part, measurements=identified),
+            detail_name,
+            comparison_mode=comparison_mode,
+            comparison_scope=comparison_scope,
+        )
+        # Also when only they could account for an unlabelled opening.
+        if not without['requirements_satisfied'] or (
+            without['uncompared_sizes'] and not uncompared_sizes
+        ):
+            unidentified_sizes = without['uncompared_sizes'] or [
+                *detail.get('measurements', []),
+                *detail.get('hole_callouts', []),
+            ]
+            uncompared_sizes = uncompared_sizes + unidentified_sizes
+            review_reasons.append(
+                'the matching PDF sizes are not identified as the cutout or hole; '
+                'confirm them on the drawing, then approve them in the PDF review or Manual Correction'
+            )
+            status = 'REVIEW'
     if comparison_mode == 'displayed_values' and requirements_satisfied:
         status = 'REVIEW' if uncompared_sizes else 'PASS'
     elif comparison_mode == 'displayed_values' and (
@@ -970,6 +1010,7 @@ def compare_detail_to_part(
         else 'all',
         'layout_requirements': layout_requirements,
         'uncompared_sizes': uncompared_sizes,
+        'unidentified_sizes': unidentified_sizes,
         'context_requirements': context_requirements,
         'display_units': 'source_drawing',
         'normalized_length_unit': 'mm',
