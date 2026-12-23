@@ -23,7 +23,7 @@ def test_prepare_does_not_compare(tmp_path):
     with patch('desktop_app.extract_dxf', return_value={}), patch(
         'desktop_app.extract_detail_measurements', return_value=panel_data()
     ), patch('desktop_app.render_drawing_png', return_value=b'PNG'), patch(
-        'desktop_app.compare_all_details', side_effect=AssertionError('Verification before assignment')
+        'desktop_app.compare_record', side_effect=AssertionError('Verification before assignment')
     ):
         app._run_comparison()
     done, _ = terminal(app)

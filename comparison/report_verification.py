@@ -622,14 +622,23 @@ def _component_scopes(panel, part, row):
     return scopes
 
 
-def compare_report_record(panel, part, row):
-    """Compare one imported report part. The UI's only way to do it: import,
-    assigned-detail and manual-correction comparisons must follow one rule."""
-    from comparison.bom_measurement_checks import numeric_part
+def compare_record(panel, record, *, comparison_mode, comparison_scope):
+    """Compare one loaded part with the panel. The UI's only way to do it.
 
-    numeric, has_values = numeric_part(part, all_dimensions=True)
+    A record carrying a report_row always follows the report rules, which set
+    their own mode and scope, so no screen can choose the wrong comparison.
+    """
+    from comparison.bom_measurement_checks import numeric_part
+    from comparison.detail_part import compare_all_details
+
+    if 'report_row' not in record:
+        return compare_all_details(
+            panel, record['part'], comparison_mode=comparison_mode,
+            comparison_scope=comparison_scope,
+        )
+    numeric, has_values = numeric_part(record['part'], all_dimensions=True)
     return compare_report_part(
-        panel, numeric, row,
+        panel, numeric, record['report_row'],
         comparison_mode='displayed_values' if has_values else 'verified',
     )
 
