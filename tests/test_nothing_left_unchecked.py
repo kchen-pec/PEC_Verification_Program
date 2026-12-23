@@ -106,7 +106,7 @@ def test_a_kind_nobody_wrote_a_rule_for_blocks_a_clean_match(section, base, scop
     suggested = suggest_assignments(panel, [result], comparison_scope=scope)['A']
     report = compare_assigned_detail(
         panel, 'A', {'p': part}, suggested, comparison_scope=scope,
-        assignments_reviewed=False,
+        assignments_reviewed=True,
     )
     assert report['status'] != 'PASS' and not report['requirements_satisfied']
 

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pymupdf
 import pytest
 
-from comparison.component_assignment import compare_assigned_detail
+from comparison.component_assignment import compare_assigned_detail, suggest_assignments
 from comparison.detail_part import compare_all_details, compare_detail_to_part
 from comparison.report_verification import _model_pages
 from comparison.bom_measurement_checks import numeric_part
@@ -320,7 +320,7 @@ def test_old_page_cache_cannot_hide_new_callout_parsing(tmp_path):
 
 
 @pytest.mark.parametrize(
-    'mode,expected', [('displayed_values', 'PASS'), ('verified', 'REVIEW')]
+    'mode,expected', [('displayed_values', 'REVIEW'), ('verified', 'REVIEW')]
 )
 def test_suggested_ownership_does_not_confirm_a_component(mode, expected):
     panel = {'details': {'A': {'measurements': [dimension(1, 'H1')]}}}
@@ -382,6 +382,38 @@ def test_unchanged_suggestions_require_explicit_review_and_preserve_other_detail
         app.results[0]['comparison']['results']['A']['association_status']
         == 'CONFIRMED'
     )
+
+
+def test_a_suggested_layout_size_shows_review_until_applied():
+    panel = {'details': {'A': {'measurements': [
+        dict(dimension(0.88, 'H1'), category='diameter'),
+        dimension(7.7, 'L1'),
+    ]}}}
+    candidate = part('P', 0.88)
+    candidate['measurements'][0]['category'] = 'diameter'
+    app = object.__new__(PanelPartApp)
+    app.panel_data = panel
+    app.comparison_mode, app.comparison_scope = 'displayed_values', 'cutout_diameter'
+    app.component_assignments, app.component_reports = {}, {}
+    app.results = [dict(path='part', part=candidate, error=None,
+                        comparison=compare_all_details(
+                            panel, candidate,
+                            comparison_mode='displayed_values',
+                            comparison_scope='cutout_diameter'))]
+    mappings = suggest_assignments(
+        panel, app.results, comparison_scope='cutout_diameter')
+    assert mappings['A']['measurements:L1'] == 'assembly'
+
+    def rows():
+        check = app.results[0]['comparison']['results']['A']
+        return app._detail_statuses()['A'], check['status']
+
+    app._apply_component_assignments(mappings, reviewed=False)
+    assert rows() == ('REVIEW', 'REVIEW')
+    app._apply_component_assignments(mappings)  # comparing again
+    assert rows() == ('REVIEW', 'REVIEW')
+    app._apply_component_assignments(mappings, reviewed=True)
+    assert rows() == ('PASS', 'PASS')
 
 
 def test_unitless_numeric_pass_still_has_a_unit_review_note():

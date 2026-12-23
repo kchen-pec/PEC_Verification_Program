@@ -250,9 +250,10 @@ def compare_assigned_detail(
             report['review_reasons'].append(
                 'Automatic ownership suggestions require review in Assign Detail Components; matching values do not establish component ownership'
             )
-            if comparison_mode != 'displayed_values':
+            # A suggestion never passes; MISSING and the like still show.
+            if comparison_mode != 'displayed_values' or report['status'] == 'PASS':
                 report['status'] = 'REVIEW'
-                report['requirements_satisfied'] = False
+            report['requirements_satisfied'] = False
         if unassigned:
             if comparison_mode != 'displayed_values':
                 report['status'] = 'REVIEW'
@@ -287,7 +288,7 @@ def compare_assigned_detail(
     # With reviewed ownership, every participating part must satisfy its scope.
     # Without ownership, a single part must satisfy the entire detail: never
     # combine partial matches from unrelated candidate parts to imply a pass.
-    requirements_satisfied = (
+    requirements_satisfied = assignments_reviewed and (
         all(clean_match(results[part_id]) for part_id in active_parts)
         if active_parts
         else any(clean_match(report) for report in results.values())
@@ -297,7 +298,7 @@ def compare_assigned_detail(
             results.values(), requirements_satisfied=requirements_satisfied
         )
     if items and len(assembly) == len(items):
-        status = 'NOT_APPLICABLE'
+        status = 'NOT_APPLICABLE' if assignments_reviewed else 'REVIEW'
     if comparison_scope == 'cutout_diameter':
         panel_layout = automatic_layout
     return {
