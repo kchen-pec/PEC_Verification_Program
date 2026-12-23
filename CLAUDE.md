@@ -35,7 +35,7 @@ When the user corrects you, fix the mistake and add a row here. If a row has no 
 
 | Rule | Enforced by |
 | --- | --- |
-| Anything unchecked on a panel detail blocks a clean match. Use `clean_match()`, not `requirements_satisfied` alone | `tests/test_nothing_left_unchecked.py` (add new kinds of panel item to `LEFTOVERS`) |
+| Anything unchecked on a panel detail blocks a clean match. Use `clean_match()`, not `requirements_satisfied` alone | `PANEL_ITEM_KINDS` in `comparison/compatibility_scope.py`: a section or category missing there blocks the match. `tests/test_nothing_left_unchecked.py` tries every one that is listed |
 | UI code compares imported report parts only through `compare_report_record` | `tests/test_one_report_comparison.py` |
 | A module that changes what a PDF reads as is in `rules_fingerprint` | `tests/test_rules_fingerprint_list.py` (module list only, not file-content keys) |
 | README and this file name only real files and buttons | `tests/test_docs_name_real_things.py` (paths with a folder, "click **X**" labels) |

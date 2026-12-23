@@ -816,12 +816,14 @@ def report_result_status(result, detail_name=None):
     if any(
         c.get('conflict_values_match')
         for c in ([checks.get(detail_name, {})] if detail_name else checks.values())
-    ) or base == 'VALUES MATCH / REVIEW':
+    ):
         base = 'VALUES MATCH'
     return f'{flag} / {base}' if base in MATCH_STATUSES else flag
 
 
 def _measurement_status(result, detail_name=None):
+    from comparison.detail_part import clean_match
+
     if result.get('comparison', {}).get('ocr_scope_required'):
         return 'CHOOSE PDF PAGES'
     part = result['part']
@@ -841,7 +843,7 @@ def _measurement_status(result, detail_name=None):
         return (
             'VALUES MATCH / REVIEW'
             if result.get('report_row', {}).get('reference_review_required')
-            or all(d.get('uncompared_sizes') for d in met)
+            or not any(clean_match(d) for d in met)
             else 'VALUES MATCH'
         )
     if any(d.get('association_status') == 'TYPE_CANDIDATE' for d in details):

@@ -462,6 +462,7 @@ def compare_detail_to_part(
     except KeyError as exc:
         raise ValueError(f'Panel detail not found: {detail_name}') from exc
     from comparison.bom_measurement_checks import with_twin_units
+    from comparison.compatibility_scope import unknown_items
 
     part = with_twin_units(part)  # before scoping can drop a twin
     panel_detail = detail  # before any scope narrows it
@@ -739,6 +740,12 @@ def compare_detail_to_part(
         review_reasons.append(
             'panel dimensions that could not be read were not compared'
         )
+    unknown = unknown_items(panel_detail)
+    if unknown:
+        review_reasons.append(
+            'panel items of an unknown kind were not compared: '
+            + ', '.join(unknown)
+        )
     if invalid_panel:
         review_reasons.append(
             'panel detail has measurements without numeric values'
@@ -825,18 +832,28 @@ def compare_detail_to_part(
     # so sizes set aside here must be shown unless this part has them too.
     uncompared_sizes = []
     if comparison_scope == 'cutout_diameter' and not cutout_items:
+        # A note repeating a measurement (same handle) is already counted.
+        measured = {
+            item.get('source', {}).get('handle')
+            for item in panel_detail.get('measurements', [])
+        } - {None}
         set_aside = [
             item
             for item in layout_requirements
             if item.get('section') == 'measurements'
-            and item.get('category') == 'linear'
+            and item.get('category') != 'diameter'
+        ] + [
+            dict(item, category='radius')  # the only hole note ever set aside
+            for item in layout_requirements
+            if item.get('section') == 'hole_callouts'
+            and item.get('source', {}).get('handle') not in measured
         ]
-        needed = _measurement_counter(set_aside)[0]
+        needed, unusable = _measurement_counter(set_aside)
         found = needed & _fit_to_panel(
             set_aside, part_items, _measurement_counter(part_items)[0],
             repeated_callouts=is_pdf,
         )
-        if needed - found or (
+        if unusable or needed - found or (
             is_pdf and _lengths_repeated(set_aside, part_items, found)
         ):
             uncompared_sizes = set_aside
@@ -927,6 +944,7 @@ def compare_detail_to_part(
         and not unchecked_callouts
         and not unread_dimensions
         and not unread_thread_counts
+        and not unknown
     )
     # A match that needs a size nobody identified (a body or bezel size may
     # equal the opening) is shown, but sent to review.
@@ -971,6 +989,7 @@ def compare_detail_to_part(
     if (
         comparison_scope == 'cutout_diameter'
         and layout_requirements
+        and not unknown
         and not any(
             detail.get(section)
             for section in (
