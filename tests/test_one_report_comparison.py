@@ -12,13 +12,18 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP = {'venv', '.venv', 'build', 'dist', 'tests', 'artifacts'}
 BENEATH = {
     'compare_report_part', 'compare_all_details', 'compare_detail_to_part',
+    'compare_assigned_detail',
 }
 # File: (what it may use, why it can never hold an imported report part).
 MAY_USE = {
     'comparison/detail_part.py': (BENEATH, 'defines the plain comparison'),
     'comparison/report_verification.py': (BENEATH, 'defines compare_record'),
     'comparison/component_assignment.py': (
-        {'compare_detail_to_part'}, 'compares assigned parts; not for reports'),
+        {'compare_detail_to_part', 'compare_assigned_detail'},
+        'compares assigned parts; report rows are kept out by desktop_app'),
+    'desktop_app.py': (
+        {'compare_assigned_detail'},
+        'Assign Detail Components, which is off for imported reports'),
     'comparison/component_cross_reference.py': (
         {'compare_all_details'}, 'part DXFs picked by hand'),
     'comparison/bom_auto_compare.py': (
@@ -54,4 +59,4 @@ def test_only_compare_record_decides_how_a_loaded_part_is_compared():
             f'{name} uses {sorted(extra)}: call compare_record from '
             'comparison/report_verification.py, which applies the report rules'
         )
-    assert {'desktop_app.py', 'detail_assignment_ui.py', *MAY_USE} <= checked
+    assert {'detail_assignment_ui.py', *MAY_USE} <= checked
