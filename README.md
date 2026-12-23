@@ -385,7 +385,7 @@ The panel-to-part comparison in **Verification** has four result tabs:
 - **Matched** lists matches from the loaded part drawings for the selected detail. Each row retains its source file; counts from different candidate parts are not added together.
 - **Review** groups possible PDF matches that still need approval, extraction and coverage issues, and additional values found in the selected part drawing.
 - **Missing** lists required values not satisfied by their assigned part. Unassigned values remain visible until you assign them. When you select a part row, this tab lists values missing from that part.
-- **Panel Layout** lists spacing, offsets, and other requirements assigned to the panel assembly rather than to a part.
+- **Panel Layout** lists spacing, offsets, and other requirements assigned to the panel assembly rather than to a part. Holes and thread notes are never put there automatically: they block PASS until a part matches them or you assign them yourself.
 
 Panel sizes without a CUTOUT label can be either spacing or the opening itself. If the part does not have those sizes, or one could not be read, a report part shows **VALUES MATCH / REVIEW** instead of **VALUES MATCH**, and the review note names the sizes to check. BOM comparisons show **PARTIAL MATCH** for the same case.
 

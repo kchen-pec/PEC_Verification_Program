@@ -54,11 +54,12 @@ def suggest_assignments(panel, results, *, comparison_scope='all'):
         items = requirements(detail)
         mapping = {key: None for key in items}
         if comparison_scope == 'cutout_diameter':
-            from comparison.compatibility_scope import panel_layout
+            from comparison.compatibility_scope import hole_requirement, panel_layout
 
             layout = panel_layout(detail, parts)
             for item in layout.get('requirements', []):
-                if item['requirement_id'] in mapping:
+                # Only a person may move a hole to Panel Layout.
+                if item['requirement_id'] in mapping and not hole_requirement(item):
                     mapping[item['requirement_id']] = 'assembly'
 
         capacities = {}
@@ -170,11 +171,14 @@ def compare_assigned_detail(
     unassigned = [key for key in items if assignments.get(key) is None]
     assembly = [key for key in items if assignments.get(key) == 'assembly']
     if comparison_scope == 'cutout_diameter':
+        from comparison.compatibility_scope import hole_requirement
         from comparison.compatibility_scope import panel_layout as collect_layout
 
         automatic_layout = collect_layout(detail, parts, assignments)
         layout_ids = {
-            item['requirement_id'] for item in automatic_layout['requirements']
+            item['requirement_id']
+            for item in automatic_layout['requirements']
+            if not hole_requirement(item)
         }
         unassigned = [key for key in unassigned if key not in layout_ids]
     panel_layout = {
