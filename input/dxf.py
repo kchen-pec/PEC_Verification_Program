@@ -14,7 +14,7 @@ from typing import Any
 
 from grouping.ownership import assign_callouts, assign_measurements, build_part_hierarchy
 from grouping.view_detector import detect_view_regions
-from parsing.pdf_dimensions import numeric
+from parsing.pdf_dimensions import numeric, parse_annotation
 
 UNIT_NAMES = {
     0: "unitless",
@@ -649,9 +649,13 @@ def _quantity_from_callout(text):
     counts = {int(m[1]) for m in re.finditer(
         r"(?<![\w.,/+-])([0-9]+)\s*(?:HOLES?|PL(?:C['\u2019]?S?)?|PLACES?)\b", text, re.I
     ) if not re.search(r'/\s*$', text[:m.start()])}
-    prefix = re.match(r'^\s*(\d+)\s*[Xx\u00d7]\s*(?=[\u00d8\u2205\u2300R\d.])', text)
+    # "4X .25", "4X M4", "4X #10-32" and "(4) 10-32".
+    prefix = re.match(
+        r'^\s*(?:(\d+)\s*[Xx\u00d7]|\((\d+)\))\s*(?=[\u00d8\u2205\u2300RM#\d.])',
+        text,
+    )
     if prefix:
-        counts.add(int(prefix[1]))
+        counts.add(int(prefix[1] or prefix[2]))
     # A count written after the value: "4X" or "(4X)".
     counts.update(int(m[1]) for m in re.finditer(
         r"(?<![\w.,/+-])\(?\s*([0-9]+)\s*[Xx\u00d7]\s*\)?\s*$", text
@@ -669,6 +673,42 @@ def _callout_number(text):
         return None
 
 
+# A thread inside a longer note ("DRILL & TAP 10-32 UNC-2B THRU").
+_THREAD_IN_NOTE = re.compile(
+    r"(?<![\w/.])((?:\d+-\d+/\d+|#\s*\d+|\d+/\d+|\d+)\s*-\s*\d+\s*"
+    r"(?:UNC|UNF|UNEF|NPTF?)(?![A-Z])(?:\s*-?\s*[123][AB])?"
+    r"|M\d+(?:\.\d+)?\s*[X\u00d7]\s*\d*\.\d+)",
+    re.IGNORECASE,
+)
+_THREAD_WORD = re.compile(
+    r"(?<![A-Z])(?:TAP(?:PED)?|UNC|UNF|UNEF|NPTF?)(?![A-Z])", re.IGNORECASE
+)
+
+
+def _tidy_thread(spec):
+    return re.sub(r" ?- ?", "-", re.sub(r"\s+", " ", spec)).upper()
+
+
+def _thread_note(text):
+    """(thread, count) for a tapped-hole note, else None; count None if unsure."""
+    parsed = parse_annotation(text)
+    if parsed and parsed["category"] == "thread":
+        if parsed["explicit_quantity"]:
+            return _tidy_thread(parsed["thread"]), parsed["quantity"]
+        return _tidy_thread(parsed["thread"]), _quantity_from_callout(text)
+    match = _THREAD_IN_NOTE.search(text)
+    if match:
+        count = _quantity_from_callout(text)
+        rest = text[: match.start()] + text[match.end() :]
+        if count == 1 and re.search(r"\d", rest):
+            count = None  # The other number may be the count.
+        return _tidy_thread(match[1]), count
+    # Thread wording that cannot be read must still block a PASS.
+    if re.search(r"\d", text) and _THREAD_WORD.search(text):
+        return text.upper(), None
+    return None
+
+
 def _engineering_callouts(path, layouts, unit):
     holes = []
     threads = []
@@ -676,10 +716,6 @@ def _engineering_callouts(path, layouts, unit):
     diameter_pattern = re.compile(
         r"(?:Ø|∅|⌀|%%[Cc]|\\U\+2205|DIA(?:METER)?\.?)\s*"
         r"(\d*\.\d+|\d+[- ]\d+/\d+|\d+/\d+|\d+)",
-        re.IGNORECASE,
-    )
-    thread_pattern = re.compile(
-        r"\b(\d+\s*-\s*\d+\s*UNC\s*-?\s*[123][AB])\b",
         re.IGNORECASE,
     )
     radius_pattern = re.compile(
@@ -691,20 +727,19 @@ def _engineering_callouts(path, layouts, unit):
             text = item["text"].strip()
             raw_quantity = _quantity_from_callout(text)
             quantity = raw_quantity or 1
-            thread = thread_pattern.search(text)
+            thread = _thread_note(text)
             if thread:
+                spec, count = thread
                 threads.append(
                     {
                         "category": "threaded_hole",
-                        "thread": re.sub(r"\s+", " ", thread.group(1))
-                        .replace(" - ", "-")
-                        .upper(),
-                        "quantity": quantity,
-                        "quantity_unresolved": raw_quantity is None,
+                        "thread": spec,
+                        "quantity": count or 1,
+                        "quantity_unresolved": count is None,
                         "detail": None,
                         "raw_text": text,
                         "anchor": item["insert"],
-                        "verified": raw_quantity is not None,
+                        "verified": count is not None,
                         "source": _measurement_source(path, item),
                     }
                 )

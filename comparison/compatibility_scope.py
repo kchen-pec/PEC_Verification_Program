@@ -25,7 +25,20 @@ def cutout_requirement(item):
     )
 
 
+def hole_requirement(item):
+    """A round hole, which is never panel spacing."""
+    return item.get('category') == 'diameter' or bool(
+        re.search(r'[\u00d8\u2205\u2300]|%%c', str(item.get('display_value')), re.I)
+    )
+
+
 def core_requirement(item, *, cutout_only=False):
+    # Thread and hole notes are holes the part must have, cutout or not.
+    if 'thread' in item or item.get('category') in {
+        'diameter_callout',
+        'mounting_hole_diameter',
+    }:
+        return True
     return cutout_requirement(item) or (
         item.get('category') == 'diameter'
         and (not cutout_only or item.get('_part_requirement'))
@@ -54,13 +67,23 @@ def scope_compatibility(detail, part):
         for item in part.get('measurements', [])
         + part.get('unresolved_dimensions', [])
     } - {None}
+    # Exploded sheets list one hole note as both a measurement and a callout.
+    measured = {
+        item.get('source', {}).get('handle')
+        for item in detail.get('measurements', [])
+    } - {None}
     layout = []
     for section in SECTIONS:
         kept = []
         for index, item in enumerate(detail.get(section, [])):
             feature = spacing_feature(item)
-            if core_requirement(item, cutout_only=cutout_only) or (
-                feature and feature in available
+            repeated = (
+                section == 'hole_callouts'
+                and item.get('source', {}).get('handle') in measured
+            )
+            if not repeated and (
+                core_requirement(item, cutout_only=cutout_only)
+                or (feature and feature in available)
             ):
                 if feature and not core_requirement(
                     item, cutout_only=cutout_only
@@ -119,7 +142,7 @@ def panel_layout(detail, parts, assignments=None):
             elif assignments.get(key) in by_id:
                 owner = by_id[assignments[key]]
                 _, _, scoped_layout = scope_compatibility(
-                    {'measurements': [item]}, owner
+                    {section: [item]}, owner
                 )
                 if scoped_layout:
                     items[key] = dict(
