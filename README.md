@@ -208,7 +208,7 @@ stored; showing one reference does not confirm an unspecified HMI model.
 Use **Details / settings** for full paths, reasons and outline linking.
 Project load/save controls are shared above the two workflow tabs.
 
-Panel Part Verification compares dimensions in labeled panel details with dimensions from part drawings. The desktop app accepts a **panel DXF** and part **DXF, PDF, or reviewed JSON** files. It shows the source drawings beside the comparison so you can inspect each result.
+Panel Part Verification compares dimensions in labeled panel details with dimensions from part drawings. The desktop app accepts a panel DXF and part DXF, PDF, or reviewed JSON files. It shows the source drawings beside the comparison so you can inspect each result.
 
 The app checks mechanical dimensions such as cutouts, diameters, and supported thread callouts. It does not check wiring or electrical connectivity. Each project can use its own set of part files; the desktop workflow does not require a shared parts database or a BOM.
 
@@ -318,8 +318,8 @@ or load a project.
 
 The workflow uses the selected project's documents. Searchable BOM columns are detected from their headings and table geometry, including reordered columns and separate manufacturer/model fields. Unknown layouts and incomplete rows stop extraction rather than silently omit parts. Choose the actual outline label page; the initial value is 1. N and NP labels and equipment identifiers come from drawing evidence. Manufacturer names without a model/part identifier receive Review regardless of vendor. A separate BOM file does not inherit the previous project's reviewed PDFs; loading an inventory clears drawings that it does not specify. Old outline data refreshes under the current parser while retaining reviews supported by the same source evidence.
 
-The hierarchy follows the outline's labels, for example **NP7: CIRCUIT BREAKER
-T018P8 > R2-1 > BOM items > candidate PDFs**. Every actual BOM item remains
+The hierarchy follows the outline's labels, for example `NP7: CIRCUIT BREAKER
+T018P8 > R2-1 > BOM items > candidate PDFs`. Every actual BOM item remains
 represented, and items without an outline link stay visible for review. To
 correct a grouping, turn on **Details / settings**, select the device or part,
 choose **Outline group**, click **Set group** and record the drawing evidence.
@@ -367,7 +367,7 @@ The PDF review step is useful when a drawing is scanned, contains multiple produ
 
 If the PDF at its recorded location has changed in any way since it was read, even by re-saving it, the reviewed JSON is refused: extract and review it again. A moved or unreachable PDF cannot be checked, so its review still loads.
 
-An `extraction.json` contains candidates, not approved dimensions. Possible matches from unreviewed PDF evidence appear under **Pending Review** and cannot create a PASS. OCR or native PDF text can miss or misread annotations, so inspect the drawing even when the reviewer finds candidates.
+An `extraction.json` contains candidates, not approved dimensions. Possible matches from unreviewed PDF evidence appear on the **Review** tab and cannot create a PASS. OCR or native PDF text can miss or misread annotations, so inspect the drawing even when the reviewer finds candidates.
 
 ## Read the results
 

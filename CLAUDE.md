@@ -38,7 +38,7 @@ When the user corrects you, fix the mistake and add a row here. If a row has no 
 | Anything unchecked on a panel detail blocks a clean match. Use `clean_match()`, not `requirements_satisfied` alone | `PANEL_ITEM_KINDS` in `comparison/compatibility_scope.py`: a section or category missing there blocks the match. `tests/test_nothing_left_unchecked.py` tries every one that is listed |
 | Only `compare_record` compares a loaded part in the app; it follows the report rules whenever the record has a `report_row` | `tests/test_one_report_comparison.py` (any new caller of the functions beneath it fails) |
 | A module that changes what a PDF reads as is in `rules_fingerprint` | `with_imports` in `comparison/bom_check_cache.py` adds every project import by itself; only the names in `CANNOT_CHANGE_A_READING` are left out. `tests/test_rules_fingerprint_list.py`. Not covered: the hand-written versions in `input/pdf_model_ocr.py` keys |
-| README and this file name only real files and buttons | `tests/test_docs_name_real_things.py` (paths with a folder, "click **X**" labels) |
+| README and this file name only real files and buttons. Bold is only for names the app shows | `tests/test_docs_name_real_things.py` (every bold name; code files anywhere, other files in backticks). Not covered: `packaging/README-Windows.txt`, which marks no names |
 | Before saying the app shows a result, trace it from a button or run it in the window. A function result is not an app result: the BOM tab is discovery-only and never compares | nothing; judgment |
 
 ## Decisions already made
