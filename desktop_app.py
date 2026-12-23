@@ -2513,10 +2513,12 @@ class PanelPartApp(tk.Tk):
         window.title(f'Manual correction — {name}')
         window.transient(self)
         window.columnconfigure(1, weight=1)
+        from comparison.bom_measurement_checks import with_twin_units
+
         choices = {}
         for target, document in [
             ('Panel', self.panel_data['details'][name]),
-            ('Part', result['part']),
+            ('Part', with_twin_units(result['part'])),
         ]:
             for section in (
                 'measurements',

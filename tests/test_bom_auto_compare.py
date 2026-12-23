@@ -106,7 +106,7 @@ def test_ambiguous_revisions_compare_separately_without_selecting_a_model(
     project, panel = auto_project
     item = project["items"][0]
     extra = tmp_path / "CL-100R REV B.pdf"
-    make_pdf(extra, ["ALL DIMENSIONS IN INCHES\n.875 DIA."])
+    make_pdf(extra, ["ALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT"])
     item["candidates"].append(
         {"path": str(extra), "score": 100, "reason": "Full model"}
     )
@@ -159,7 +159,7 @@ def test_one_unusable_pdf_does_not_stop_other_items(
     project, panel = auto_project
     item = project["items"][0]
     source = tmp_path / "first.pdf"
-    make_pdf(source, ["ALL DIMENSIONS IN INCHES\n.875 DIA."])
+    make_pdf(source, ["ALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT"])
     item["candidates"] = [
         {"path": str(source), "score": 100, "reason": "Full model"}
     ]
@@ -424,7 +424,7 @@ def test_results_do_not_change_request_identity(auto_project):
 @pytest.mark.parametrize(
     "text,expected",
     [
-        ("ALL DIMENSIONS IN MM\n22.225 DIA.", "PASS"),
+        ("ALL DIMENSIONS IN MM\n22.225 DIA.\nCUTOUT", "PASS"),
         (".875 DIA.", "NO MATCH / REVIEW"),
     ],
 )
@@ -447,8 +447,8 @@ def test_earlier_pdf_changes_while_later_part_is_extracted(
     project, panel = auto_project
     first = tmp_path / "first.pdf"
     second = tmp_path / "second.pdf"
-    make_pdf(first, ["ALL DIMENSIONS IN INCHES\n.875 DIA."])
-    make_pdf(second, ["ALL DIMENSIONS IN INCHES\n1.25 DIA."])
+    make_pdf(first, ["ALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT"])
+    make_pdf(second, ["ALL DIMENSIONS IN INCHES\n1.25 DIA.\nCUTOUT"])
     for item, path in zip(project["items"], (first, second)):
         item["candidates"] = [
             {"path": str(path), "score": 100, "reason": "model"}
@@ -565,6 +565,6 @@ def test_request_key_changes_when_a_part_pdf_is_revised(
     key = comparison_request_key(result, panel)
     assert result["items"][0]["measurement_comparison"]["status"] == "PASS"
     # The part drawing is revised on disk: the hole is now 1.250, not .875.
-    make_pdf(catalog, ["ABB CL-100R\nALL DIMENSIONS IN INCHES\n1.250 DIA.",
-                       "ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA."])
+    make_pdf(catalog, ["ABB CL-100R\nALL DIMENSIONS IN INCHES\n1.250 DIA.\nCUTOUT",
+                       "ABB CL-100G\nALL DIMENSIONS IN INCHES\n1.250 DIA.\nCUTOUT"])
     assert comparison_request_key(result, panel) != key

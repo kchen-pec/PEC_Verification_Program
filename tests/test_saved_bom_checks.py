@@ -97,7 +97,7 @@ def test_pdf_content_change_invalidates_only_that_pdf_even_with_same_stat(
 
     project, panel = auto_project
     pdf = tmp_path / "CL-100R mounting.pdf"
-    make_pdf(pdf, ["ALL DIMENSIONS IN INCHES\n.875 DIA."])
+    make_pdf(pdf, ["ALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT"])
     import pymupdf
 
     with pymupdf.open(pdf) as doc:
@@ -317,7 +317,7 @@ def test_pdf_changed_then_restored_during_extraction_cannot_save_wrong_values(
     project, panel = auto_project
     item = project["items"][0]
     pdf = tmp_path / "CL-100R mounting.pdf"
-    make_pdf(pdf, ["ALL DIMENSIONS IN INCHES\n.875 DIA."])
+    make_pdf(pdf, ["ALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT"])
     item["candidates"] = [
         {"path": str(pdf), "score": 100, "reason": "Full model"}
     ]
@@ -326,7 +326,7 @@ def test_pdf_changed_then_restored_during_extraction_cannot_save_wrong_values(
 
     def changed(path, number, **options):
         if Path(path) == pdf:
-            make_pdf(pdf, ["ALL DIMENSIONS IN INCHES\n1.25 DIA."])
+            make_pdf(pdf, ["ALL DIMENSIONS IN INCHES\n1.25 DIA.\nCUTOUT"])
             result = extract(path, number, **options)
             pdf.write_bytes(original_bytes)
             return result
@@ -498,7 +498,7 @@ def test_choice_group_keeps_pdf_selection_indexes_and_reason_visible(
     project, panel = auto_project
     item = project["items"][0]
     extra = tmp_path / "CL-100R Rev B.pdf"
-    make_pdf(extra, ["ALL DIMENSIONS IN INCHES\n.875 DIA."])
+    make_pdf(extra, ["ALL DIMENSIONS IN INCHES\n.875 DIA.\nCUTOUT"])
     item["candidates"].append(
         {"path": str(extra), "score": 100, "reason": "Full model"}
     )
