@@ -625,7 +625,7 @@ def _component_scopes(panel, part, row):
 def compare_report_part(panel, part, row, *, comparison_mode='verified'):
     """Scope source-linked components to their own panel features, without approval."""
     from comparison.component_assignment import SECTIONS, requirements
-    from comparison.detail_part import compare_all_details
+    from comparison.detail_part import clean_match, compare_all_details
 
     links = row.get('detail_links')
     if row.get('verification_excluded_reason') or row.get(
@@ -648,10 +648,7 @@ def compare_report_part(panel, part, row, *, comparison_mode='verified'):
         comparison['matching_details'] = []
         for check in comparison['results'].values():
             # Never satisfies a detail: assignment code treats that as met.
-            check['conflict_values_match'] = bool(
-                check.get('requirements_satisfied')
-                and not check.get('uncompared_sizes')
-            )
+            check['conflict_values_match'] = clean_match(check)
             check['requirements_satisfied'] = False
             if check.get('status') == 'PASS':
                 check['status'] = 'REVIEW'

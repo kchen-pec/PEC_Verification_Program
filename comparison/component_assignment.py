@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 from comparison.detail_part import (
+    clean_match,
     compare_detail_to_part,
     measurement_key,
     summarize_detail_matches,
@@ -286,15 +287,10 @@ def compare_assigned_detail(
     # With reviewed ownership, every participating part must satisfy its scope.
     # Without ownership, a single part must satisfy the entire detail: never
     # combine partial matches from unrelated candidate parts to imply a pass.
-    def satisfied(report):
-        return report['requirements_satisfied'] and not report.get(
-            'uncompared_sizes'
-        )
-
     requirements_satisfied = (
-        all(satisfied(results[part_id]) for part_id in active_parts)
+        all(clean_match(results[part_id]) for part_id in active_parts)
         if active_parts
-        else any(satisfied(report) for report in results.values())
+        else any(clean_match(report) for report in results.values())
     )
     if comparison_mode == 'displayed_values':
         status = summarize_detail_matches(

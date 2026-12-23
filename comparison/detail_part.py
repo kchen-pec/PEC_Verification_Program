@@ -426,6 +426,15 @@ def _unidentified_size(item):
     )
 
 
+def clean_match(result):
+    """Met, with no panel size left over. Use this to call a detail matched;
+    requirements_satisfied alone also covers results that still need review."""
+    return bool(
+        result.get('requirements_satisfied')
+        and not result.get('uncompared_sizes')
+    )
+
+
 def compare_detail_to_part(
     panel,
     part,
