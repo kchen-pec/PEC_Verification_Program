@@ -622,6 +622,18 @@ def _component_scopes(panel, part, row):
     return scopes
 
 
+def compare_report_record(panel, part, row):
+    """Compare one imported report part. The UI's only way to do it: import,
+    assigned-detail and manual-correction comparisons must follow one rule."""
+    from comparison.bom_measurement_checks import numeric_part
+
+    numeric, has_values = numeric_part(part, all_dimensions=True)
+    return compare_report_part(
+        panel, numeric, row,
+        comparison_mode='displayed_values' if has_values else 'verified',
+    )
+
+
 def compare_report_part(panel, part, row, *, comparison_mode='verified'):
     """Scope source-linked components to their own panel features, without approval."""
     from comparison.component_assignment import SECTIONS, requirements

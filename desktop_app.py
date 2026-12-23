@@ -1154,19 +1154,10 @@ class PanelPartApp(tk.Tk):
                             check['part_number'] = part['part_number']
                     else:
                         if report_path:
-                            from comparison.bom_measurement_checks import numeric_part
-                            from comparison.report_verification import compare_report_part
+                            from comparison.report_verification import compare_report_record
 
-                            numeric, numeric_values = numeric_part(
-                                part, all_dimensions=True
-                            )
-                            comparison = compare_report_part(
-                                panel_data,
-                                numeric,
-                                request['report_row'],
-                                comparison_mode='displayed_values'
-                                if numeric_values
-                                else 'verified',
+                            comparison = compare_report_record(
+                                panel_data, part, request['report_row']
                             )
                             report_comparisons[comparison_key] = comparison
                         else:
@@ -1371,7 +1362,7 @@ class PanelPartApp(tk.Tk):
                                 'component_type'
                             )
                         ):
-                            from comparison.report_verification import compare_report_part
+                            from comparison.report_verification import compare_report_record
 
                             empty = {
                                 'purpose': 'part_measurements',
@@ -1387,7 +1378,7 @@ class PanelPartApp(tk.Tk):
                             try:
                                 failed.update(
                                     part=empty,
-                                    comparison=compare_report_part(
+                                    comparison=compare_report_record(
                                         panel_data, empty, request['report_row']
                                     ),
                                 )
@@ -2817,24 +2808,15 @@ class PanelPartApp(tk.Tk):
                 panel, records, verified, self.comparison_mode, self.comparison_scope
             )
         else:
-            from comparison.bom_measurement_checks import numeric_part
-            from comparison.report_verification import compare_report_part
+            from comparison.report_verification import compare_report_record
 
             for record in records:
                 if record.get('error'):
                     continue
                 if 'report_row' in record:
                     # Same rules as the import: source conflicts and unconfirmed models.
-                    numeric, numeric_values = numeric_part(
-                        record['part'], all_dimensions=True
-                    )
-                    fresh = compare_report_part(
-                        panel,
-                        numeric,
-                        record['report_row'],
-                        comparison_mode='displayed_values'
-                        if numeric_values
-                        else 'verified',
+                    fresh = compare_report_record(
+                        panel, record['part'], record['report_row']
                     )
                 else:
                     fresh = compare_all_details(
