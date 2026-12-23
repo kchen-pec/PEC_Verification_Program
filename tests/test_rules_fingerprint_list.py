@@ -1,67 +1,65 @@
 """Saved PDF readings are reused until a module in rules_fingerprint changes.
 
-The module list is written by hand, so a new import could change what a PDF
-reads as while old readings are still reused. Every project module imported by
-a listed module must be listed too, or be named below with the reason it cannot
-change a reading. This checks the list only, not the file-content keys.
+The module list was once written by hand and missed input.pdf_mounting,
+input.bom_sources and ocr.cache. Imports are now followed automatically, also
+in the packaged app, which has no .py files.
 """
 
-import ast
+import importlib
+import py_compile
+import sys
 from pathlib import Path
 
+import pytest
+
+from comparison.bom_check_cache import CANNOT_CHANGE_A_READING, with_imports
+
 ROOT = Path(__file__).resolve().parents[1]
-CANNOT_CHANGE_A_READING = {
-    'comparison.bom_check_cache': 'builds the cache keys; it reads no drawing',
-    'grouping.details': 'DXF part drawings only, not PDF readings',
-    'input.dxf': 'DXF part drawings only, not PDF readings',
-    'input.pdf_folder_index': 'where saved files live and how they are written',
-    'output.pdf_review': 'applies review decisions after the reading is loaded',
-    'output.serialization': 'atomic file writing',
-}
 
 
-def module_file(name):
-    path = ROOT.joinpath(*name.split('.')).with_suffix('.py')
-    return path if path.is_file() else None
+def test_every_module_behind_a_pdf_reading_is_found_from_its_entry_point():
+    found = with_imports(['input.part'])
+    assert {
+        'input.pdf_dimensions', 'parsing.pdf_dimensions', 'parsing.dimensions',
+        'ocr.engine', 'ocr.cache', 'input.pdf_mounting', 'input.bom_sources',
+        'config',
+    } <= set(found)
+    for name in found:
+        path = ROOT.joinpath(*name.split('.'))
+        assert path.with_suffix('.py').is_file() or path.is_dir(), (
+            f'{name} is not project code: add it to LIBRARIES in '
+            'comparison/bom_check_cache.py'
+        )
 
 
-def project_imports(name):
-    for node in ast.walk(ast.parse(module_file(name).read_text('utf-8'))):
-        if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names = [node.module] + [
-                f'{node.module}.{alias.name}' for alias in node.names
-            ]
-        else:
-            continue
-        yield from (found for found in names if module_file(found))
+@pytest.mark.parametrize('line, added', [
+    ('from utils.worker_queue import WorkerQueue', ['utils.worker_queue']),
+    ('from pdf import check_pdf_diagnostics', ['pdf']),
+    ('from pdf import rendering', ['pdf', 'pdf.rendering']),
+    ('from output.serialization import atomic_write', []),
+    # An excused module with a name nobody excused counts like any other.
+    ('from output.serialization import atomic_write, create_temp_file',
+     ['output.serialization']),
+    ('import output.serialization', ['output.serialization']),
+    ('import json, numpy', []),
+])
+def test_a_new_import_counts_without_anyone_listing_it(
+    tmp_path, monkeypatch, line, added
+):
+    names = '\n'.join(f'    name_{i} = attribute.name_{i}' for i in range(300))
+    source = tmp_path / 'new_reader.py'
+    source.write_text(f'def read(attribute):\n{names}\n    {line}\n', 'utf-8')
+    py_compile.compile(str(source), cfile=str(tmp_path / 'new_reader.pyc'))
+    source.unlink()  # as in the packaged app
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        assert with_imports(['new_reader'])[1:len(added) + 1] == added
+        assert bool(added) == (len(with_imports(['new_reader'])) > 1)
+    finally:
+        sys.modules.pop('new_reader', None)
 
 
-def extraction_list():
-    source = (ROOT / 'comparison' / 'bom_check_cache.py').read_text('utf-8')
-    function = next(
-        node for node in ast.walk(ast.parse(source))
-        if isinstance(node, ast.FunctionDef) and node.name == 'rules_fingerprint'
-    )
-    assigned = next(
-        node for node in ast.walk(function)
-        if isinstance(node, ast.Assign) and node.targets[0].id == 'modules'
-    )
-    return [item.value for item in assigned.value.elts]
-
-
-def test_every_import_of_a_reading_module_is_accounted_for():
-    listed = extraction_list()
-    missing = {
-        found: name
-        for name in listed
-        for found in project_imports(name)
-        if found not in listed and found not in CANNOT_CHANGE_A_READING
-    }
-    assert not missing, '\n'.join(
-        f'{found} (imported by {by}): add it to rules_fingerprint in '
-        'comparison/bom_check_cache.py, or to CANNOT_CHANGE_A_READING here '
-        'with the reason'
-        for found, by in sorted(missing.items())
-    )
+def test_the_excused_names_still_exist():
+    for module, names in CANNOT_CHANGE_A_READING.items():
+        for name in names:
+            assert hasattr(importlib.import_module(module), name), (module, name)

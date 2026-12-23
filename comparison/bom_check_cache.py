@@ -1,13 +1,73 @@
 """Disposable local evidence cache; source hashes remain checked by the worker."""
 
+import dis
 from functools import lru_cache
 import hashlib
 import importlib
 from importlib.metadata import version, PackageNotFoundError
+from importlib.util import find_spec
 import json
 import marshal
 from pathlib import Path
+import sys
 from output.serialization import atomic_write
+
+LIBRARIES = {"cv2", "ezdxf", "numpy", "paddleocr", "pymupdf"}
+# What a reading module may import without its code counting as reading rules.
+# Any other name from these modules, or any other module, counts.
+CANNOT_CHANGE_A_READING = {
+    # This file: builds the cache keys; it reads no drawing.
+    "comparison.bom_check_cache": {"cache_key", "rules_fingerprint"},
+    # DXF part drawings only, which are never saved as PDF readings.
+    "grouping.details": {"extract_detail_measurements"},
+    "input.dxf": {"extract_dxf"},
+    # Where saved files live and how they are written.
+    "input.pdf_folder_index": {"app_cache_root", "write_snapshot"},
+    "output.serialization": {"atomic_write", "save_progress"},
+    # Applies a person's decisions after the reading is loaded.
+    "output.pdf_review": {"apply_pdf_review"},
+}
+
+
+def module_code(name):
+    return importlib.import_module(name).__loader__.get_code(name)
+
+
+def imported_names(code):
+    """Yield (module, names) for every import, also inside functions.
+
+    Read from bytecode because the packaged app has no .py files.
+    """
+    steps = [
+        step for step in dis.get_instructions(code)
+        if step.opname != "EXTENDED_ARG"
+    ]
+    for index, step in enumerate(steps):
+        if step.opname == "IMPORT_NAME":
+            # The instruction before it loads the names after "import".
+            yield step.argval, set(steps[index - 1].argval or ())
+    for constant in code.co_consts:
+        if hasattr(constant, "co_code"):
+            yield from imported_names(constant)
+
+
+def with_imports(modules):
+    """The modules plus every project module they import, in a stable order."""
+    found = list(modules)
+    for name in found:  # grows while it runs
+        for module, names in imported_names(module_code(name)):
+            if module.split(".")[0] in LIBRARIES | sys.stdlib_module_names:
+                continue
+            if names and names <= CANNOT_CHANGE_A_READING.get(module, set()):
+                continue
+            package = hasattr(importlib.import_module(module), "__path__")
+            for imported in [module] + [
+                f"{module}.{n}" for n in sorted(names)
+                if package and find_spec(f"{module}.{n}")
+            ]:
+                if imported not in found:
+                    found.append(imported)
+    return found
 
 
 def cache_key(value):
@@ -19,7 +79,9 @@ def cache_key(value):
 @lru_cache(maxsize=4)
 def rules_fingerprint(kind):
     """Hash running code, including frozen modules, rather than a release label."""
-    modules = [
+    # Imports are added by with_imports. These stay listed because their order
+    # is part of the hash, and a new hash discards every saved reading.
+    modules = with_imports([
         "input.part",
         "input.pdf_dimensions",
         "parsing.pdf_dimensions",
@@ -29,7 +91,7 @@ def rules_fingerprint(kind):
         "input.pdf_mounting",
         "input.bom_sources",
         "config",
-    ]
+    ])
     if kind == "comparison":
         modules += [
             "comparison.bom_auto_compare",
@@ -53,7 +115,7 @@ def rules_fingerprint(kind):
     for name in modules:
         module = importlib.import_module(name)
         # Version 2 has no back-references, so the bytes do not depend on refcounts.
-        digest.update(marshal.dumps(module.__loader__.get_code(name), 2))
+        digest.update(marshal.dumps(module_code(name), 2))
         # Include loaded functions if source files were edited before a restart.
         for value in vars(module).values():
             function = getattr(value, "__wrapped__", value)
