@@ -31,7 +31,7 @@ Saved OCR and PDF data live under `app_cache_root()/PanelPartVerification` (`ocr
 
 ## Choosing and reading part PDFs
 
-- A part's PDF with clearly no mounting dimensions is skipped when another has them: `drop_undimensioned` in `comparison/all_parts.py`, fed by `mounting_drawing` in `input/pdf_search.py`. When unsure, the PDF is kept.
+- A part's PDF with clearly no mounting dimensions is skipped when another has them: `drop_undimensioned` in `comparison/all_parts.py`, fed by `mounting_drawing` in `input/pdf_search.py`. When unsure, the PDF is kept; a page with two bare decimals counts as unsure.
 - Folder search hashes every library PDF it reads, eight at a time, so a replaced file is noticed.
 
 ## Rules and what enforces them
@@ -41,6 +41,7 @@ When the user corrects you, fix the mistake and add a row here. If a row has no 
 | Rule | Enforced by |
 | --- | --- |
 | Anything unchecked on a panel detail blocks a clean match. Use `clean_match()`, not `requirements_satisfied` alone | `PANEL_ITEM_KINDS` in `comparison/compatibility_scope.py`: a section or category missing there blocks the match. `tests/test_nothing_left_unchecked.py` tries every one that is listed. A size a person leaves Unassigned blocks too; only their own Panel Layout choice moves it out of the match |
+| A detail row is green only if every report row under it is. Only PDFs of one row are alternatives | `detail_row_status` in `comparison/report_verification.py`; `tests/test_report_verification.py` |
 | Screens compare a loaded part through `compare_record`, which follows the report rules whenever the record has a `report_row`. Only Assign Detail Components uses `compare_assigned_detail`, never for report rows | `tests/test_one_report_comparison.py` (any new file calling the functions beneath fails). Not covered: another `compare_assigned_detail` call inside `desktop_app.py` |
 | A module that changes what a PDF reads as is in `rules_fingerprint` | `with_imports` in `comparison/bom_check_cache.py` adds every project import by itself; only the names in `CANNOT_CHANGE_A_READING` are left out. `tests/test_rules_fingerprint_list.py`. Not covered: the hand-written versions in `input/pdf_model_ocr.py` keys |
 | README and this file name only real files and buttons. Bold is only for names the app shows | `tests/test_docs_name_real_things.py` (every bold name; code files anywhere, other files in backticks). Not covered: `packaging/README-Windows.txt`, which marks no names |

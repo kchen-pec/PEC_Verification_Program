@@ -1960,7 +1960,11 @@ class PanelPartApp(tk.Tk):
         return statuses
 
     def _populate_results(self, select_detail=None):
-        from comparison.report_verification import MATCH_STATUSES, report_result_status
+        from comparison.report_verification import (
+            MATCH_STATUSES,
+            detail_row_status,
+            report_result_status,
+        )
 
         self.result_tree.selection_remove(self.result_tree.selection())
         for item in self.result_tree.get_children():
@@ -1975,6 +1979,18 @@ class PanelPartApp(tk.Tk):
         self.detail_results = {}
         detail_items = {}
         shown_statuses = []
+        def listed_status(result, name):
+            """What a part's row says; the detail row sums up the same text."""
+            status = report_result_status(result, name)
+            row = result['report_row']
+            if row.get('source_conflicts') and not status.startswith(
+                'SOURCE CONFLICT'
+            ):
+                return 'SOURCE CONFLICT' + (
+                    f' / {status}' if status in MATCH_STATUSES else ''
+                )
+            return status
+
         for name in sorted(names, key=detail_sort_key):
             assignments = (
                 {}
@@ -2028,19 +2044,9 @@ class PanelPartApp(tk.Tk):
             )
             role_label = ', '.join(role for role in roles if role)
             if report_mode:
-                statuses = [report_result_status(r, name) for r in parts]
-                status = next(
-                    (
-                        s
-                        for s in (
-                            'VALUES MATCH',
-                            'VALUES MATCH / REVIEW',
-                            'PARTIAL MATCH',
-                            'POSSIBLE MATCH',
-                        )
-                        if s in statuses
-                    ),
-                    'REVIEW',
+                status = detail_row_status(
+                    (r['report_row']['id'], listed_status(r, name))
+                    for r in parts
                 )
                 if any(
                     'source_details' in r.get('comparison', {}) for r in parts
@@ -2077,15 +2083,7 @@ class PanelPartApp(tk.Tk):
                 if report_mode:
                     row = result['report_row']
                     bom = row['bom']
-                    child_status = report_result_status(result, name)
-                    if row.get('source_conflicts') and not child_status.startswith(
-                        'SOURCE CONFLICT'
-                    ):
-                        child_status = 'SOURCE CONFLICT' + (
-                            f' / {child_status}'
-                            if child_status in MATCH_STATUSES
-                            else ''
-                        )
+                    child_status = listed_status(result, name)
                     if row['id'] not in row_nodes:
                         child = self.result_tree.insert(
                             parent,
@@ -2396,8 +2394,14 @@ class PanelPartApp(tk.Tk):
             [result] if 'report_row' in result and not overview else related,
             detail_name,
         )
+        # The detail row sums up every part, so it says what the list says.
+        shown_status = (
+            self.result_tree.item(selection[0], 'values')[0]
+            if overview and 'report_row' in result
+            else None
+        )
         title = (
-            f'{detail_name}: {report_result_status(result, detail_name) if "report_row" in result else self._detail_statuses()[detail_name]} — matches across related parts'
+            f'{detail_name}: {shown_status or self._detail_statuses()[detail_name]} — matches across related parts'
             if overview
             else f"{detail_name} → {result['part']['part_number']}: {detail['status']}{scope}"
         )
@@ -2408,7 +2412,16 @@ class PanelPartApp(tk.Tk):
                 else ' — report reference'
             )
         self.detail_title.configure(text=title)
-        self._set_caveats(still_to_confirm(result, detail, overview))
+        line = still_to_confirm(result, detail, overview)
+        if shown_status and shown_status != 'VALUES MATCH':
+            # The tabs cover one part at a time, so name the ones holding it back.
+            waiting = [
+                f"{self.result_tree.item(node, 'text').split(' | Item')[0]}: {self.result_tree.item(node, 'values')[0]}"
+                for node in self.result_tree.get_children(selection[0])
+                if self.result_tree.item(node, 'values')[0] != 'VALUES MATCH'
+            ]
+            line = '\n'.join(filter(None, ['; '.join(waiting), line]))
+        self._set_caveats(line)
         layout = (
             panel_layout(
                 self.panel_data['details'][detail_name], [result['part']]
@@ -2535,7 +2548,8 @@ class PanelPartApp(tk.Tk):
             'report_row' in result
             and not self._table_rows.get('review')
             and not self._table_rows.get('missing')
-            and report_result_status(result, detail_name) == 'VALUES MATCH'
+            and (shown_status or report_result_status(result, detail_name))
+            == 'VALUES MATCH'
         ):
             name = detail_name if overview else f"{detail_name} → {result['part']['part_number']}"
             self.detail_title.configure(text=f'{name}: VALUES MATCH')

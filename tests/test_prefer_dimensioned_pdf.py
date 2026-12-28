@@ -30,6 +30,9 @@ def pdf(path, text='', artwork=False, image=False):
         (dict(text='Dimensions', artwork=True), True),
         (dict(text='Dimensions'), None),  # a contents page
         (dict(image=True), None),  # a scan
+        (dict(text='4.00\n2.50\nACME PLATE Z9'), None),  # plain plate drawing
+        (dict(text='4.00"\n2.50 IN'), None),
+        (dict(text='ACME Z9 REV 1.2'), False),
         (dict(text='ACME Z9', artwork=True), None),  # an unlabelled drawing
         (dict(text='Mounting instructions follow'), None),
     ],
