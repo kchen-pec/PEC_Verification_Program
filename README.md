@@ -355,6 +355,12 @@ connectivity or mechanical dimensions.
 
 ## Review part PDFs
 
+When a part has several PDFs and one shows mounting dimensions, a PDF that
+clearly has none, such as a text-only specification, is left out. A scan or an
+unlabelled drawing is kept, as are PDFs you approved or added yourself. A data
+sheet whose numbers are drawn as lines counts if it has a "Dimensions" heading
+over a drawing.
+
 The PDF review step is useful when a drawing is scanned, contains multiple products, or has annotations that need human confirmation.
 
 1. Create a review folder from the command line with `part-extract --review-dir`

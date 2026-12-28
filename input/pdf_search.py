@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import sqlite3
 
+import pymupdf
+
 from comparison.pdf_choices import (
     is_excluded_part,
     pdf_priority,
@@ -601,6 +603,70 @@ def _inch_mm_twin(value, following):
     )
 
 
+MOUNTING_PURPOSE = re.compile(
+    r'\b(?:CUT\s*[- ]?\s*OUTS?|MOUNTING|DRILLING|DIMENSION(?:S|AL)?|HOLE\s+PATTERN)\b',
+    re.I,
+)
+
+
+def _mounting_heading(line):
+    return bool(MOUNTING_PURPOSE.search(line)) and not re.sub(
+        r'\b(?:PANEL|RECOMMENDED|DRAWING|TEMPLATE)\b|[\s:.-]',
+        '',
+        MOUNTING_PURPOSE.sub('', line),
+        flags=re.I,
+    )
+
+
+def _has_artwork(page):
+    """A drawing or picture, not just a border and title block."""
+    area = abs(page.rect)
+    return len(page.get_drawings()) >= 100 or any(
+        abs(pymupdf.Rect(image['bbox'])) > area / 10
+        for image in page.get_image_info()
+    )
+
+
+def mounting_drawing(path, pages, found):
+    """True: shows mounting dimensions. False: clearly none. None: unsure.
+
+    Data sheets often draw their numbers as lines, so a "Dimensions" heading
+    over a drawing counts. Only used to choose between a part's PDFs.
+    """
+    from comparison.pdf_choices import mounting_document
+
+    if found:
+        return True
+    headed = {
+        number
+        for number, text in enumerate(pages)
+        if any(_mounting_heading(line.strip()) for line in text.splitlines())
+    }
+    if not headed and (
+        not pages
+        or not all(text.strip() for text in pages)
+        or any(MOUNTING_PURPOSE.search(text) for text in pages)
+        or mounting_document(str(path))
+    ):
+        return None
+    with pymupdf.open(path) as document:
+        if headed:
+            return True if any(_has_artwork(document[n]) for n in headed) else None
+        return None if any(map(_has_artwork, document)) else False
+
+
+def read_mounting_drawing(path):
+    """mounting_drawing for a PDF no search has inspected."""
+    try:
+        with pymupdf.open(path) as document:
+            pages = [page.get_text() for page in document]
+        return mounting_drawing(
+            Path(path), pages, dimensional_pages(Path(path), pages)[0]
+        )
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
 def dimensional_pages(path, pages):
     """Locate dimensional evidence, excluding recognizable project documents."""
     from comparison.pdf_choices import mounting_document
@@ -608,24 +674,13 @@ def dimensional_pages(path, pages):
     # OCR evidence is kept separate and always requires review.
     if _project_document(path, pages):
         return [], 'Project, BOM, layout or electrical drawing'
-    purpose = re.compile(
-        r'\b(?:CUT\s*[- ]?\s*OUTS?|MOUNTING|DRILLING|DIMENSION(?:S|AL)?|HOLE\s+PATTERN)\b',
-        re.I,
-    )
+    purpose = MOUNTING_PURPOSE
     found = []
     for number, text in enumerate(pages, 1):
         lines = [line.strip() for line in text.splitlines() if line.strip()]
         unit = declared_units(text)
         headings = [
-            i
-            for i, line in enumerate(lines)
-            if purpose.search(line)
-            and not re.sub(
-                r'\b(?:PANEL|RECOMMENDED|DRAWING|TEMPLATE)\b|[\s:.-]',
-                '',
-                purpose.sub('', line),
-                flags=re.I,
-            )
+            i for i, line in enumerate(lines) if _mounting_heading(line)
         ]
         for i, line in enumerate(lines):
             marked = purpose.search(line)
@@ -1037,8 +1092,11 @@ def inspect_part_drawings(
                 )
                 project_document = _project_document(path, pages)
                 found, reason = dimensional_pages(path, pages)
+                drawing = None
                 if warnings:
                     found, reason = [], '; '.join(warnings)
+                elif not project_document:
+                    drawing = mounting_drawing(path, pages, found)
                 if file_digest(path) != digest:
                     raise ValueError(
                         'PDF changed while screening; search again'
@@ -1047,6 +1105,7 @@ def inspect_part_drawings(
                 raise
             except (OSError, ValueError, RuntimeError) as error:
                 found, reason = [], f'Unable to read part drawing: {error}'
+                drawing = None
                 digest = None
                 errors.append(f'{path}: {error}')
             upper_pages = [text.upper() for text in pages]
@@ -1221,6 +1280,7 @@ def inspect_part_drawings(
                     dimensional_pdf=bool(found),
                     dimension_pages=found,
                     drawing_rejection=reason,
+                    **({} if drawing is None else {'mounting_drawing': drawing}),
                     dimension_sha256=digest,
                     content_sha256=digest,
                     content_path=path_text,
