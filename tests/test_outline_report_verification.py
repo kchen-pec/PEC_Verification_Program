@@ -152,16 +152,27 @@ def test_engineering_copy_still_requires_identity_path_and_hash_validation(
     assert job.get('error')
 
 
-def test_numeric_match_keeps_model_review_visible():
+@pytest.mark.parametrize(
+    'detail, expected',
+    [
+        ({}, 'VALUES MATCH'),
+        ({'pending_review': {'measurements': [1]}}, 'VALUES MATCH / REVIEW'),
+        ({'extra_in_part': {'measurements': [1]}}, 'VALUES MATCH / REVIEW'),
+        ({'uncompared_sizes': [1]}, 'VALUES MATCH / REVIEW'),
+    ],
+)
+def test_unconfirmed_reference_asks_for_review_only_with_something_to_see(
+    detail, expected
+):
     result = dict(
         error=None,
         report_row=dict(reference_review_required=True),
         part=dict(measurements=[dict(value=0.875)]),
         comparison=dict(
-            results={'DETAIL A': dict(requirements_satisfied=True)}
+            results={'DETAIL A': dict(requirements_satisfied=True, **detail)}
         ),
     )
-    assert report_result_status(result, 'DETAIL A') == 'VALUES MATCH / REVIEW'
+    assert report_result_status(result, 'DETAIL A') == expected
 
 
 def test_excluded_bom_model_is_a_source_conflict_not_missing_dimensions():

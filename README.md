@@ -799,7 +799,10 @@ The app restores the parts list and validates the linked PDF hashes before
 making them available for manual checking. Double-click a reference to open it.
 Verification keeps outline/NP labels and explicitly linked engineering copies.
 Rows excluded by a recorded BOM/drawing model difference show **SOURCE CONFLICT**;
-matching dimensions on a review-only reference show **VALUES MATCH / REVIEW**.
+matching dimensions show **VALUES MATCH** when the detail has nothing on the
+Review or Missing tabs, even on a review-only reference. That does not confirm
+the model, unread PDF pages or placement. Otherwise a review-only reference shows
+**VALUES MATCH / REVIEW**.
 Parts without a detail association and parts without a PDF remain visible.
 Linked reports require access to the original PDFs. Older embedded reports
 continue to restore their attached files.

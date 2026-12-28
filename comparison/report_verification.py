@@ -816,6 +816,29 @@ MATCH_STATUSES = {
 }
 
 
+# Reasons that leave the numbers matching with nothing to look at: unread PDF
+# pages, and PDF readings nobody has approved.
+ROUTINE_REASONS = {
+    'PDF part page coverage and applicability require review',
+    'matching part measurements require review',
+}
+
+
+def _nothing_to_review(result, detail):
+    """No Review row and nothing missing for this detail."""
+    return not (
+        set(detail.get('review_reasons', [])) - ROUTINE_REASONS
+        or any(detail.get('pending_review', {}).values())
+        or any(detail.get('extra_in_part', {}).values())
+        or any(
+            detail.get('panel_quality', {}).get(group)
+            for group in ('invalid', 'unverified', 'unresolved')
+        )
+        or result['comparison'].get('ocr_error')
+        or result.get('report_row', {}).get('source_conflicts')
+    )
+
+
 def report_result_status(result, detail_name=None):
     if result.get('error'):
         return result.get('report_status', 'ERROR / REVIEW')
@@ -861,12 +884,14 @@ def _measurement_status(result, detail_name=None):
     details = list(details)
     met = [d for d in details if d.get('requirements_satisfied')]
     if met:
-        return (
-            'VALUES MATCH / REVIEW'
-            if result.get('report_row', {}).get('reference_review_required')
-            or not any(clean_match(d) for d in met)
-            else 'VALUES MATCH'
-        )
+        clean = [d for d in met if clean_match(d)]
+        # An unconfirmed reference alone no longer asks for review.
+        if not clean or (
+            result.get('report_row', {}).get('reference_review_required')
+            and not any(_nothing_to_review(result, d) for d in clean)
+        ):
+            return 'VALUES MATCH / REVIEW'
+        return 'VALUES MATCH'
     if any(d.get('association_status') == 'TYPE_CANDIDATE' for d in details):
         return 'NEEDS DIMENSIONS'
     if any(d.get('association_status') == 'UNITS_CANDIDATE' for d in details):
