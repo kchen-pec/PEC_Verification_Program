@@ -1,5 +1,6 @@
 """Persistent part-to-PDF lookups; cached references never approve a model or fit."""
 
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 import hashlib
 import importlib
@@ -57,6 +58,11 @@ def unusable_pdf(path):
         return os.path.isdir(_extended_windows_path(os.path.dirname(path)))
     except OSError:
         return False
+
+
+def _hash_ahead(pool, paths):
+    """One future per distinct path; hashing mostly waits on the network."""
+    return {path: pool.submit(file_digest, path) for path in dict.fromkeys(paths)}
 
 
 def only_unusable_pdfs(errors):
@@ -272,7 +278,23 @@ class PartPdfIndex:
     def save(self, items, bom_source):
         if self.path is None:
             return
+        pool = ThreadPoolExecutor(8)
+        try:
+            self._save(items, bom_source, pool)
+        finally:
+            pool.shutdown(cancel_futures=True)
+
+    def _save(self, items, bom_source, pool):
         pending_hashes = {}
+        first = _hash_ahead(
+            pool,
+            (
+                candidate['path']
+                for item in items
+                for candidate in item['candidates']
+                if not candidate.get('dimension_sha256')
+            ),
+        )
         for item in items:
             check_search_cancel(self.cancel)
             row = item['bom']
@@ -283,7 +305,7 @@ class PartPdfIndex:
                 if not digest:
                     try:
                         if path not in pending_hashes:
-                            pending_hashes[path] = file_digest(path)
+                            pending_hashes[path] = first[path].result()
                         digest = pending_hashes[path]
                     except (OSError, ValueError, RuntimeError):
                         if unusable_pdf(path):
@@ -334,10 +356,11 @@ class PartPdfIndex:
                 ),
                 'pdfs': pdfs,
             }
+        again = _hash_ahead(pool, pending_hashes)
         for path, digest in pending_hashes.items():
             check_search_cancel(self.cancel)
             try:
-                current_digest = file_digest(path)
+                current_digest = again[path].result()
             except (OSError, ValueError, RuntimeError):
                 return
             if current_digest != digest:

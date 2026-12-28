@@ -1,5 +1,7 @@
 """Search relevant supplier drawings using native text and page evidence."""
 
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
@@ -458,6 +460,24 @@ def _read_pages(
     if warnings is not None:
         warnings.extend(diagnostics)
     return pages, hit
+
+
+def _read_ahead(paths, look, workers=8):
+    """Yield (path, future of look(path)) in order, a few files ahead.
+
+    Hashing reads a whole file over the network and mostly waits, so several
+    at once is faster than one at a time.
+    """
+    pool = ThreadPoolExecutor(workers)
+    try:
+        queue = deque()
+        for path in paths:
+            queue.append((path, pool.submit(look, path)))
+            if len(queue) > workers:
+                yield queue.popleft()
+        yield from queue
+    finally:
+        pool.shutdown(cancel_futures=True)
 
 
 def _open_text_cache(cache_path):
@@ -1524,8 +1544,16 @@ def _search_pdf_text(
     if not queries or not paths:
         return errors
     cache, cache_errors = _open_text_cache(cache_path)
+
+    def look(path):
+        """Runs on a worker thread; an error is raised for this file later."""
+        path = Path(path)
+        if source_digests is None or source_digests.get(str(path)) is not None:
+            return None
+        return file_digest(path)
+
     try:
-        for index, path in enumerate(paths):
+        for index, (path, hashed) in enumerate(_read_ahead(paths, look)):
             _cancelled(cancel)
             if has_reference is not None:
                 queries = [query for query in queries if not has_reference(query[0])]
@@ -1545,7 +1573,7 @@ def _search_pdf_text(
                         str(path) not in source_digests
                         or source_digests[str(path)] is None
                     ):
-                        source_digests[str(path)] = file_digest(path)
+                        source_digests[str(path)] = hashed.result() or file_digest(path)
                     digest = source_digests[str(path)]
                 elif search_scanned:
                     digest = file_digest(path)
