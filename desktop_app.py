@@ -103,13 +103,12 @@ SUMMARISED_NOTES = (
 
 COVERAGE_REASON = 'PDF part page coverage and applicability require review'
 UNMATCHED_SIZES = 'panel sizes without a CUTOUT label'
-# Reasons that leave the numbers matching. The second is on every unapproved
-# PDF reading that matched.
-ROUTINE_REASONS = {COVERAGE_REASON, 'matching part measurements require review'}
 
 
 def still_to_confirm(result, detail, overview=False):
     """One line under the result title: what a person still has to confirm."""
+    from comparison.report_verification import ROUTINE_REASONS
+
     comparison = result['comparison']
     row = result.get('report_row')
     unconfirmed = row is not None and not row.get('reference_model_confirmation')
@@ -2527,6 +2526,16 @@ class PanelPartApp(tk.Tk):
             detail.get('pending_review', {}),
             detail.get('extra_in_part', {}),
         )
+        # Nothing to review and nothing missing: say only that the values match.
+        if (
+            'report_row' in result
+            and not self._table_rows.get('review')
+            and not self._table_rows.get('missing')
+            and report_result_status(result, detail_name) == 'VALUES MATCH'
+        ):
+            name = detail_name if overview else f"{detail_name} → {result['part']['part_number']}"
+            self.detail_title.configure(text=f'{name}: VALUES MATCH')
+            self._set_caveats('')
         if any(combined.values()):
             self.tabs.select(self.tables['matched'].master)
         elif any(detail.get('pending_review', {}).values()) or any(
