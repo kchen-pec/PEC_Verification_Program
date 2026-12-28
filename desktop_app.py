@@ -1974,6 +1974,7 @@ class PanelPartApp(tk.Tk):
         )
         self.detail_results = {}
         detail_items = {}
+        shown_statuses = []
         for name in sorted(names, key=detail_sort_key):
             assignments = (
                 {}
@@ -2053,6 +2054,7 @@ class PanelPartApp(tk.Tk):
                     if self._panel_layout(name).get('status') == 'REVIEW'
                     else '—'
                 )
+            shown_statuses.append(status)
             has_cutout = any(
                 r['comparison']['results'][name].get('requirement_scope')
                 == 'cutout'
@@ -2155,7 +2157,9 @@ class PanelPartApp(tk.Tk):
         )
         if report_mode:
             rows = len({r['report_row']['id'] for r in self.results})
-            text = f'Report verification: {len(detail_items)} details with parts; {rows} part rows; {len(self.results) - failed} PDF checks. Model, pages and placement need review.'
+            text = f'Report verification: {len(detail_items)} details with parts; {rows} part rows; {len(self.results) - failed} PDF checks.'
+            if set(shown_statuses) != {'VALUES MATCH'}:
+                text += ' Model, pages and placement need review.'
             missing_sources = {
                 path
                 for result in self.results
