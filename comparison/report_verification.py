@@ -265,6 +265,18 @@ def report_jobs(
                 references.append(selected)
             elif candidate.get('rejected') or candidate.get('verification_error'):
                 references.append(candidate)
+        if len(references) > 1:
+            from comparison.all_parts import drop_undimensioned
+            from input.pdf_search import read_mounting_drawing
+
+            for index, candidate in enumerate(references):
+                if 'mounting_drawing' not in candidate:
+                    drawing = read_mounting_drawing(candidate['path'])
+                    if drawing is not None:
+                        references[index] = dict(
+                            candidate, mounting_drawing=drawing
+                        )
+            references = drop_undimensioned(references)
         if not references:
             references = [None]
         seen = set()

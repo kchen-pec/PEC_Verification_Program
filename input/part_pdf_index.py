@@ -39,6 +39,7 @@ MATCH_FIELDS = (
     'dimensional_pdf',
     'dimension_pages',
     'drawing_rejection',
+    'mounting_drawing',
     'reference_only',
     'reference_inspected',
     'source_url',
@@ -224,6 +225,7 @@ class PartPdfIndex:
                             'dimensional_pdf',
                             'reference_only',
                             'reference_inspected',
+                            'mounting_drawing',
                         )
                     )
                 )
@@ -335,6 +337,7 @@ class PartPdfIndex:
                                     'dimensional_pdf',
                                     'dimension_pages',
                                     'drawing_rejection',
+                                    'mounting_drawing',
                                     'reference_only',
                                     'reference_inspected',
                                     'source_url',

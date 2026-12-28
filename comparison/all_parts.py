@@ -392,7 +392,29 @@ def reference_candidates(record):
         and (c.get('part_document') or c.get('reference_only'))
         and _individual_part_pdf(c, record.get('bom', {}))
     ]
-    return [c for c in found if not _filename_lead(c)] or found
+    return drop_undimensioned(
+        [c for c in found if not _filename_lead(c)] or found
+    )
+
+
+def drop_undimensioned(candidates):
+    """Skip a PDF with clearly no mounting dimensions when another has them.
+
+    An approved PDF, or one the user added, always stays.
+    """
+    if not any(
+        not c.get('rejected')
+        and (c.get('mounting_drawing') or c.get('dimension_pages'))
+        for c in candidates
+    ):
+        return candidates
+    return [
+        c
+        for c in candidates
+        if c.get('mounting_drawing') is not False
+        or c.get('pdf_review', {}).get('status') == 'approved'
+        or (c.get('manual') and not c.get('catalogue_link'))
+    ]
 
 
 def _filename_lead(candidate):
