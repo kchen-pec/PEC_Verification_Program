@@ -32,8 +32,6 @@ os.environ.setdefault('MPLCONFIGDIR', str(_mpl_cache))
 from PIL import Image, ImageTk
 
 from comparison.detail_part import (
-    compare_all_details,
-    compare_detail_to_part,
     summarize_detail_matches,
     measurement_key,
     thread_key,
@@ -45,6 +43,7 @@ from comparison.detail_matches import (
     related_to_detail,
 )
 from comparison.assignment_review import restore_assignments
+from comparison.report_verification import compare_record
 from input.pdf_dimensions import PdfExtractionCancelled as _PdfExtractionCancelled, file_digest, page_needs_ocr, select_pages
 from comparison.compatibility_scope import panel_layout, cutout_requirement
 from comparison.manual_review import correct_measurement
@@ -1153,33 +1152,18 @@ class PanelPartApp(tk.Tk):
                         for check in comparison['results'].values():
                             check['part_number'] = part['part_number']
                     else:
+                        comparison = compare_record(
+                            panel_data,
+                            dict(request, part=part),
+                            comparison_mode=getattr(
+                                self, 'comparison_mode', 'displayed_values'
+                            ),
+                            comparison_scope=self.__dict__.get(
+                                'comparison_scope', 'cutout_diameter'
+                            ),
+                        )
                         if report_path:
-                            from comparison.bom_measurement_checks import numeric_part
-                            from comparison.report_verification import compare_report_part
-
-                            numeric, numeric_values = numeric_part(
-                                part, all_dimensions=True
-                            )
-                            comparison = compare_report_part(
-                                panel_data,
-                                numeric,
-                                request['report_row'],
-                                comparison_mode='displayed_values'
-                                if numeric_values
-                                else 'verified',
-                            )
                             report_comparisons[comparison_key] = comparison
-                        else:
-                            comparison = compare_all_details(
-                                panel_data,
-                                part,
-                                comparison_mode=getattr(
-                                    self, 'comparison_mode', 'displayed_values'
-                                ),
-                                comparison_scope=self.__dict__.get(
-                                    'comparison_scope', 'cutout_diameter'
-                                ),
-                            )
                     if report_path or part.get('source', {}).get('format') == 'PDF':
                         comparison = deepcopy(comparison)
                         comparison['pdf_pages'] = part.get(
@@ -1371,8 +1355,6 @@ class PanelPartApp(tk.Tk):
                                 'component_type'
                             )
                         ):
-                            from comparison.report_verification import compare_report_part
-
                             empty = {
                                 'purpose': 'part_measurements',
                                 'source': {'format': 'PDF'},
@@ -1387,8 +1369,11 @@ class PanelPartApp(tk.Tk):
                             try:
                                 failed.update(
                                     part=empty,
-                                    comparison=compare_report_part(
-                                        panel_data, empty, request['report_row']
+                                    comparison=compare_record(
+                                        panel_data,
+                                        dict(request, part=empty),
+                                        comparison_mode='verified',
+                                        comparison_scope='cutout_diameter',
                                     ),
                                 )
                             except ValueError:
@@ -2154,15 +2139,17 @@ class PanelPartApp(tk.Tk):
             'purpose': 'part_measurements',
             'part_number': 'No related parts',
         }
-        check = compare_detail_to_part(
-            self.panel_data,
-            part,
-            name,
+        check = compare_record(
+            dict(
+                self.panel_data,
+                details={name: self.panel_data['details'][name]},
+            ),
+            {'part': part},
             comparison_mode=self.comparison_mode,
             comparison_scope='all'
             if self.results and 'report_row' in self.results[0]
             else self.comparison_scope,
-        )
+        )['results'][name]
         self._preview_context = None
         self.open_pdf_report_button.configure(state='disabled')
         known = bool(self.__dict__.get('detail_results', {}).get(name))
@@ -2817,32 +2804,15 @@ class PanelPartApp(tk.Tk):
                 panel, records, verified, self.comparison_mode, self.comparison_scope
             )
         else:
-            from comparison.bom_measurement_checks import numeric_part
-            from comparison.report_verification import compare_report_part
-
             for record in records:
                 if record.get('error'):
                     continue
-                if 'report_row' in record:
-                    # Same rules as the import: source conflicts and unconfirmed models.
-                    numeric, numeric_values = numeric_part(
-                        record['part'], all_dimensions=True
-                    )
-                    fresh = compare_report_part(
-                        panel,
-                        numeric,
-                        record['report_row'],
-                        comparison_mode='displayed_values'
-                        if numeric_values
-                        else 'verified',
-                    )
-                else:
-                    fresh = compare_all_details(
-                        panel,
-                        record['part'],
-                        comparison_mode=self.comparison_mode,
-                        comparison_scope=self.comparison_scope,
-                    )
+                fresh = compare_record(
+                    panel,
+                    record,
+                    comparison_mode=self.comparison_mode,
+                    comparison_scope=self.comparison_scope,
+                )
                 old = record.get('comparison', {})
                 # Page coverage, OCR flags and notes survive the recalculation.
                 record['comparison'] = dict(old, **fresh)

@@ -3,14 +3,51 @@
 from copy import deepcopy
 import re
 
-SECTIONS = (
-    'measurements',
-    'thread_callouts',
-    'hole_callouts',
-    'unresolved_dimensions',
-    'invalid_measurements',
-    'unverified_measurements',
-)
+_SIZES = frozenset({
+    'linear', 'aligned', 'ordinate', 'diameter', 'radius',
+    'angle', 'angular', 'angular_3_point',
+})
+# Every kind of panel item the comparison has a rule for. Anything else on a
+# detail blocks a clean match, so a new kind is never passed over in silence.
+PANEL_ITEM_KINDS = {
+    'measurements': _SIZES,
+    'thread_callouts': frozenset({'thread'}),
+    'hole_callouts': frozenset({
+        'diameter_callout', 'mounting_hole_diameter', 'radius_callout',
+    }),
+    'unresolved_dimensions': _SIZES | {'annotation', 'detail_selection'},
+    'invalid_measurements': _SIZES,
+    'unverified_measurements': _SIZES,
+}
+SECTIONS = tuple(PANEL_ITEM_KINDS)
+# Lists on a detail that describe the drawing or its review, not the panel.
+_NOT_PANEL_ITEMS = {
+    'candidate_labels',
+    'label_sources',
+    'screenshot_text_handles',
+    'screenshot_entity_handles',
+    'manual_corrections',
+}
+
+
+def unknown_kind(section, item):
+    kind = 'thread' if 'thread' in item else item.get('category')
+    return kind not in PANEL_ITEM_KINDS[section]
+
+
+def unknown_items(detail):
+    """Name the panel items that no comparison rule covers."""
+    names = []
+    for section, items in detail.items():
+        if section in PANEL_ITEM_KINDS:
+            names += [
+                f"{section}: {item.get('category')}"
+                for item in items
+                if unknown_kind(section, item)
+            ]
+        elif isinstance(items, list) and items and section not in _NOT_PANEL_ITEMS:
+            names.append(section)
+    return list(dict.fromkeys(names))
 
 
 def cutout_requirement(item):
@@ -82,7 +119,8 @@ def scope_compatibility(detail, part):
                 and item.get('source', {}).get('handle') in measured
             )
             if not repeated and (
-                core_requirement(item, cutout_only=cutout_only)
+                unknown_kind(section, item)
+                or core_requirement(item, cutout_only=cutout_only)
                 or (feature and feature in available)
             ):
                 if feature and not core_requirement(

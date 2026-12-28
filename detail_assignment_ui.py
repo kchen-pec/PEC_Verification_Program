@@ -22,9 +22,7 @@ def assignment_key(result):
 
 def compare_selected(panel, results, assignments, mode, scope):
     """Only explicit links enter comparison; validate prepared sources first."""
-    from comparison.detail_part import compare_all_details
-    from comparison.report_verification import compare_report_part
-    from comparison.bom_measurement_checks import numeric_part
+    from comparison.report_verification import compare_record
 
     validate_panel_sources(panel)
     for result in results:
@@ -48,15 +46,13 @@ def compare_selected(panel, results, assignments, mode, scope):
                                         notes=['Unassigned part: no detail verification performed.'])
             continue
         selected = dict(panel, details={name: panel['details'][name] for name in names})
+        record = result
         if 'report_row' in result:
             row = deepcopy(result['report_row'])
             row.pop('detail_links', None)
-            part, numeric = numeric_part(result['part'], all_dimensions=True)
-            comparison = compare_report_part(selected, part, row,
-                comparison_mode='displayed_values' if numeric else 'verified')
-        else:
-            comparison = compare_all_details(selected, result['part'],
-                comparison_mode=mode, comparison_scope='all')
+            record = dict(result, report_row=row)
+        comparison = compare_record(
+            selected, record, comparison_mode=mode, comparison_scope='all')
         result['comparison'] = dict(metadata, **comparison)
         result['comparison']['reviewed_detail_assignment'] = list(names)
     validate_panel_sources(panel)

@@ -58,7 +58,7 @@ def statuses(found, threads=(), assembly=False):
         }
     assigned = compare_assigned_detail(
         found, 'DETAIL A', {'p': part}, mapping,
-        comparison_scope=SCOPE, assignments_reviewed=False,
+        comparison_scope=SCOPE, assignments_reviewed=True,
     )
     return every['results']['DETAIL A']['status'], assigned['status']
 

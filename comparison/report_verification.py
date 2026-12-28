@@ -622,10 +622,31 @@ def _component_scopes(panel, part, row):
     return scopes
 
 
+def compare_record(panel, record, *, comparison_mode, comparison_scope):
+    """Compare one loaded part with the panel. The UI's only way to do it.
+
+    A record carrying a report_row always follows the report rules, which set
+    their own mode and scope, so no screen can choose the wrong comparison.
+    """
+    from comparison.bom_measurement_checks import numeric_part
+    from comparison.detail_part import compare_all_details
+
+    if 'report_row' not in record:
+        return compare_all_details(
+            panel, record['part'], comparison_mode=comparison_mode,
+            comparison_scope=comparison_scope,
+        )
+    numeric, has_values = numeric_part(record['part'], all_dimensions=True)
+    return compare_report_part(
+        panel, numeric, record['report_row'],
+        comparison_mode='displayed_values' if has_values else 'verified',
+    )
+
+
 def compare_report_part(panel, part, row, *, comparison_mode='verified'):
     """Scope source-linked components to their own panel features, without approval."""
     from comparison.component_assignment import SECTIONS, requirements
-    from comparison.detail_part import compare_all_details
+    from comparison.detail_part import clean_match, compare_all_details
 
     links = row.get('detail_links')
     if row.get('verification_excluded_reason') or row.get(
@@ -648,10 +669,7 @@ def compare_report_part(panel, part, row, *, comparison_mode='verified'):
         comparison['matching_details'] = []
         for check in comparison['results'].values():
             # Never satisfies a detail: assignment code treats that as met.
-            check['conflict_values_match'] = bool(
-                check.get('requirements_satisfied')
-                and not check.get('uncompared_sizes')
-            )
+            check['conflict_values_match'] = clean_match(check)
             check['requirements_satisfied'] = False
             if check.get('status') == 'PASS':
                 check['status'] = 'REVIEW'
@@ -807,12 +825,14 @@ def report_result_status(result, detail_name=None):
     if any(
         c.get('conflict_values_match')
         for c in ([checks.get(detail_name, {})] if detail_name else checks.values())
-    ) or base == 'VALUES MATCH / REVIEW':
+    ):
         base = 'VALUES MATCH'
     return f'{flag} / {base}' if base in MATCH_STATUSES else flag
 
 
 def _measurement_status(result, detail_name=None):
+    from comparison.detail_part import clean_match
+
     if result.get('comparison', {}).get('ocr_scope_required'):
         return 'CHOOSE PDF PAGES'
     part = result['part']
@@ -832,7 +852,7 @@ def _measurement_status(result, detail_name=None):
         return (
             'VALUES MATCH / REVIEW'
             if result.get('report_row', {}).get('reference_review_required')
-            or all(d.get('uncompared_sizes') for d in met)
+            or not any(clean_match(d) for d in met)
             else 'VALUES MATCH'
         )
     if any(d.get('association_status') == 'TYPE_CANDIDATE' for d in details):

@@ -8,7 +8,7 @@ from pathlib import Path
 import pymupdf
 
 from comparison.bom_pdf_inventory import validate_inventory, _cancelled
-from comparison.detail_part import compare_all_details
+from comparison.detail_part import clean_match, compare_all_details
 from grouping.details import extract_detail_measurements
 from input.bom_lookup import read_bom_rows
 from input.dxf import extract_dxf
@@ -159,10 +159,7 @@ def _result_status(part, report):
     ):
         return "NO DIMENSIONS"
     results = report["results"].values()
-    if any(
-        r["requirements_satisfied"] and not r.get("uncompared_sizes")
-        for r in results
-    ):
+    if any(clean_match(r) for r in results):
         return "PASS"
     if any(r.get("unidentified_sizes") for r in results) or any(
         any(r["pending_review"].values())
@@ -500,8 +497,7 @@ def _compare_source(
             "matched_details": [
                 name
                 for name, detail in report["results"].items()
-                if detail["requirements_satisfied"]
-                and not detail.get("uncompared_sizes")
+                if clean_match(detail)
             ],
             "source_pdf": dict(source, sha256=digest, pages=pages),
             "panel": {"path": str(panel), "sha256": panel_hash},
