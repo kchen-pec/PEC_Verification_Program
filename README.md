@@ -83,7 +83,8 @@ the checks that still need scan OCR. OCR failures retain readable
 results and a review warning. An incomplete or canceled batch cannot be exported
 as a finished report. The page option includes identified mounting pages and
 bookmarked mechanical drawing sections when available.
-The Review table and saved JSON list selected and unchecked PDF pages. Select a
+The line under the result title names unread PDF pages, and the saved JSON lists
+selected and unchecked pages. Select a
 report PDF result and use **Review selected PDF pages** to edit its ranges or
 enter `all`, then comparison reruns for that selection. Reviewing a page range
 does not approve its measurements, model or placement.
@@ -100,8 +101,8 @@ Mounting-area OCR uses 450 DPI. The selected area is saved per exact part/model
 and PDF SHA-256 under `%LOCALAPPDATA%\PanelPartVerification\mounting-areas`.
 Completed extraction is reused for unchanged contents, area, units and extraction
 rules. Different models sharing a catalogue retain separate selections. The
-part preview highlights the area; the Review table and saved JSON record the
-scope and unchecked pages. Area selection does not approve dimensions, the
+part preview highlights the area; the line under the result title and the saved
+JSON record that only that area was read. Area selection does not approve dimensions, the
 model or physical placement. **Use report pages (remove saved area)** restores
 the report's page selection; explicitly changing **Review selected PDF pages**
 also clears that part's mounting area. The source PDF is never rewritten.
