@@ -1492,3 +1492,49 @@ def test_report_is_refused_while_part_drawings_are_selected(report, monkeypatch)
         assert app.part_paths == [Path('part.dxf')]
     finally:
         app.destroy()
+
+
+@pytest.mark.parametrize(
+    'checks, expected',
+    [
+        ([(1, 'VALUES MATCH'), (1, 'REVIEW')], 'VALUES MATCH'),  # two PDFs
+        ([(1, 'VALUES MATCH'), (2, 'VALUES MATCH')], 'VALUES MATCH'),
+        ([(1, 'VALUES MATCH'), (2, 'NO MATCH / REVIEW')], 'REVIEW'),
+        ([(1, 'VALUES MATCH'), (2, 'PDF UNAVAILABLE')], 'REVIEW'),
+        ([(1, 'VALUES MATCH'), (2, 'PARTIAL MATCH')], 'PARTIAL MATCH'),
+    ],
+)
+def test_one_bad_part_keeps_a_detail_from_green(checks, expected):
+    from comparison.report_verification import detail_row_status
+
+    assert detail_row_status(checks) == expected
+
+
+def test_a_source_conflict_keeps_a_detail_from_green():
+    def part(number, **row):
+        check = dict(status='PASS', requirements_satisfied=True, matched={})
+        return dict(
+            path=f'{number}.pdf', error=None, part_image=None,
+            part={'part_number': number, 'measurements': [{'category': 'diameter', 'value': 1}]},
+            report_row=dict(
+                id=number, bom={'part_number': number}, reference_review_required=True, **row
+            ),
+            comparison=dict(
+                results={'A': check}, reviewed_detail_assignment=['A']
+            ),
+        )
+
+    app = PanelPartApp()
+    try:
+        app.withdraw()
+        app.panel_data = {'details': {'A': {}}}
+        app.results = [part('P1'), part('P2', source_conflicts=['lists differ'])]
+        app._populate_results()
+        detail = app.result_tree.get_children()[0]
+        assert app.result_tree.item(detail, 'values')[0] == 'REVIEW'
+        app.result_tree.selection_set(detail)
+        app.panel_images, app._show_png = {'A': b''}, Mock()
+        app.show_selected()
+        assert 'P2: SOURCE CONFLICT' in app.detail_caveats.cget('text')
+    finally:
+        app.destroy()

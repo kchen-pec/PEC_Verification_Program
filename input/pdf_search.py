@@ -609,6 +609,11 @@ MOUNTING_PURPOSE = re.compile(
 )
 
 
+BARE_DECIMAL = re.compile(
+    r'^[ \t]*[Ø⌀]?[ \t]*\d*\.\d+[ \t]*(?:"|IN\b|MM\b)?[ \t\r]*$', re.M | re.I
+)
+
+
 def _mounting_heading(line):
     return bool(MOUNTING_PURPOSE.search(line)) and not re.sub(
         r'\b(?:PANEL|RECOMMENDED|DRAWING|TEMPLATE)\b|[\s:.-]',
@@ -647,6 +652,8 @@ def mounting_drawing(path, pages, found):
         or not all(text.strip() for text in pages)
         or any(MOUNTING_PURPOSE.search(text) for text in pages)
         or mounting_document(str(path))
+        # Bare decimals are how a plain drawing writes its sizes.
+        or any(len(BARE_DECIMAL.findall(text)) >= 2 for text in pages)
     ):
         return None
     with pymupdf.open(path) as document:

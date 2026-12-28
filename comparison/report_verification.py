@@ -270,12 +270,14 @@ def report_jobs(
             from input.pdf_search import read_mounting_drawing
 
             for index, candidate in enumerate(references):
-                if 'mounting_drawing' not in candidate:
-                    drawing = read_mounting_drawing(candidate['path'])
-                    if drawing is not None:
-                        references[index] = dict(
-                            candidate, mounting_drawing=drawing
-                        )
+                # A stored False may come from an older, stricter rule.
+                if not candidate.get('mounting_drawing'):
+                    references[index] = dict(
+                        candidate,
+                        mounting_drawing=read_mounting_drawing(
+                            candidate['path']
+                        ),
+                    )
             references = drop_undimensioned(references)
         if not references:
             references = [None]
@@ -837,6 +839,20 @@ def _nothing_to_review(result, detail):
         or result['comparison'].get('ocr_error')
         or result.get('report_row', {}).get('source_conflicts')
     )
+
+
+def detail_row_status(checks):
+    """Status of a detail from (report row id, status) of each PDF check.
+
+    PDFs of one row are alternatives, so the best counts. Different rows are
+    different parts, so the worst row decides.
+    """
+    order = ('VALUES MATCH', 'VALUES MATCH / REVIEW', 'PARTIAL MATCH', 'POSSIBLE MATCH')
+    best = {}
+    for row, status in checks:
+        rank = order.index(status) if status in order else len(order)
+        best[row] = min(rank, best.get(row, rank))
+    return (*order, 'REVIEW')[max(best.values(), default=len(order))]
 
 
 def report_result_status(result, detail_name=None):
