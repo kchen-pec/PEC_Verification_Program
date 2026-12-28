@@ -1161,8 +1161,8 @@ def test_selecting_report_pdf_never_shows_matches_from_another_row(
             for r in app._table_rows['matched'].values()
         } == {'W-100'}
         assert (
-            'model, pages and placement need review'
-            in app.detail_title.cget('text')
+            'Still to confirm: right model and placement'
+            in app.detail_caveats.cget('text')
         )
     finally:
         app.destroy()

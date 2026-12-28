@@ -93,6 +93,54 @@ def _one_line(values):
     return tuple(' '.join(v.split()) if isinstance(v, str) else v for v in values)
 
 
+# Routine Review notes that still_to_confirm() says in one line instead.
+SUMMARISED_NOTES = (
+    'Only the saved mounting area was read.',
+    'PDF pages checked:',
+    'Reference PDF requires model or dimension review',
+)
+
+
+def still_to_confirm(result, detail, overview=False):
+    """One line under the result title: what a person still has to confirm."""
+    comparison = result['comparison']
+    row = result.get('report_row')
+    unconfirmed = row is not None and not row.get('reference_model_confirmation')
+    area = comparison.get('mounting_area')
+    omitted = comparison.get('page_coverage', {}).get('omitted_pages')
+    items = ['right model and placement'] if unconfirmed else []
+    if area:
+        items.append(f"only the boxed area on page {area['page']} was read")
+    elif omitted:
+        items.append(f"PDF pages {', '.join(map(str, omitted))} were not read")
+    elif unconfirmed:
+        items.append('right PDF pages')
+    if 'PDF part page coverage and applicability require review' in detail.get(
+        'review_reasons', []
+    ):
+        count = len(detail.get('part_quality', {}).get('unresolved', []))
+        if count:
+            items.append(f'{count} other PDF readings are unsettled (see PDF review)')
+        elif not items:
+            items.append('this PDF covers the whole part')
+    if not items:
+        return ''
+    # An overview covers several parts, so one part cannot vouch for its sizes.
+    match = (
+        not overview
+        and detail.get('requirements_satisfied')
+        and not any(detail.get('pending_review', {}).values())
+        and not any(
+            detail.get('panel_quality', {}).get(group)
+            for group in ('invalid', 'unverified', 'unresolved')
+        )
+    )
+    lead = 'Sizes match. ' if match else ''
+    if overview:
+        lead = f"{result['part']['part_number']}: "
+    return f"{lead}Still to confirm: {'; '.join(items)}."
+
+
 class PanelPartApp(tk.Tk):
 
     def __init__(self):
@@ -324,6 +372,16 @@ class PanelPartApp(tk.Tk):
         self.detail_badge = ttk.Label(header, text='')
         self.detail_badge.grid(row=0, column=1, sticky='e', padx=(12, 0))
         self.detail_badge.grid_remove()
+        self.detail_caveats = ttk.Label(header, style='Card.Strong.TLabel')
+        self.detail_caveats.grid(row=1, column=0, columnspan=2, sticky='w')
+        self.detail_caveats.grid_remove()
+
+        def wrap(event):
+            # 180 leaves room for the badge and the header padding.
+            self.detail_title.configure(wraplength=max(200, event.width - 180))
+            self.detail_caveats.configure(wraplength=max(200, event.width - 40))
+
+        header.bind('<Configure>', wrap)
         detail_pane = ttk.Panedwindow(right, orient=tk.VERTICAL)
         detail_pane.grid(row=1, column=0, sticky='nsew')
         previews = ttk.Frame(detail_pane)
@@ -2237,6 +2295,13 @@ class PanelPartApp(tk.Tk):
         )
         self.tabs.select(self.tables['review'].master)
 
+    def _set_caveats(self, text):
+        label = self.__dict__.get('detail_caveats')
+        if label is None:
+            return  # headless callers build only part of the window
+        label.configure(text=text)
+        label.grid() if text else label.grid_remove()
+
     def show_selected(self, _event=None):
         from comparison.report_verification import MATCH_STATUSES, report_result_status
 
@@ -2247,6 +2312,7 @@ class PanelPartApp(tk.Tk):
         if selected is None:
             return
         result, detail_name = selected
+        self._set_caveats('')
         if detail_name is None:
             self._show_unlinked_part(result)
             return
@@ -2325,9 +2391,10 @@ class PanelPartApp(tk.Tk):
             title += (
                 ' — report reference; model and pages confirmed, physical placement not checked'
                 if result['report_row'].get('reference_model_confirmation')
-                else ' — report reference; model, pages and placement need review'
+                else ' — report reference'
             )
         self.detail_title.configure(text=title)
+        self._set_caveats(still_to_confirm(result, detail, overview))
         layout = (
             panel_layout(
                 self.panel_data['details'][detail_name], [result['part']]
@@ -2387,19 +2454,7 @@ class PanelPartApp(tk.Tk):
             dict(item, _source_side='panel')
             for item in quality.get('unresolved', [])
         ]
-        remaining_pdf = len(
-            detail.get('part_quality', {}).get('unresolved', [])
-        )
-        quality['document'] = [
-            {
-                'category': 'PDF coverage',
-                'display_value': f'{remaining_pdf} other PDF candidates',
-                'reason': 'Resolve/reject them in PDF review, confirm page coverage, then add the downloaded decisions as a part drawing',
-            }
-            for reason in detail.get('review_reasons', [])
-            if reason
-            == 'PDF part page coverage and applicability require review'
-        ]
+        quality['document'] = []
         quality['document'].extend(
             dict(
                 category='Coverage',
@@ -2416,6 +2471,7 @@ class PanelPartApp(tk.Tk):
                 ],
                 *self.__dict__.get('panel_data', {}).get('coverage', {}).get('issues', []),
             ]
+            if not note.startswith(SUMMARISED_NOTES)
         )
         quality['document'].extend(
             {
@@ -2435,6 +2491,7 @@ class PanelPartApp(tk.Tk):
             for reason in result.get('report_row', {}).get(
                 'reference_review_notes', []
             )
+            if not reason.startswith(SUMMARISED_NOTES)
         )
         if result['comparison'].get('ocr_error'):
             quality['document'].append(
