@@ -128,3 +128,13 @@ def test_an_unlabelled_size_the_part_has_does_not_block(section, kind, part_kind
     assert compare(panel, part, 'cutout_diameter')['status'] == 'REVIEW'
     part['measurements'].append(dim(0.25, part_kind))
     assert compare(panel, part, 'cutout_diameter')['status'] == 'PASS'
+
+
+@pytest.mark.parametrize('scope', SCOPES)
+def test_a_size_a_person_leaves_unassigned_blocks(scope):
+    panel, part = inputs('measurements', dim(7.7, 'linear'))
+    owners = {'measurements:0.88': 'p', 'measurements:7.7': None}
+    report = compare_assigned_detail(
+        panel, 'A', {'p': part}, owners, comparison_scope=scope
+    )
+    assert report['status'] == 'REVIEW'
