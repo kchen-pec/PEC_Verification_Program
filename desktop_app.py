@@ -101,6 +101,13 @@ SUMMARISED_NOTES = (
 )
 
 
+COVERAGE_REASON = 'PDF part page coverage and applicability require review'
+UNMATCHED_SIZES = 'panel sizes without a CUTOUT label'
+# Reasons that leave the numbers matching. The second is on every unapproved
+# PDF reading that matched.
+ROUTINE_REASONS = {COVERAGE_REASON, 'matching part measurements require review'}
+
+
 def still_to_confirm(result, detail, overview=False):
     """One line under the result title: what a person still has to confirm."""
     comparison = result['comparison']
@@ -115,12 +122,11 @@ def still_to_confirm(result, detail, overview=False):
         items.append(f"PDF pages {', '.join(map(str, omitted))} were not read")
     elif unconfirmed:
         items.append('right PDF pages')
-    if 'PDF part page coverage and applicability require review' in detail.get(
-        'review_reasons', []
-    ):
+    reasons = detail.get('review_reasons', [])
+    if COVERAGE_REASON in reasons:
         count = len(detail.get('part_quality', {}).get('unresolved', []))
         if count:
-            items.append(f'{count} other PDF readings are unsettled (see PDF review)')
+            items.append(f'{count} other PDF readings are unsettled')
         elif not items:
             items.append('this PDF covers the whole part')
     if not items:
@@ -129,6 +135,8 @@ def still_to_confirm(result, detail, overview=False):
     match = (
         not overview
         and detail.get('requirements_satisfied')
+        # Anything else wrong with the detail, such as an unmatched panel size.
+        and set(reasons) <= ROUTINE_REASONS
         and not any(detail.get('pending_review', {}).values())
         and not any(
             detail.get('panel_quality', {}).get(group)
@@ -368,7 +376,12 @@ class PanelPartApp(tk.Tk):
         self.detail_title = ttk.Label(
             header, text='Select a result', style='Card.Heading.TLabel', wraplength=760
         )
-        self.detail_title.grid(row=0, column=0, sticky='w')
+        self.detail_title.grid(row=0, column=0, sticky='ew')
+        # The badge beside it changes width, so wrap to what the title gets.
+        self.detail_title.bind(
+            '<Configure>',
+            lambda e: self.detail_title.configure(wraplength=e.width),
+        )
         self.detail_badge = ttk.Label(header, text='')
         self.detail_badge.grid(row=0, column=1, sticky='e', padx=(12, 0))
         self.detail_badge.grid_remove()
@@ -377,8 +390,6 @@ class PanelPartApp(tk.Tk):
         self.detail_caveats.grid_remove()
 
         def wrap(event):
-            # 180 leaves room for the badge and the header padding.
-            self.detail_title.configure(wraplength=max(200, event.width - 180))
             self.detail_caveats.configure(wraplength=max(200, event.width - 40))
 
         header.bind('<Configure>', wrap)
@@ -2454,7 +2465,16 @@ class PanelPartApp(tk.Tk):
             dict(item, _source_side='panel')
             for item in quality.get('unresolved', [])
         ]
-        quality['document'] = []
+        # The line under the title cannot vouch for these, so name them here.
+        quality['document'] = [
+            {
+                'category': 'Panel size',
+                'display_value': reason,
+                'reason': 'Check this size against the part',
+            }
+            for reason in detail.get('review_reasons', [])
+            if reason.startswith(UNMATCHED_SIZES)
+        ]
         quality['document'].extend(
             dict(
                 category='Coverage',

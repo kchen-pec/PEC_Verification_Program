@@ -1,6 +1,9 @@
 from desktop_app import still_to_confirm
 
-DETAIL = {'requirements_satisfied': True}
+DETAIL = {
+    'requirements_satisfied': True,
+    'review_reasons': ['matching part measurements require review'],
+}
 
 
 def result(**comparison):
@@ -25,6 +28,7 @@ def test_never_says_sizes_match_without_a_match():
         ({**DETAIL, 'pending_review': {'measurements': [1]}}, False),
         ({**DETAIL, 'panel_quality': {'unresolved': [1]}}, False),
         (DETAIL, True),
+        ({**DETAIL, 'review_reasons': ['panel sizes without a CUTOUT label']}, False),
     ):
         assert 'Sizes match' not in still_to_confirm(result(), detail, overview)
 

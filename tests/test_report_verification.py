@@ -1164,6 +1164,12 @@ def test_selecting_report_pdf_never_shows_matches_from_another_row(
             'Still to confirm: right model and placement'
             in app.detail_caveats.cget('text')
         )
+        kinds = {
+            app.tables['review'].item(row, 'values')[0]
+            for row in app.tables['review'].get_children()
+        }
+        assert 'Source conflict' in kinds
+        assert not kinds & {'PDF coverage', 'Coverage', 'Report PDF review'}
     finally:
         app.destroy()
 
