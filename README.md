@@ -412,7 +412,7 @@ Use **Panel layout / spacing** for dimensions defined by the panel design rather
 
 ## Correct a measurement
 
-Select a detail or part, then click **Manual Correction**. Choose a panel or part measurement, enter the corrected value, unit, type, quantity, and feature, and give a reason. Check the source-confirmation box and click **Confirm and recalculate**. You can also assign the selected panel measurement to a part in this dialog with **Apply assignment**.
+Select a detail or part, then click **Manual Correction**. Choose a panel or part measurement, enter the corrected value, unit, type, quantity, and feature, and give a reason. Check the source-confirmation box and click **Confirm and recalculate**. You can also assign the selected panel measurement to a part in this dialog with **Apply assignment**. If you load or verify drawings again while the dialog is open, close it and select the part again.
 
 This also works for imported All Parts report rows. Select a **Possible PDF match** row on the Review tab first, and the dialog opens on that PDF reading. Confirming it approves the value. Also tick **I also checked the model and page in this report PDF** to clear the row's reference review, so a full match shows **VALUES MATCH**. Physical placement is still not checked. Approvals are kept in **Save JSON Report** and last until you prepare the drawings again.
 
@@ -628,7 +628,8 @@ cannot discover those changes from the saved dictionary alone. Failed or
 canceled searches do not publish partial lookups, and damaged or locked JSON
 falls back to normal discovery. A PDF that was deleted or is not a real PDF (for
 example an empty file) is listed under **Search issues** but does not stop the
-other lookups from being saved. After repairing such a file, click
+other lookups from being saved. A damaged PDF is treated the same way as any
+other unreadable file: it never stops the rest of a search or a report. After repairing such a file, click
 **Refresh folders**.
 
 **Parts & PDFs** starts with all equipment, device, part and PDF branches
@@ -801,10 +802,13 @@ The app restores the parts list and validates the linked PDF hashes before
 making them available for manual checking. Double-click a reference to open it.
 Verification keeps outline/NP labels and explicitly linked engineering copies.
 Rows excluded by a recorded BOM/drawing model difference show **SOURCE CONFLICT**;
-matching dimensions show **VALUES MATCH** when the detail has nothing on the
-Review or Missing tabs, even on a review-only reference. That does not confirm
-the model, unread PDF pages or placement. Otherwise a review-only reference shows
+matching dimensions show **VALUES MATCH** when the detail itself has nothing to
+review or missing, even on a review-only reference. That does not confirm the
+model, unread PDF pages or placement. Otherwise a review-only reference shows
 **VALUES MATCH / REVIEW**.
+Warnings about the whole drawing set, such as an unchecked DXF sheet, are listed
+on the Review tab and do not change that status. Check the status bar for sheets
+you have not loaded.
 A detail with several different parts shows **VALUES MATCH** only when every one of
 them does; several PDFs of one part count as choices, and the best one counts. The
 part's row shows and opens that one.
