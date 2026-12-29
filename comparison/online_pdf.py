@@ -19,6 +19,7 @@ from comparison.pdf_choices import visible_pdf_choices
 from comparison.parts_view import description_tokens, matches_device_tag
 from input.bom_lookup import _manufacturer_parts, _brand_names, _text_pattern, _type_pattern, _compact, is_stock_number, supplier_identities
 from input.pdf_dimensions import PdfExtractionCancelled
+from input.pdf_open import reading_pdf
 
 
 def valid_web_url(url):
@@ -135,7 +136,6 @@ def page_identity(row, text):
 
 
 def find_online_reference(row, url, *, fetch=fetch_url, cancel=None):
-    import pymupdf
 
     part = row.get('part_number', '').strip()
     seen = set()
@@ -154,7 +154,7 @@ def find_online_reference(row, url, *, fetch=fetch_url, cancel=None):
             raise ValueError('Unsupported document redirect')
         cancelled()
         if body.lstrip().startswith(b'%PDF-'):
-            with pymupdf.open(stream=body, filetype='pdf') as document:
+            with reading_pdf(stream=body, filetype='pdf') as document:
                 if document.needs_pass:
                     return None, []
                 # shortcut: inspect the first 40 pages; expand for longer catalogs when needed.

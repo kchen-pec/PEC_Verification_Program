@@ -65,3 +65,52 @@ def test_a_search_records_the_signal(tmp_path):
     assert not inspect_references([item], tmp_path / 'text.sqlite')
     assert [c.get('mounting_drawing') for c in item['candidates']] == [False, True]
     assert not any(c['dimensional_pdf'] for c in item['candidates'])
+
+
+@pytest.mark.parametrize(
+    'size',
+    [
+        '4.00', '.875', '4.00 IN', '4.00 in.', '4.00 inch', '4.00 inches',
+        '4.00 mm.', '4.00"', '4.00”', '4.00″', "4.00''", '.875 DIA.',
+        'Ø4.00', '101,6', '4.00\xa0', '4.00\xa0in', 'R.25', '2X .25',
+        '(4.00)', '4.00 [101.6]', '4.00±.01',
+    ],
+)
+def test_ways_a_drawing_writes_a_bare_size(size):
+    from input.pdf_search import BARE_DECIMAL
+
+    assert len(BARE_DECIMAL.findall(f'{size}\n{size}\nACME')) == 2
+
+
+@pytest.mark.parametrize(
+    'line',
+    ['ACME Z9 REV 1.2', '1,000', '4.00 VOLTS', 'SECTION 1.01', '12', '1/2'],
+)
+def test_prose_and_counts_are_not_bare_sizes(line):
+    from input.pdf_search import BARE_DECIMAL
+
+    assert not BARE_DECIMAL.findall(f'{line}\n{line}')
+
+
+def test_an_unsure_reading_clears_a_stored_none(tmp_path):
+    plate = pdf(tmp_path / 'plate.pdf', '4.00\n2.50\nACME PLATE Z9')
+    item = dict(
+        bom=dict(part_number='Q-1', manufacturer_info='ACME - ZZ900'),
+        candidates=[dict(path=plate, mounting_drawing=False)],
+    )
+    assert not inspect_references([item], tmp_path / 'text.sqlite')
+    assert 'mounting_drawing' not in item['candidates'][0]
+
+
+@pytest.mark.parametrize(
+    'line',
+    [' ' * 50000 + 'x', ' 1.5' + ' \xa0' * 25000 + 'x', '1' * 50000],
+    ids=['spaces', 'after-a-size', 'digits'],
+)
+def test_a_long_line_does_not_stall_the_size_pattern(line):
+    import time
+    from input.pdf_search import BARE_DECIMAL
+
+    started = time.perf_counter()
+    BARE_DECIMAL.findall(line)
+    assert time.perf_counter() - started < 2

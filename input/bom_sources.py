@@ -9,6 +9,7 @@ import tempfile
 
 from input.pdf_dimensions import file_digest
 from output.serialization import atomic_write
+from input.pdf_open import reading_pdf
 
 
 BUNDLE_DIR = Path(tempfile.gettempdir()) / 'PanelPartVerification' / 'bom-bundles'
@@ -86,7 +87,7 @@ def prepare_bom(paths):
     sources, next_page = [], 1
     for original in originals:
         digest = file_digest(original)
-        with pymupdf.open(original) as document:
+        with reading_pdf(original) as document:
             if document.needs_pass or not document.is_pdf or not len(document):
                 raise ValueError(f'Choose a readable, unencrypted BOM PDF: {original}')
             sources.append({'path': original, 'sha256': digest, 'start_page': next_page, 'page_count': len(document)})
@@ -99,14 +100,14 @@ def prepare_bom(paths):
             if bundle_sources(target) == sources:
                 # file_digest compares the PDF with the manifest hash.
                 file_digest(target)
-                with pymupdf.open(target) as document:
+                with reading_pdf(target) as document:
                     if len(document) == next_page - 1:
                         return str(target)
         except (OSError, ValueError, RuntimeError):
             pass
     with pymupdf.open() as combined:
         for source in sources:
-            with pymupdf.open(source['path']) as document:
+            with reading_pdf(source['path']) as document:
                 combined.insert_pdf(document)
         combined.set_metadata({'title': 'Combined mechanical and electrical BOMs', 'creator': 'PEC'})
         data = combined.tobytes(garbage=4, deflate=True, no_new_id=True)

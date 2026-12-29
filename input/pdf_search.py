@@ -30,6 +30,7 @@ from input.pdf_dimensions import PdfExtractionCancelled, file_digest
 from pdf import check_pdf_diagnostics
 from parsing.pdf_dimensions import declared_units, parse_annotation
 from input.pdf_catalogue import PdfCatalogue
+from input.pdf_open import reading_pdf
 
 NATIVE_TEXT_CACHE_VERSION = 2
 
@@ -392,7 +393,7 @@ def _read_pages(
     hit = pages is not None
     if pages is None:
         pymupdf.TOOLS.mupdf_warnings()
-        with pymupdf.open(path) as doc:
+        with reading_pdf(path) as doc:
             if doc.needs_pass:
                 raise ValueError('PDF requires a password')
             if doc.is_repaired:
@@ -415,7 +416,7 @@ def _read_pages(
                     image_pages.append(number)
     metadata_missing = raster_pages is not None and image_pages is None
     if metadata_missing:
-        with pymupdf.open(path) as document:
+        with reading_pdf(path) as document:
             image_pages = []
             for number, page in enumerate(document, 1):
                 _cancelled(cancel)
@@ -609,8 +610,17 @@ MOUNTING_PURPOSE = re.compile(
 )
 
 
+# A size on a line of its own, however a drawing dresses it. Spaces may be
+# non-breaking, and a comma takes at most two digits so 1,000 is a count.
+_GAP = r'[^\S\n]*'
+_SIZE = r'(?:\d*\.\d+|\d+,\d{1,2}(?!\d))'
 BARE_DECIMAL = re.compile(
-    r'^[ \t]*[Ø⌀]?[ \t]*\d*\.\d+[ \t]*(?:"|IN\b|MM\b)?[ \t\r]*$', re.M | re.I
+    # Each gap follows a required token. Two optional gaps side by side would
+    # backtrack for minutes on a long run of spaces.
+    rf'^{_GAP}(?:\d+X{_GAP})?(?:\({_GAP})?(?:[RØø⌀]{_GAP})?{_SIZE}{_GAP}'
+    rf"""(?:(?:["”″]|''|(?:IN|INCH|INCHES|MM|DIA)\b\.?){_GAP})?"""
+    rf'(?:(?:±{_GAP}{_SIZE}|\[{_GAP}{_SIZE}{_GAP}\]){_GAP})?(?:\){_GAP})?$',
+    re.M | re.I,
 )
 
 
@@ -656,7 +666,7 @@ def mounting_drawing(path, pages, found):
         or any(len(BARE_DECIMAL.findall(text)) >= 2 for text in pages)
     ):
         return None
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if headed:
             return True if any(_has_artwork(document[n]) for n in headed) else None
         return None if any(map(_has_artwork, document)) else False
@@ -665,7 +675,7 @@ def mounting_drawing(path, pages, found):
 def read_mounting_drawing(path):
     """mounting_drawing for a PDF no search has inspected."""
     try:
-        with pymupdf.open(path) as document:
+        with reading_pdf(path) as document:
             pages = [page.get_text() for page in document]
         return mounting_drawing(
             Path(path), pages, dimensional_pages(Path(path), pages)[0]
@@ -1283,6 +1293,8 @@ def inspect_part_drawings(
                     candidate.update(
                         reference_only=True, comparison_eligible=False
                     )
+                # Unsure replaces a stored answer too, not only True or False.
+                candidate.pop('mounting_drawing', None)
                 candidate.update(
                     dimensional_pdf=bool(found),
                     dimension_pages=found,

@@ -360,7 +360,8 @@ clearly has none, such as a text-only specification, is left out. A scan or an
 unlabelled drawing is kept, as are PDFs you approved or added yourself. A data
 sheet whose numbers are drawn as lines counts if it has a "Dimensions" heading
 over a drawing.
-A page with two or more bare decimal numbers is never treated as having none.
+A page with two or more decimal sizes on lines of their own is never treated as
+having none, however they are written (for example `4.00 in.`, `101,6` or `.875 DIA.`).
 
 The PDF review step is useful when a drawing is scanned, contains multiple products, or has annotations that need human confirmation.
 
@@ -805,7 +806,8 @@ Review or Missing tabs, even on a review-only reference. That does not confirm
 the model, unread PDF pages or placement. Otherwise a review-only reference shows
 **VALUES MATCH / REVIEW**.
 A detail with several different parts shows **VALUES MATCH** only when every one of
-them does; several PDFs of one part count as choices, and the best one counts.
+them does; several PDFs of one part count as choices, and the best one counts. The
+part's row shows and opens that one.
 Parts without a detail association and parts without a PDF remain visible.
 Linked reports require access to the original PDFs. Older embedded reports
 continue to restore their attached files.

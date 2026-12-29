@@ -10,6 +10,7 @@ import sqlite3
 
 from input.bom_lookup import _manufacturer_parts
 from input.pdf_dimensions import file_digest, select_pages, PdfExtractionCancelled
+from input.pdf_open import reading_pdf
 
 
 def review_identity(row, project_key):
@@ -168,7 +169,6 @@ def remember_review(
 def reject_bom_pdf(
     item, path, note, *, project_key='', store=None, model=None, revision=''
 ):
-    import pymupdf
 
     if not any(
         candidate['path'] == str(path) for candidate in item['candidates']
@@ -177,7 +177,7 @@ def reject_bom_pdf(
     if not note.strip():
         raise ValueError('Enter a reason for rejecting this PDF')
     digest = file_digest(path)
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if document.needs_pass:
             raise ValueError('The part PDF requires a password')
         pages = select_pages('all', len(document))
@@ -335,10 +335,9 @@ def restore_pdf_reviews(items, project_key, saved=None, *, cancel=None):
                 or hashes.get(c['path']) == review['sha256']
             ]
             if review['status'] == 'approved':
-                import pymupdf
 
                 try:
-                    with pymupdf.open(path) as document:
+                    with reading_pdf(path) as document:
                         if document.needs_pass:
                             raise ValueError(
                                 'The reviewed PDF requires a password'

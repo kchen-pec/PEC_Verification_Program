@@ -890,15 +890,22 @@ def extract_dxf(path, *, measurement_map=None):
         raise RuntimeError(
             "DXF support requires ezdxf; install project requirements"
         ) from exc
-    recovered = False
     try:
-        document = ezdxf.readfile(path)
-    except (IOError, ezdxf.DXFError):
+        recovered = False
         try:
+            document = ezdxf.readfile(path)
+        except (IOError, ezdxf.DXFError):
             document, _ = recover.readfile(path)
             recovered = True
-        except (IOError, ezdxf.DXFError) as exc:
-            raise ValueError(f"Invalid or unreadable DXF: {path.name}") from exc
-    return _extract_document(
-        document, path, recovered=recovered, measurement_map=measurement_map
-    )
+        return _extract_document(
+            document,
+            path,
+            recovered=recovered,
+            measurement_map=measurement_map,
+        )
+    except Exception as exc:
+        # A damaged DXF can fail anywhere in ezdxf, with any error type.
+        raise ValueError(
+            f"Invalid or unreadable DXF: {path.name} "
+            f"({type(exc).__name__}: {exc})"
+        ) from exc

@@ -11,6 +11,7 @@ from comparison.outline_locations import part_tags
 from comparison.part_discovery import build_part_tree, component_pdf_required
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_dimensions import file_digest
+from input.pdf_open import reading_pdf
 
 
 def validate_tag_detail_map(data):
@@ -51,7 +52,7 @@ def apply_tag_detail_map(project, map_path, *, progress=None, cancel=None):
     if digest != source['sha256']:
         raise ValueError('Enclosure PDF changed; review the tag/detail map against the current revision.')
     details, labels = {}, {}
-    with pymupdf.open(source['path']) as document:
+    with reading_pdf(source['path']) as document:
         if document.needs_pass:
             raise ValueError('The enclosure PDF requires a password.')
         for number, page in enumerate(document, 1):

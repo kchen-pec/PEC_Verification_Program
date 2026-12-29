@@ -9,6 +9,8 @@ import tempfile
 
 from input.dxf import normalize_dxf_text
 
+from input.pdf_open import reading_pdf
+
 
 def _tighten_to_visible_ink(png, padding=18):
     """Remove display-only whitespace without interpreting measurements."""
@@ -203,8 +205,7 @@ def _render_pdf(
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
     pymupdf.TOOLS.mupdf_warnings()
-    document = pymupdf.open(path)
-    try:
+    with reading_pdf(path) as document:
         if document.needs_pass:
             raise ValueError("PDF requires a password")
         if type(page_number) is not int or not 1 <= page_number <= len(
@@ -274,8 +275,6 @@ def _render_pdf(
         ):
             raise RuntimeError(f"PDF preview has missing objects: {warnings}")
         return pixmap.tobytes("png")
-    finally:
-        document.close()
 
 
 def render_drawing_png(

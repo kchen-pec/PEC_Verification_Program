@@ -9,6 +9,7 @@ from functools import lru_cache
 from input.pdf_dimensions import file_digest
 from ocr.cache import read_cached_items
 from output.serialization import atomic_write
+from input.pdf_open import reading_pdf
 
 
 @lru_cache(maxsize=32)
@@ -16,7 +17,7 @@ def _reference_table_bounds(path, digest, page_number):
     """The content digest keeps cached table geometry tied to its source PDF."""
     import pymupdf
 
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         page = document[page_number - 1]
         return tuple(tuple(table.bbox) for table in getattr(page.find_tables(), "tables", None) or []
                      if table.row_count >= 3 and table.col_count >= 2
@@ -73,7 +74,7 @@ def find_outline_locations(entry, *, recognize=None, cache_dir=None, cancelled=l
                 match['label'] = f'{tag}: reference table, page {match["page"]}; physical component location unresolved'
         return found
 
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if document.needs_pass:
             raise ValueError('Outline PDF requires a password.')
         excluded = set(entry.get('exclude_pages', []))

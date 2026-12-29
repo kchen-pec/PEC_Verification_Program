@@ -101,6 +101,10 @@ SUMMARISED_NOTES = (
 )
 
 
+STALE_CORRECTION = (
+    'The drawings changed while this window was open. '
+    'Close it and select the part again.'
+)
 COVERAGE_REASON = 'PDF part page coverage and applicability require review'
 UNMATCHED_SIZES = 'panel sizes without a CUTOUT label'
 
@@ -1964,6 +1968,7 @@ class PanelPartApp(tk.Tk):
             MATCH_STATUSES,
             detail_row_status,
             report_result_status,
+            status_rank,
         )
 
         self.result_tree.selection_remove(self.result_tree.selection())
@@ -2022,6 +2027,13 @@ class PanelPartApp(tk.Tk):
                 )
             )
             self.detail_results[name] = parts
+            # A row shows, and opens, the best of its PDFs.
+            best = {}
+            if report_mode:
+                for r in sorted(
+                    parts, key=lambda r: status_rank(listed_status(r, name))
+                ):
+                    best.setdefault(r['report_row']['id'], r)
             source_name = (
                 self.__dict__.get('panel_data', {})
                 .get('details', {})
@@ -2076,7 +2088,8 @@ class PanelPartApp(tk.Tk):
             )
             detail_items[name] = parent
             self.detail_nodes.add(parent)
-            self.result_lookup[parent] = (parts[0], name)
+            first = best[parts[0]['report_row']['id']] if best else parts[0]
+            self.result_lookup[parent] = (first, name)
             row_nodes = {}
             for result in parts:
                 check = result['comparison']['results'][name]
@@ -2094,11 +2107,14 @@ class PanelPartApp(tk.Tk):
                                 else ''
                             )
                             + f"{bom.get('part_number') or bom.get('description', '')} | Item {bom.get('item', '')} | {bom.get('location', '')}",
-                            values=(child_status, 'Needs review'),
+                            values=(
+                                listed_status(best[row['id']], name),
+                                'Needs review',
+                            ),
                             open=True,
                         )
                         row_nodes[row['id']] = child
-                        self.result_lookup[child] = (result, name)
+                        self.result_lookup[child] = (best[row['id']], name)
                     leaf = self.result_tree.insert(
                         row_nodes[row['id']],
                         'end',
@@ -2600,6 +2616,15 @@ class PanelPartApp(tk.Tk):
             )
             return
         result, name = selected
+        opened_panel = self.panel_data
+
+        def check_still_current():
+            # Not modal, so drawings can be reloaded while this is open.
+            if self.panel_data is not opened_panel or not any(
+                r is result for r in self.results
+            ):
+                raise ValueError(STALE_CORRECTION)
+
         window = tk.Toplevel(self)
         window.title(f'Manual correction — {name}')
         window.transient(self)
@@ -2690,6 +2715,7 @@ class PanelPartApp(tk.Tk):
 
         def assign_measure():
             try:
+                check_still_current()
                 target, section, index, item = choices[selector.get()]
                 if target != 'Panel':
                     raise ValueError(
@@ -2786,6 +2812,7 @@ class PanelPartApp(tk.Tk):
 
         def apply():
             try:
+                check_still_current()
                 target, section, index, _ = choices[selector.get()]
                 changes = {
                     'value': float(fields['value'].get()),

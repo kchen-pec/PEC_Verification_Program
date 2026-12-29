@@ -1538,3 +1538,161 @@ def test_a_source_conflict_keeps_a_detail_from_green():
         assert 'P2: SOURCE CONFLICT' in app.detail_caveats.cget('text')
     finally:
         app.destroy()
+
+
+def test_a_rows_best_pdf_speaks_for_it(tmp_path, monkeypatch):
+    from detail_assignment_ui import assignment_key, compare_selected
+
+    head = 'ABB CL-100R\nALL DIMENSIONS IN INCHES\n'
+    clean = head + '.875 DIA.\nCUTOUT'
+    extra = head + '.875 DIA.\nCUTOUT\n1.250 DIA.'
+    bom = tmp_path / 'bom.pdf'
+    make_bom(bom, [('W-100', 'ABB - CL-100R'), ('W-200', 'ABB - CL-100R')])
+    data = collect_parts(bom)
+    data['report_roots'] = [str(tmp_path)]
+    texts = [[extra, clean], [head + '1.250 DIA.\nCUTOUT']]
+    for n, (record, pdfs) in enumerate(zip(data['records'], texts)):
+        record['candidates'] = []
+        for k, text in enumerate(pdfs):
+            path = tmp_path / f'row{n}-{k}.pdf'
+            make_pdf(path, [text])
+            record['candidates'].append(dict(
+                path=str(path), pages_hint=[1], manual=True, part_document=True,
+                dimensional_pdf=True, reference_only=True,
+                content_sha256=file_digest(path), score=100,
+            ))
+    report = tmp_path / 'report.pdf'
+    export_parts_bundle(data, report)
+    panel = tmp_path / 'panel.dxf'
+    drawing(panel, ['.875 DIA.'])
+    worker = app_for(panel, tmp_path / 'unused.pdf')
+    worker.verification_report_path = report
+    worker._prepare_only = True
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'state'))
+    monkeypatch.setattr('desktop_app.render_drawing_png', lambda *a, **k: b'PNG')
+    worker._run_comparison()
+    done, _ = terminal(worker)
+    links = {assignment_key(r): ['DETAIL A'] for r in done[3]}
+    results = compare_selected(
+        done[1], done[3], links, 'displayed_values', 'cutout_diameter'
+    )
+
+    app = PanelPartApp()
+    try:
+        app.withdraw()
+        app.panel_data, app.panel_images = done[1], done[2]
+        app.results, app._show_png = results, Mock()
+
+        def shown(node):
+            return app.result_tree.item(node, 'values')[0]
+
+        def open_detail():
+            app._populate_results()
+            detail = app.result_tree.get_children()[0]
+            app.result_tree.selection_set(detail)
+            app.show_selected()
+            return detail
+
+        detail = open_detail()
+        rows = app.result_tree.get_children(detail)
+        assert shown(detail) == 'REVIEW'
+        assert shown(rows[0]) == 'VALUES MATCH'
+        first_line = app.detail_caveats.cget('text').splitlines()[0]
+        assert 'W-200' in first_line and 'W-100' not in first_line
+
+        app.results = results[:2]
+        detail = open_detail()
+        assert shown(detail) == 'VALUES MATCH'
+        assert shown(app.result_tree.get_children(detail)[0]) == 'VALUES MATCH'
+        assert app.detail_title.cget('text') == 'DETAIL A: VALUES MATCH'
+        assert not app.tables['review'].get_children()
+        assert not app.tables['missing'].get_children()
+    finally:
+        app.destroy()
+
+
+def test_correction_window_refuses_drawings_that_changed_behind_it(monkeypatch):
+    """The window is not modal, so drawings can be reloaded while it is open."""
+    shown = []
+    monkeypatch.setattr(
+        'desktop_app.messagebox.showerror', lambda *a, **k: shown.append(a[1])
+    )
+    app = PanelPartApp()
+    try:
+        app.withdraw()
+        part = dict(part_number='P1', measurements=[
+            dict(category='diameter', value=1.0, unit='inch', quantity=1)
+        ])
+        result = dict(path='part.pdf', error=None, part=part, comparison={})
+        app.panel_data = {'details': {'DETAIL A': {'measurements': [
+            dict(category='diameter', value=1.0, unit='inch', quantity=1)
+        ]}}}
+        app.results = [result]
+        app.result_lookup = {'node': (result, 'DETAIL A')}
+        app.result_tree.selection = lambda: ('node',)
+        app.manual_correction()
+        window = next(w for w in app.winfo_children() if w.winfo_class() == 'Toplevel')
+
+        def buttons(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() == 'TButton':
+                    yield child
+                yield from buttons(child)
+
+        by_label = {b.cget('text'): b for b in buttons(window)}
+        app.panel_data = deepcopy(app.panel_data)
+        app.results = [dict(result)]
+        by_label['Confirm and recalculate'].invoke()
+        by_label['Apply assignment'].configure(state='normal')
+        by_label['Apply assignment'].invoke()
+        assert len(shown) == 2
+        assert all('changed while this window was open' in text for text in shown)
+        assert app.component_assignments == {}
+    finally:
+        app.destroy()
+
+
+def test_the_correction_window_allows_repeated_use_on_part_drawings(tmp_path, monkeypatch):
+    shown = []
+    monkeypatch.setattr(
+        'desktop_app.messagebox.showerror', lambda *a, **k: shown.append(a[1])
+    )
+    monkeypatch.setattr('desktop_app.validate_panel_sources', lambda panel: None)
+    app = PanelPartApp()
+    try:
+        app.withdraw()
+        size = dict(category='diameter', value=1.0, unit='inch', quantity=1,
+                    verified=True, source=dict(handle='H1'))
+        app.panel_data = {'details': {'DETAIL A': dict(
+            source=dict(cad_file='p.dxf'), measurements=[dict(size)])}}
+        part = dict(purpose='part_measurements', part_number='P1',
+                    source=dict(format='PDF'), measurements=[dict(size)],
+                    unresolved_dimensions=[], thread_callouts=[])
+        result = dict(path=str(tmp_path / 'p.pdf'), error=None, part=part,
+                      comparison=dict(results={}))
+        app.results = [result]
+        app.result_lookup = {'node': (result, 'DETAIL A')}
+        app.result_tree.selection = lambda: ('node',)
+        app._populate_results = lambda **k: None
+        app.manual_correction()
+        window = next(w for w in app.winfo_children() if w.winfo_class() == 'Toplevel')
+
+        def find(widget, kind):
+            for child in widget.winfo_children():
+                if child.winfo_class() == kind:
+                    yield child
+                yield from find(child, kind)
+
+        buttons = {b.cget('text'): b for b in find(window, 'TButton')}
+        buttons['Apply assignment'].invoke()
+        buttons['Apply assignment'].invoke()
+        for entry in find(window, 'TEntry'):
+            row = int(entry.grid_info()['row'])
+            if row in (6, 7):  # feature, reason
+                entry.insert(0, 'cutout diameter')
+        next(iter(find(window, 'TCheckbutton'))).invoke()
+        buttons['Confirm and recalculate'].invoke()
+        assert shown == []
+        assert app.manual_corrections
+    finally:
+        app.destroy()

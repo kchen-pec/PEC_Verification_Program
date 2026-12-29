@@ -11,6 +11,7 @@ from input.pdf_dimensions import file_digest, select_pages
 from comparison.part_classification import ensure_tree_classifications
 from ocr.cache import read_cached_items
 from output.serialization import atomic_write
+from input.pdf_open import reading_pdf
 
 OCR_SCALE = 1.5
 CACHE_VERSION = 1
@@ -438,7 +439,7 @@ def read_nameplates(
     cache_file = (
         cache / f"{digest}-outline-v{CACHE_VERSION}-page-{page_number}.json"
     )
-    with pymupdf.open(source) as document:
+    with reading_pdf(source) as document:
         if document.needs_pass:
             raise ValueError("Outline PDF requires a password")
         if not 1 <= int(page_number) <= len(document):
@@ -557,7 +558,7 @@ def refine_outline_locations(
         pass  # The cache write below is skipped if this failed.
     visited = set()
     model = None
-    with pymupdf.open(outline["path"]) as document:
+    with reading_pdf(outline["path"]) as document:
         page = document[outline["page"] - 1]
         for group in groups:
             missing = group - callouts.keys()
@@ -1186,10 +1187,9 @@ def confirm_part_pdf(
     if not pages.strip():
         raise ValueError("Choose the PDF pages that apply to this model")
     from input.pdf_dimensions import select_pages
-    import pymupdf
 
     digest = file_digest(path)
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if document.needs_pass:
             raise ValueError("The selected part PDF requires a password")
         selected = select_pages(pages, len(document))

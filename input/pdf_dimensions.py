@@ -10,6 +10,7 @@ from pathlib import Path
 
 from parsing.pdf_dimensions import declared_units, alternate_units, parse_annotation, unit_name
 from parsing.pdf_dimensions import NUMBER, size_pair
+from input.pdf_open import reading_pdf
 
 
 class PdfExtractionCancelled(Exception):
@@ -728,7 +729,7 @@ def extract_pdf_dimensions(
         return items
 
     candidates, page_records = [], []
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         open_warnings = pymupdf.TOOLS.mupdf_warnings()
         if document.needs_pass:
             raise ValueError(
