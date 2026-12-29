@@ -152,11 +152,24 @@ def still_to_confirm(result, detail, overview=False):
     return f"{lead}Still to confirm: {'; '.join(items)}."
 
 
+def window_title(folder=Path(__file__).parent):
+    """The release build bundles version.txt; a source checkout has none."""
+    try:
+        version = (folder / 'version.txt').read_text(encoding='utf-8').strip()
+    except OSError:
+        return 'Panel Part Verification'
+    return f'Panel Part Verification {version}'
+
+
+def item_label(row):
+    return 'Not in BOM' if row.get('not_in_bom') else f"Item {row['bom'].get('item', '')}"
+
+
 class PanelPartApp(tk.Tk):
 
     def __init__(self):
         super().__init__()
-        self.title('Panel Part Verification | Report Matching 2026-11-03')
+        self.title(window_title())
         self.geometry('1320x820')
         self.minsize(1050, 680)
         self.panel_path = None
@@ -2106,7 +2119,7 @@ class PanelPartApp(tk.Tk):
                                 if row.get('outline_tags')
                                 else ''
                             )
-                            + f"{bom.get('part_number') or bom.get('description', '')} | Item {bom.get('item', '')} | {bom.get('location', '')}",
+                            + f"{bom.get('part_number') or bom.get('description', '')} | {item_label(row)} | {bom.get('location', '')}",
                             values=(
                                 listed_status(best[row['id']], name),
                                 'Needs review',
@@ -2156,7 +2169,7 @@ class PanelPartApp(tk.Tk):
                         if result['report_row'].get('outline_tags')
                         else ''
                     )
-                    + f"{bom.get('part_number') or bom.get('manufacturer_info') or bom.get('description', '')} | Item {bom.get('item', '')} | {bom.get('location', '')}",
+                    + f"{bom.get('part_number') or bom.get('manufacturer_info') or bom.get('description', '')} | {item_label(result['report_row'])} | {bom.get('location', '')}",
                     values=(report_result_status(result), 'Needs review'),
                 )
                 self.result_lookup[child] = (result, None)

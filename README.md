@@ -114,8 +114,11 @@ Conflicting counts, unknown units, unreadable threads and OCR readings stay
 pending review; inspect the source manually.
 
 All Parts exports retain BOM and native parts-list rows and omit the separate
-outline material list. Outline material rows remain available for internal
-checks. Source occurrences and conflicting model numbers stay separate. A report
+outline material list, except for an outline device whose tag no BOM row lists:
+that row stays, marked Not in BOM, with any PDF found for it, even when a BOM row
+for another device has the same model. Outline material
+rows remain available for internal checks. A device that the outline does not
+name stays on the material list tab only. Source occurrences and conflicting model numbers stay separate. A report
 can carry associations to specific features of an exact panel DXF; these are checked
 against its content hash and measurement handles before use. Each component is
 compared only with its own features, including the printed hole quantities.
@@ -317,7 +320,7 @@ or load a project.
 
 ### Organize BOM parts using the outline
 
-The workflow uses the selected project's documents. Searchable BOM columns are detected from their headings and table geometry, including reordered columns and separate manufacturer/model fields. Unknown layouts and incomplete rows stop extraction rather than silently omit parts. Choose the actual outline label page; the initial value is 1. N and NP labels and equipment identifiers come from drawing evidence. Manufacturer names without a model/part identifier receive Review regardless of vendor. A separate BOM file does not inherit the previous project's reviewed PDFs; loading an inventory clears drawings that it does not specify. Old outline data refreshes under the current parser while retaining reviews supported by the same source evidence.
+The workflow uses the selected project's documents. Searchable BOM columns are detected from their headings and table geometry, including reordered columns and separate manufacturer/model fields. Unknown layouts and incomplete rows stop extraction rather than silently omit parts, including a line with a quantity and part number but no item number. An item number may carry a note mark, such as 1*. Choose the actual outline label page; the initial value is 1. N and NP labels and equipment identifiers come from drawing evidence. Manufacturer names without a model/part identifier receive Review regardless of vendor. A separate BOM file does not inherit the previous project's reviewed PDFs; loading an inventory clears drawings that it does not specify. Old outline data refreshes under the current parser while retaining reviews supported by the same source evidence.
 
 The hierarchy follows the outline's labels, for example `NP7: CIRCUIT BREAKER
 T018P8 > R2-1 > BOM items > candidate PDFs`. Every actual BOM item remains

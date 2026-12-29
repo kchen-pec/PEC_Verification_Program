@@ -230,6 +230,8 @@ def render_parts_report(manifest, rows, *, linked=False, cancel=None):
                 [record['verification_excluded_reason']]
                 if record.get('verification_excluded_reason') else []
             )
+            if record.get('not_in_bom'):
+                refs.append('<b class="review">Not in BOM</b>')
             for conflict in conflicts:
                 refs.append('<b class="review">Source conflict:</b> ' + escape(conflict))
             if row['review_status']:

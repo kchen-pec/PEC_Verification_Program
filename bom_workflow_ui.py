@@ -1050,6 +1050,11 @@ class BomWorkflowFrame(ttk.Frame):
                             if len(matching) == 1:
                                 candidates = matching[0]['candidates']
                         record['candidates'] = deepcopy(candidates)
+                    # Same outline scoping as Run workflow, after the
+                    # material rows have taken their PDFs in order.
+                    from comparison.all_parts import scope_outline_parts
+
+                    scope_outline_parts(result, project)
                     result['report_title'] = 'All Parts'
                     result['outline_nodes'] = deepcopy(
                         project.get('outline_organization', {})

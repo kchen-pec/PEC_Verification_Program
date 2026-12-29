@@ -18,6 +18,7 @@ Windows Tkinter app that checks panel DXF drawings against part and BOM PDFs. Se
 
 - `.github/workflows/tests.yml` runs the full suite on every push to `main` and on pull requests.
 - `.github/workflows/package-windows.yml` runs the tests, builds the exe with PyInstaller and publishes a release, only on `v*` tags or a manual run.
+- The window title shows the tag: the package workflow writes it into the build. A source checkout shows no version.
 - `gh` is installed at `C:\Program Files\GitHub CLI\gh.exe` and may not be on `PATH` in an old shell.
 
 ## Git
@@ -33,6 +34,12 @@ Saved OCR and PDF data live under `app_cache_root()/PanelPartVerification` (`ocr
 
 - A part's PDF with clearly no mounting dimensions is skipped when another has them: `drop_undimensioned` in `comparison/all_parts.py`, fed by `mounting_drawing` in `input/pdf_search.py`. When unsure, the PDF is kept; a page with two sizes on lines of their own counts as unsure (`BARE_DECIMAL` in `input/pdf_search.py`: unit marks, Ø, R and non-breaking spaces count). An unsure re-read clears a stored "none".
 - Folder search hashes every library PDF it reads, eight at a time, so a replaced file is noticed.
+
+## BOM rows and Not in BOM
+
+- Terms are in `GLOSSARY.md`.
+- A BOM line with a quantity and part number but no readable item number stops the read (`input/bom_tables.py`).
+- The All Parts export keeps a material-list row only for an outline device whose tag no BOM row lists, marked `not_in_bom` (`_select_not_in_bom` in `comparison/all_parts.py`). Exporting after Load project goes through the same `scope_outline_parts` as Run workflow. A different model for a listed tag stays a conflict on the BOM row. A BOM row tagged only because its model matches does not list that device.
 
 ## Rules and what enforces them
 

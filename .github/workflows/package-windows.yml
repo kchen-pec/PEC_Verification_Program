@@ -40,9 +40,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build/spec | Out-Null
+          # The window title shows this; a manual run has no release version.
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'unreleased build' }
+          Set-Content -Path build/version.txt -Value $version -Encoding ascii
           # PaddleOCR reads shapely's metadata when OCR starts; keep --copy-metadata shapely.
           pyinstaller --noconfirm --clean --onedir --windowed `
             --name PanelPartVerification `
+            --add-data "$PWD/build/version.txt;." `
             --distpath dist --workpath build/pyinstaller --specpath build/spec `
             --collect-data paddlex --collect-binaries paddle --collect-all paddleocr `
             --copy-metadata paddleocr --copy-metadata paddlex `

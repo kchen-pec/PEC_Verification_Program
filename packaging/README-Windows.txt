@@ -1,8 +1,7 @@
 Panel Part Verification for Windows
-Report Matching build 2026-11-03
 
 Extract this ZIP into a new folder and run PanelPartVerification.exe.
-The title should include Report Matching 2026-11-03.
+The window title shows the release version.
 Keep the whole extracted folder together.
 
 COMPARE A PANEL WITH PARTS (Verification tab)

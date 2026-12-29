@@ -13,6 +13,7 @@ import pymupdf
 import pytest
 
 from comparison.all_parts import (
+    _select_not_in_bom,
     availability,
     collect_parts,
     export_parts_bundle,
@@ -989,3 +990,60 @@ def test_lettered_and_decimal_item_numbers_are_not_dropped(tmp_path):
                 page.insert_text((x + 2, ys[index] + 14), text, fontsize=7)
         doc.save(path)
     assert [row['item'] for row in read_parts_lists(path)] == ['1', '2A', '3.1']
+
+
+@pytest.mark.parametrize(
+    'location, tags',
+    [('CT9', ['CT9']), ('R2-1', None), ('R2-1, CT9', ['CT9'])],
+)
+def test_a_material_row_is_kept_only_for_devices_not_in_the_bom(
+    tmp_path, location, tags
+):
+    bom = tmp_path / 'bom.pdf'
+    make_bom(bom, [('W-100', 'ABB - CL-100R')])  # lists device R2-1 only
+    records = collect_parts(bom)['records']
+    material = deepcopy(records[0])
+    material.update(id='2', origin='Outline material list')
+    material['bom']['location'] = location
+    records += [material, dict(deepcopy(material), id='3')]  # printed twice
+    selected = {}
+    nodes = {t: dict(nameplate=dict(text='COUNTER')) for t in ('R2-1', 'CT9')}
+    _select_not_in_bom(records, nodes, selected, {})
+    assert list(selected) == (['2'] if tags else [])
+    assert not tags or (material['outline_tags'], material['not_in_bom']) == (
+        tags, True)
+
+
+def test_export_keeps_a_marked_material_row(tmp_path):
+    bom = tmp_path / 'bom.pdf'
+    make_bom(bom, [('W-100', 'ABB - CL-100R')])
+    result = collect_parts(bom)
+    result['report_roots'] = [str(tmp_path)]
+    material = deepcopy(result['records'][0])
+    material.update(id='2', origin='Outline material list', candidates=[],
+                    not_in_bom=True)
+    result['records'].append(material)
+    export_parts_bundle(result, tmp_path / 'report.pdf')
+    with pymupdf.open(tmp_path / 'report.pdf') as document:
+        manifest = json.loads(document.embfile_get('PEC All Parts.json'))
+        text = ' '.join(page.get_text() for page in document)
+    assert [r['id'] for r in manifest['records']] == ['1', '2']
+    assert 'Not in BOM' in text
+
+
+def test_a_shared_model_does_not_list_a_device_in_the_bom(tmp_path):
+    bom = tmp_path / 'bom.pdf'
+    make_bom(bom, [('W-100', 'ABB - CL-100R')])  # lists device R2-1 only
+    records = collect_parts(bom)['records']
+    listed = records[0]
+    # The material list's same model tagged the BOM row for both devices.
+    listed['outline_tags'] = ['R2-1', 'CT9']
+    material = deepcopy(listed)
+    material.update(id='2', origin='Outline material list',
+                    linked_bom=deepcopy(listed['bom']))
+    material['bom']['location'] = 'R2-1, CT9'
+    selected = {listed['id']: listed}
+    nodes = {t: dict(nameplate=dict(text='COUNTER')) for t in ('R2-1', 'CT9')}
+    _select_not_in_bom([*records, material], nodes, selected, {})
+    assert listed['outline_tags'] == ['R2-1']
+    assert material['outline_tags'] == ['CT9'] and material['not_in_bom']

@@ -231,6 +231,7 @@ def report_jobs(
                 'source_conflicts',
                 'verification_excluded_reason',
                 'outline_tags',
+                'not_in_bom',
             )
         }
         tags = context.get('outline_tags') or []

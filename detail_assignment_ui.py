@@ -86,6 +86,8 @@ def assign_before_verification(app):
     for _, result in valid:
         row = result.get('report_row', {})
         tags = ', '.join(row.get('outline_tags', []))
+        if row.get('not_in_bom'):
+            tags += ' (Not in BOM)'
         pages = row.get('reference_pdf', {}).get('pages')
         page_label = f' | pages {", ".join(map(str, pages))}' if pages else ''
         part_list.insert('end', f"{tags}  {result['part'].get('part_number', '')} | {Path(result['path']).name}{page_label}")

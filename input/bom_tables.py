@@ -88,9 +88,14 @@ def _compact(value):
     return "".join(re.findall(r"[A-Z0-9]+", str(value).upper()))
 
 
+# A quantity cell starts with a number (4, 0.5, (4), 4EA) or "as required".
+QUANTITY = r"\(?\d.*|A/?R"
+
+
 def _item_value(text):
     return (
-        bool(re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)*", text, re.I))
+        # A trailing note mark, as in "1*", is part of the item number.
+        bool(re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)*[*†‡#]*", text, re.I))
         and _compact(text) not in SECTION_LABELS | FOOTER_LABELS
     )
 
@@ -307,7 +312,9 @@ def extract_bom_rows(document):
             number_lines = [
                 w[1]
                 for w in words
-                if left <= w[0] < right and _item_value(w[4])
+                if left <= w[0] < right
+                and _item_value(w[4])
+                and w[4][-1] not in "*†‡#"
             ]
             footers = [
                 w[1]
@@ -325,8 +332,10 @@ def extract_bom_rows(document):
             if footer is not None and any(
                 footer < w[1] < bottom
                 and left <= w[0] < right
-                and re.fullmatch(r"\d+", w[4])
-                and _has_word(words, w[1], height, cells["quantity"], r"\d+")
+                and re.fullmatch(r"\d+[*†‡#]*", w[4])
+                and _has_word(
+                    words, w[1], height, cells["quantity"], QUANTITY
+                )
                 and _has_word(words, w[1], height, cells["part_number"], r".+")
                 for w in words
             ):
@@ -354,6 +363,41 @@ def extract_bom_rows(document):
                     r"(?:LOCATION|SECTION|ASSEMBLY|PANEL):?", w[4], re.I
                 )
             ]
+            # A second quantity under one item number is another row, one with
+            # no readable number: reading on would merge it or drop it. A tall
+            # row has one quantity, which may sit below its item number.
+            counted, last_line = set(), None
+            for w in sorted(body, key=lambda w: w[1]):
+                left_edge, right_edge = cells["quantity"]
+                y = w[1]
+                if (
+                    not left_edge <= w[0] < right_edge
+                    or not re.fullmatch(QUANTITY, w[4], re.I)
+                    or (last_line is not None and y - last_line < height * 0.5)
+                    or any(abs(y - s) < height * 0.5 for s in sections)
+                ):
+                    continue
+                last_line = y
+                owner = max(
+                    (
+                        s
+                        for s in starts
+                        if s <= y + height * 0.5
+                        and not any(s < x < y for x in sections)
+                    ),
+                    default=None,
+                )
+                part = column_text(
+                    [x for x in body if abs(x[1] - y) < height * 0.5],
+                    *cells["part_number"],
+                )
+                if (owner is None or owner in counted) and re.search(
+                    r"\d", part
+                ):
+                    raise ValueError(
+                        f"Page {page_index + 1}: the BOM row for part {part} has no readable item number; review the PDF rather than omit this row"
+                    )
+                counted.add(owner)
             for position, top in enumerate(starts):
                 end = (
                     starts[position + 1]

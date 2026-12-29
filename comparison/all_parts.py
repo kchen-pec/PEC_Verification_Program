@@ -690,6 +690,73 @@ def apply_rejections(result, *, store=None, project_key='', cancel=None):
         )
 
 
+def _tag_key(tag):
+    """One tag however it is punctuated; CT1-11 and CT11-1 stay different."""
+    return re.sub(r'[^A-Z0-9]+', '-', str(tag).upper()).strip('-')
+
+
+def _select_not_in_bom(records, nodes, selected, bindings):
+    """Keep a material row for each outline device whose tag no BOM row lists."""
+    from comparison.switch_links import location_tags
+
+    listed = set()
+    for record in records:
+        if record['origin'] != 'BOM':
+            continue
+        printed = location_tags(record['bom'].get('location', ''))
+        # S67/O also lists S67, the device its light belongs to.
+        names = {n for t in printed for n in (t, t.split('/')[0])}
+        keys = {_tag_key(n) for n in names}
+        listed |= {_tag_key(t) for t in printed}
+        for tag in selected.get(record['id'], {}).get('outline_tags', []):
+            node = nodes.get(tag)
+            label = node and node.get(
+                'project_description', node['nameplate']['text']
+            )
+            # A shared model also tags a row; that alone does not list it.
+            if (
+                not printed
+                or bindings.get(tag)
+                or _tag_key(tag) in keys
+                or any(
+                    re.search(
+                        r'(?<![A-Z0-9/-])' + re.escape(n) + r'(?![A-Z0-9/-])',
+                        str(label),
+                        re.I,
+                    )
+                    for n in names
+                )
+            ):
+                listed.add(_tag_key(tag))
+    devices = {_tag_key(tag): tag for tag in nodes}
+    seen, marked = set(), set()
+    for record in records:
+        if record['origin'] != 'Outline material list':
+            continue
+        unlisted = [
+            devices[key]
+            for key in map(
+                _tag_key, location_tags(record['bom'].get('location', ''))
+            )
+            if key in devices and key not in listed
+        ]
+        repeat = (
+            tuple(unlisted),
+            record['bom'].get('manufacturer_info', ''),
+        )
+        if not unlisted or repeat in seen:
+            continue
+        seen.add(repeat)
+        marked.update(unlisted)
+        record.update(outline_tags=unlisted, not_in_bom=True)
+        selected[record['id']] = record
+    for record in selected.values():
+        if record['origin'] == 'BOM':
+            record['outline_tags'] = [
+                tag for tag in record['outline_tags'] if tag not in marked
+            ]
+
+
 def scope_outline_parts(result, project):
     """Keep outline evidence in the report while leaving the canonical BOM intact."""
     from comparison.bom_outline import outline_pdf_targets
@@ -769,6 +836,7 @@ def scope_outline_parts(result, project):
                 tags = record.setdefault('outline_tags', [])
                 if tag not in tags:
                     tags.append(tag)
+    _select_not_in_bom(result['records'], nodes, selected, bindings)
     represented = {tag for r in selected.values() for tag in r['outline_tags']}
     for node in tree['nodes']:
         if (
@@ -799,6 +867,9 @@ def scope_outline_parts(result, project):
             outline_tags=[node['tag']],
             bom_comparison='NOT FOUND',
         )
+        # An NP tag is a plate, not a device the BOM would list.
+        if not node['tag'].startswith('NP'):
+            record['not_in_bom'] = True
         selected[record['id']] = record
     np_records = [
         r
@@ -1682,6 +1753,7 @@ def export_parts_bundle(result, target, *, cancel=None, progress=None):
         record
         for record in manifest['records']
         if record['origin'] != 'Outline material list'
+        or record.get('not_in_bom')
     ]
     from input.bom_lookup import DEFAULT_SEARCH_ROOTS
 
