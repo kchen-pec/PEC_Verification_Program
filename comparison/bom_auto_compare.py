@@ -5,8 +5,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import pymupdf
-
 from comparison.bom_pdf_inventory import validate_inventory, _cancelled
 from comparison.detail_part import clean_match, compare_all_details
 from grouping.details import extract_detail_measurements
@@ -19,6 +17,7 @@ from comparison.pdf_choices import is_excluded_part, apply_part_exclusions, reco
 from comparison.bom_measurement_checks import comparison_sources, numeric_part, summarize_checks
 from comparison.bom_check_cache import BomCheckCache, cache_key, rules_fingerprint
 from comparison.pdf_shortlist import project_context, resolve_project_shortlists, shortlisted_candidates
+from input.pdf_open import reading_pdf
 
 EXTRACTION_DPI = 300
 
@@ -138,7 +137,7 @@ def select_auto_pdf(item, path, pages=""):
         for c in item["candidates"]
     ):
         raise ValueError("Select a PDF candidate for this BOM item")
-    with pymupdf.open(path) as doc:
+    with reading_pdf(path) as doc:
         if doc.needs_pass:
             raise ValueError("The part PDF requires a password")
         selected = select_pages(pages if str(pages).strip() else None, len(doc))
@@ -402,7 +401,7 @@ def _compare_source(
         digest = file_digest(source["path"])
         if source.get("sha256") and source["sha256"] != digest:
             raise ValueError("Reviewed PDF changed; review it again")
-        with pymupdf.open(source["path"]) as doc:
+        with reading_pdf(source["path"]) as doc:
             if doc.needs_pass:
                 raise ValueError("Part PDF requires a password")
             pages = select_pages(source.get("pages"), len(doc))

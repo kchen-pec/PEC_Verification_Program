@@ -15,6 +15,7 @@ from input.bom_lookup import _text_pattern, _manufacturer_parts
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_dimensions import file_digest
 from output.serialization import atomic_write
+from input.pdf_open import reading_pdf
 
 FIELDS = (
     'part_number',
@@ -298,7 +299,6 @@ def apply_drawing_links(
 
 def _add_linked_catalogue_matches(items, linked_paths, cancel):
     """Suggest a linked PDF for another row only when its model is printed inside."""
-    import pymupdf
     from comparison.all_parts import reference_candidates
     from input.pdf_search import _part_content_identity, _queries
 
@@ -315,7 +315,7 @@ def _add_linked_catalogue_matches(items, linked_paths, cancel):
             return
         check_search_cancel(cancel)
         try:
-            with pymupdf.open(path) as document:
+            with reading_pdf(path) as document:
                 pages = [page.get_text().upper() for page in document]
         except (OSError, RuntimeError, ValueError):
             continue  # An unreadable link stays reported on its own row.

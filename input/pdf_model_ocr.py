@@ -10,6 +10,7 @@ from pdf import check_pdf_diagnostics
 from input.pdf_folder_index import write_snapshot
 from ocr.cache import read_cached_items
 from comparison.bom_check_cache import cache_key, rules_fingerprint
+from input.pdf_open import reading_pdf
 
 
 def _cancelled(cancel):
@@ -144,7 +145,7 @@ def _read_model_fields(
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
     pymupdf.TOOLS.mupdf_warnings()
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if document.is_repaired:
             raise ValueError(
                 'PDF required repair; needs review before model OCR'

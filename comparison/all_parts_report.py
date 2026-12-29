@@ -8,6 +8,7 @@ import pymupdf
 
 from comparison.all_parts import OUTLINE_LABEL
 from input.pdf_catalogue import check_search_cancel
+from input.pdf_open import reading_pdf
 
 REPORT_CSS = """
 body { font-family: sans-serif; font-size: 9pt; line-height: 1.25; color: #172331; }
@@ -90,7 +91,7 @@ def render_parts_report(manifest, rows, *, linked=False, cancel=None):
             check_search_cancel(cancel)
             name = candidate['bundle_path']
             if name not in catalogue:
-                with pymupdf.open(candidate['path']) as reference:
+                with reading_pdf(candidate['path']) as reference:
                     pages = len(reference)
                 catalogue[name] = dict(
                     first_page=_open_page(candidate),

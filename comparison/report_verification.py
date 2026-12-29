@@ -16,16 +16,16 @@ from comparison.all_parts import (
 from input.bom_lookup import DEFAULT_SEARCH_ROOTS
 from input.pdf_catalogue import check_search_cancel
 from input.pdf_dimensions import file_digest, select_pages
+from input.pdf_open import reading_pdf
 
 
 def is_parts_report(path):
     """Identify exported reports by their embedded manifest, never their filename."""
     if Path(path).suffix.lower() != '.pdf':
         return False
-    import pymupdf
 
     try:
-        with pymupdf.open(path) as document:
+        with reading_pdf(path) as document:
             return 'PEC All Parts.json' in document.embfile_names()
     except (OSError, ValueError, RuntimeError):
         return False
@@ -38,7 +38,6 @@ def _with_current_dimension_pages(candidate, filename):
     page that prints the cutout (e.g. "...variant: 130.8 x 86.8 mm"). Pages are
     only added, never removed, and nothing is approved.
     """
-    import pymupdf
     from input.pdf_search import dimensional_pages
 
     stored = candidate.get('dimension_pages') or []
@@ -47,7 +46,7 @@ def _with_current_dimension_pages(candidate, filename):
     ):
         return candidate
     try:
-        with pymupdf.open(filename) as document:
+        with reading_pdf(filename) as document:
             # shortcut: large catalogues are skipped to keep import fast; raise
             # the limit if their cutout pages are missed.
             if len(document) > 60:
@@ -94,7 +93,7 @@ def _model_pages(candidate, filename):
         import pymupdf
 
         try:
-            with pymupdf.open(filename) as document:
+            with reading_pdf(filename) as document:
                 contents = document.get_toc()
                 found_section = False
                 for index, (level, title, first) in enumerate(contents):
@@ -129,10 +128,9 @@ def _model_pages(candidate, filename):
         re.I,
     )
     if hint:
-        import pymupdf
 
         try:
-            with pymupdf.open(filename) as document:
+            with reading_pdf(filename) as document:
                 named = select_pages(
                     re.sub(r'[+;&]', ',', hint[1]), len(document)
                 )
@@ -841,18 +839,30 @@ def _nothing_to_review(result, detail):
     )
 
 
+_ROW_ORDER = (
+    'VALUES MATCH',
+    'VALUES MATCH / REVIEW',
+    'PARTIAL MATCH',
+    'POSSIBLE MATCH',
+)
+
+
+def status_rank(status):
+    """How good a part status is for its row; lower is better."""
+    return _ROW_ORDER.index(status) if status in _ROW_ORDER else len(_ROW_ORDER)
+
+
 def detail_row_status(checks):
     """Status of a detail from (report row id, status) of each PDF check.
 
     PDFs of one row are alternatives, so the best counts. Different rows are
     different parts, so the worst row decides.
     """
-    order = ('VALUES MATCH', 'VALUES MATCH / REVIEW', 'PARTIAL MATCH', 'POSSIBLE MATCH')
     best = {}
     for row, status in checks:
-        rank = order.index(status) if status in order else len(order)
+        rank = status_rank(status)
         best[row] = min(rank, best.get(row, rank))
-    return (*order, 'REVIEW')[max(best.values(), default=len(order))]
+    return (*_ROW_ORDER, 'REVIEW')[max(best.values(), default=len(_ROW_ORDER))]
 
 
 def report_result_status(result, detail_name=None):

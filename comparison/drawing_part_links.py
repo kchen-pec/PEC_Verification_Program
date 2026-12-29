@@ -13,6 +13,7 @@ from input.bom_lookup import _compact, _manufacturer_parts, _type_pattern
 from input.pdf_dimensions import file_digest, PdfExtractionCancelled
 from input.pdf_folder_index import default_index_directory, write_snapshot
 from ocr.cache import read_cached_items
+from input.pdf_open import reading_pdf
 
 TRACE_VERSION = 6
 TEXT_CACHE_VERSION = 2
@@ -450,7 +451,7 @@ def trace_outline_parts(
         else default_index_directory().parent / 'drawing-links'
     )
     engine = None
-    with pymupdf.open(source['path']) as document:
+    with reading_pdf(source['path']) as document:
         if document.needs_pass:
             raise ValueError('Drawing PDF requires a password')
         native_cache = (

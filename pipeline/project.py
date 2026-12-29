@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from input.pdf_open import reading_pdf
 
 
 def dimension_candidates(items):
@@ -35,7 +36,6 @@ def dimension_candidates(items):
 
 
 def prepare_project(config_path, output_dir, *, native_only=False):
-    import pymupdf
 
     config_path = Path(config_path).resolve()
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -62,7 +62,7 @@ def prepare_project(config_path, output_dir, *, native_only=False):
     for entry in documents:
         path = (root / entry["pdf"]).resolve()
         entry["pdf"] = str(path)
-        with pymupdf.open(path) as doc:
+        with reading_pdf(path) as doc:
             pages = entry.get("pages")
             if pages is None and entry["role"] == "part" and len(doc) == 1:
                 pages = entry["pages"] = [1]
@@ -87,7 +87,7 @@ def prepare_project(config_path, output_dir, *, native_only=False):
     extracted = []
     for entry in documents:
         record = dict(entry, pages=[])
-        with pymupdf.open(entry["pdf"]) as doc:
+        with reading_pdf(entry["pdf"]) as doc:
             for page_number in entry["pages"]:
                 print(
                     f"Extracting {entry['role']}: {Path(entry['pdf']).name}, page {page_number}",

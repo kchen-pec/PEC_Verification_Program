@@ -8,6 +8,7 @@ import pymupdf
 from drawing_preview import ZoomablePreview
 from input.pdf_dimensions import _native
 from input.pdf_mounting import suggest_area, validate_area
+from input.pdf_open import reading_pdf
 
 
 def _labelled_page(result):
@@ -15,7 +16,7 @@ def _labelled_page(result):
     so the box is not drawn on a product photo page by default."""
     pages = result['part'].get('selected_pages') or [1]
     try:
-        with pymupdf.open(result['path']) as document:
+        with reading_pdf(result['path']) as document:
             for number in pages:
                 page = document[number - 1]
                 page.set_rotation(0)
@@ -107,7 +108,7 @@ class MountingAreaDialog(tk.Toplevel):
         self.apply_button.configure(state='disabled')
         self.preview.set_hotspots([], None)
         try:
-            with pymupdf.open(self.result['path']) as document:
+            with reading_pdf(self.result['path']) as document:
                 page = document[self.page.get() - 1]
                 page.set_rotation(0)
                 self.bounds = (page.rect.width, page.rect.height)

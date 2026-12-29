@@ -22,6 +22,7 @@ from input.pdf_search import relevant_text_paths, search_pdf_text, inspect_part_
 from input.pdf_dimensions import file_digest, select_pages, PdfExtractionCancelled
 from input.bom_sources import bom_metadata, restore_bom
 from input.pdf_folder_index import default_index_directory, text_cache_path
+from input.pdf_open import reading_pdf
 
 
 def _cancelled(cancel):
@@ -94,6 +95,19 @@ def validate_inventory(project):
                 or outline["page"] < 1
             ):
                 raise ValueError("Invalid outline input")
+        for key, kind in (
+            ("part_pdf_index", dict),
+            ("lookup_coverage", dict),
+            ("drawing_catalogue", dict),
+            ("search_coverage", list),
+        ):
+            if key in project and not isinstance(project[key], kind):
+                raise ValueError("Invalid saved search details")
+        if any(
+            not isinstance(root, dict)
+            for root in project.get("search_coverage", [])
+        ):
+            raise ValueError("Invalid saved search details")
         ids = set()
         for item in project["items"]:
             if item["id"] in ids or not isinstance(item["id"], str):
@@ -151,6 +165,15 @@ def validate_inventory(project):
                     from comparison.drawing_catalogue import validate_link
 
                     validate_link(candidate["catalogue_link"])
+                if "score" in candidate and type(candidate["score"]) not in (
+                    int,
+                    float,
+                ):
+                    raise ValueError("Invalid PDF match score")
+                if "pdf_review" in candidate and not isinstance(
+                    candidate["pdf_review"], dict
+                ):
+                    raise ValueError("Invalid PDF review")
                 if (
                     "rejected" in candidate
                     and type(candidate["rejected"]) is not bool
@@ -938,7 +961,6 @@ def confirm_bom_pdf(
 ):
     if not include_excluded and is_excluded_part(item["bom"]):
         raise ValueError(PART_SCOPE_NOTE)
-    import pymupdf
 
     if not item["required"]:
         raise ValueError("Include this BOM item in the panel comparison first")
@@ -949,7 +971,7 @@ def confirm_bom_pdf(
             "Enter applicable PDF pages and an identity/revision review note"
         )
     digest = file_digest(path)
-    with pymupdf.open(path) as doc:
+    with reading_pdf(path) as doc:
         if doc.needs_pass:
             raise ValueError("The part PDF requires a password")
         selected = select_pages(pages, len(doc))
@@ -1068,7 +1090,7 @@ def prepare_bom_comparison(
             )
             staged = output / f"{safe_part}-{identity}.pdf"
             if identity not in inputs:
-                with pymupdf.open(source["path"]) as doc:
+                with reading_pdf(source["path"]) as doc:
                     if doc.needs_pass:
                         raise ValueError("Part PDF requires a password")
                     selected = select_pages(source["pages"], len(doc))

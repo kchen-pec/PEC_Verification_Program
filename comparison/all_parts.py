@@ -38,6 +38,7 @@ from comparison.pdf_choices import (
     type_part_reference,
     visible_pdf_choices,
 )
+from input.pdf_open import reading_pdf
 
 
 def read_parts_lists(path, *, cancel=None):
@@ -45,7 +46,7 @@ def read_parts_lists(path, *, cancel=None):
     import pymupdf
 
     rows = []
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if document.needs_pass:
             raise ValueError(f'Encrypted parts-list PDF: {path}')
         for number, page in enumerate(document, 1):
@@ -560,11 +561,10 @@ def report_reference(record, roots, *, cancel=None, screened=None):
             return candidate
         key = candidate['path'], repr(pages), candidate.get('content_sha256')
         if key not in screened:
-            import pymupdf
             from input.pdf_dimensions import select_pages
             from input.pdf_search import dimensional_pages
 
-            with pymupdf.open(candidate['path']) as document:
+            with reading_pdf(candidate['path']) as document:
                 texts = [
                     document[p - 1].get_text()
                     for p in select_pages(pages, len(document))
@@ -1557,13 +1557,12 @@ def _report_page_evidence(candidate, *, page_text_cache=None, cancel=None):
             raise ValueError('PDF changed; search again before exporting: ' + candidate['path'])
     if candidate.get('manual') or candidate.get('pdf_review'):
         return candidate
-    import pymupdf
     from input.pdf_search import related_mounting_pages
 
     texts = page_text_cache.get(digest) if page_text_cache is not None else None
     if texts is None:
         texts = []
-        with pymupdf.open(candidate['path']) as document:
+        with reading_pdf(candidate['path']) as document:
             for page in document:
                 check_search_cancel(cancel)
                 texts.append(page.get_text())
@@ -1655,8 +1654,6 @@ def _cached_scan_pages(path, page_count):
 
 def export_parts_bundle(result, target, *, cancel=None, progress=None):
     """Atomically save a linked PDF report or a ZIP including the reference files."""
-    import pymupdf
-
     if result.get('lookup_in_progress'):
         raise ValueError(
             'PDF lookup is incomplete; finish the search before exporting its report.'
@@ -1790,7 +1787,7 @@ def export_parts_bundle(result, target, *, cancel=None, progress=None):
         manifest['pec_all_parts_version'] = 2
         temporary = None
         try:
-            with pymupdf.open(stream=report, filetype='pdf') as document:
+            with reading_pdf(stream=report, filetype='pdf') as document:
                 link_reference_files(document, report_rows, cancel=cancel)
                 sources = {}
                 for source in manifest['sources']:
@@ -1856,9 +1853,7 @@ def import_parts_pdf(
     path, directory, *, cancel=None, progress=None, for_verification=False
 ):
     """Read linked reports and older embedded reports without approving matches."""
-    import pymupdf
-
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if 'PEC All Parts.json' not in document.embfile_names():
             raise ValueError(
                 'This PDF has no parts inventory. Export an All Parts PDF from the workflow first.'

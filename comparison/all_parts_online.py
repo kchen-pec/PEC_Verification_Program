@@ -18,6 +18,7 @@ from output.serialization import atomic_write
 from input.pdf_folder_index import write_snapshot
 from comparison.pdf_choices import manufacturer_model_match, part_number_match
 from comparison.all_parts import apply_rejections, inspect_references, reference_candidates, settled_references, validate_sources
+from input.pdf_open import reading_pdf
 
 
 class _SearchPage(HtmlPage):
@@ -156,7 +157,6 @@ def download_missing_pdfs(
     bom_path=None,
     review_store=None,
 ):
-    import pymupdf
 
     validate_sources(result, cancel=cancel)
     updated = deepcopy(result)
@@ -276,7 +276,7 @@ def download_missing_pdfs(
                             if valid_web_url(link) and link not in seen:
                                 urls.append(link)
                         continue
-                    with pymupdf.open(stream=body, filetype='pdf') as document:
+                    with reading_pdf(stream=body, filetype='pdf') as document:
                         if document.needs_pass or not len(document):
                             continue
                         pages = []

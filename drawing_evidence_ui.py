@@ -10,6 +10,7 @@ from tkinter import ttk, BooleanVar, StringVar
 from drawing_preview import ZoomablePreview
 from input.pdf_dimensions import file_digest
 from rendering.drawing import render_drawing_png
+from input.pdf_open import reading_pdf
 
 
 def render_evidence(entry, focus=True):
@@ -40,7 +41,7 @@ def render_switch_overview(entry):
         raise ValueError(
             "Outline PDF changed. Organize parts again before selecting a switch."
         )
-    with pymupdf.open(path) as document:
+    with reading_pdf(path) as document:
         if document.needs_pass:
             raise ValueError("Outline PDF requires a password")
         if type(entry["page"]) is not int or not 1 <= entry["page"] <= len(

@@ -9,6 +9,7 @@ from pathlib import Path
 from comparison.pdf_choices import is_excluded_part, pdf_priority
 from input.pdf_catalogue import PdfCatalogue, check_search_cancel
 from input.bom_tables import _compact
+from input.pdf_open import reading_pdf
 
 DEFAULT_SEARCH_ROOTS = (
     r"\\Synology_NAS\Engineering\Phil's Files\PDF Files",
@@ -18,7 +19,6 @@ DEFAULT_SEARCH_ROOTS = (
 
 def read_bom_rows(pdf_path):
     """Locate searchable BOM columns by their headings, for the selected project."""
-    import pymupdf
     from input.bom_tables import extract_bom_rows
     from input.bom_sources import bundle_sources
     from input.pdf_dimensions import file_digest
@@ -28,7 +28,7 @@ def read_bom_rows(pdf_path):
         file_digest(pdf_path)
         rows = []
         for source in sources:
-            with pymupdf.open(source["path"]) as document:
+            with reading_pdf(source["path"]) as document:
                 if document.needs_pass:
                     raise ValueError(
                         f"BOM requires a password: {source['path']}"
@@ -49,7 +49,7 @@ def read_bom_rows(pdf_path):
             rows.extend(source_rows)
         file_digest(pdf_path)
         return rows
-    with pymupdf.open(pdf_path) as document:
+    with reading_pdf(pdf_path) as document:
         if document.needs_pass:
             raise ValueError("Actual BOM PDF requires a password")
         return extract_bom_rows(document)

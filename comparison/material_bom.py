@@ -11,6 +11,7 @@ from input.bom_sources import bom_metadata
 from comparison.part_classification import classify_part
 from ocr.cache import read_cached_items
 from output.serialization import atomic_write
+from input.pdf_open import reading_pdf
 
 OCR_SCALE = 1.5
 CACHE_VERSION = 2
@@ -372,7 +373,7 @@ def read_material_list(
     model = None
     all_rows = []
     selected_pages = []
-    with pymupdf.open(source) as document:
+    with reading_pdf(source) as document:
         if document.needs_pass:
             raise ValueError("Material-list PDF requires a password")
         selected_pages = select_pages(pages, len(document))

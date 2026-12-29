@@ -8,6 +8,7 @@ from pathlib import Path
 
 from input.pdf_dimensions import file_digest
 from parsing.pdf_dimensions import declared_units
+from input.pdf_open import reading_pdf
 
 
 def review_changes(candidate, decision, page=None):
@@ -316,7 +317,7 @@ def write_pdf_review(result, directory):
         raise ValueError('Source PDF changed since extraction')
     directory.mkdir(parents=True, exist_ok=True)
     evidence = {}
-    with pymupdf.open(source) as doc:
+    with reading_pdf(source) as doc:
         opening_warnings = pymupdf.TOOLS.mupdf_warnings()
         if opening_warnings and result['pages']:
             result['pages'][0]['issues'].append(
