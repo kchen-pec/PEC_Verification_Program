@@ -3,6 +3,9 @@
 import re
 from fractions import Fraction
 
+# Every spelling of the label on panels and parts, also wrapped over two lines.
+CUTOUT = re.compile(r'\b(?:PANEL\s+)?CUT\s*-?\s*OUT\b', re.I)
+
 NUMBER = r'(?:\d+[ -]\d+/\d+|\d+/\d+|\d*\.\d+|\d+)'
 UNIT = r'(?:mm|cm|inches|inch|in\.?|["″])'
 VALUE = re.compile(
@@ -191,7 +194,7 @@ def parse_annotation(text, default_unit=None, alternate_unit=None):
         default_unit = alternate_unit
     quantity = 1
     q = re.match(
-        r'^(?:(\d+)\s*(?:[Xx×]|HOLES?\b)|\((\d+)\)|(\d+)\s*-(?=\s*[Ø⌀∅Φ]))\s*(?=[Ø⌀∅ΦRM#\d.])',
+        r'^(?:(\d+)\s*(?:[Xx×]|HOLES?\b)|\((\d+)\s*[Xx×]?\)|(\d+)\s*-(?=\s*[Ø⌀∅Φ]))\s*(?=[Ø⌀∅ΦRM#\d.])',
         text,
         re.I,
     )

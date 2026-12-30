@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from input.dxf import normalize_dxf_text
+from input.dxf import normalize_dxf_text, placed_notes
 
 from input.pdf_open import reading_pdf
 
@@ -92,8 +92,12 @@ def _render_dxf(
     axes = figure.add_axes((0.02, 0.02, 0.96, 0.96))
     axes.set_facecolor("white")
     allowed_text = set(text_handles) if text_handles is not None else None
+    # A note inside a block has a "<block handle>/<number>" handle; the block
+    # is what gets drawn.
     allowed_entities = (
-        set(entity_handles) if entity_handles is not None else None
+        {str(handle).split("/")[0] for handle in entity_handles}
+        if entity_handles is not None
+        else None
     )
 
     def include_entity(entity):
@@ -137,7 +141,12 @@ def _render_dxf(
     )
     highlighted_entities = []
     if highlights:
+        parents = {handle.split("/")[0] for handle in highlights}
+        candidates = []
         for entity in model:
+            if str(entity.dxf.get("handle", "")).upper() in parents:
+                candidates += [entity, *placed_notes(entity)]
+        for entity in candidates:
             if str(entity.dxf.get("handle", "")).upper() not in highlights:
                 continue
             properties = context.resolve_all(entity)

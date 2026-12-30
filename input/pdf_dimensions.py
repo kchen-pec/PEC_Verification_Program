@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from parsing.pdf_dimensions import declared_units, alternate_units, parse_annotation, unit_name
-from parsing.pdf_dimensions import NUMBER, size_pair
+from parsing.pdf_dimensions import CUTOUT, NUMBER, numeric, size_pair
 from input.pdf_open import reading_pdf
 
 
@@ -81,6 +81,109 @@ def select_pages(value, count):
     return sorted(set(pages))
 
 
+_TOUCHING_LABEL = re.compile(
+    r'(?:(?<=\d)|(?<=\d["″])|(?<=\din)|(?<=\d in)|(?<=\dmm)|(?<=\d mm))'
+    r'(?=(?:PANEL\s+)?CUT\s*-?\s*OUT\b)'
+    r'|(?<=CUTOUT)(?=[Ø⌀\d.])|(?<=CUT[ -]OUT)(?=[Ø⌀\d.])',
+    re.I,
+)
+
+
+def _box_gap(a, b):
+    """Clear space between two boxes, 0 when they touch."""
+    return math.hypot(
+        max(0, b[0] - a[2], a[0] - b[2]), max(0, b[1] - a[3], a[1] - b[3])
+    )
+
+
+def _other_number_near(box, height, items, own, gap=0):
+    """Whether a number other than its own is about as close to a CUTOUT word.
+
+    Then nothing says which of them the label is for.
+    """
+    for item in items:
+        text = re.sub(r'inch(?:es)?', '', item['text'], flags=re.I)
+        if (
+            tuple(item['bbox']) not in own
+            and re.search(r'\d', text)
+            and not re.match(r'\W*[A-Za-z]{3,}', text)
+            and not re.fullmatch(r'\s*\(?\d+\s*[xX×]\)?\s*', text)
+            and _box_gap(box, item['bbox']) <= gap + 0.5 * height
+        ):
+            return True
+    return False
+
+
+# "PANEL CUTOUT SIZE:", "RECOMMENDED CUTOUT DIMENSIONS TO BE": all one label.
+_LABEL_WORD = (
+    r'(?:PANEL|DIMENSIONS?|SIZE|IS|OF|TO|BE|FOR|THE|WITH|REQUIRED|RECOMMENDED)'
+)
+_LABEL = re.compile(
+    # "Dimensions of the installation cutout for this variant: 130 x 86"
+    rf'\b(?:DIMENSIONS?|SIZE)\s+(?:OF|FOR)\s+(?:THE\s+)?(?:\w+\s+)?'
+    rf'{CUTOUT.pattern}(?:\s+FOR\b[^\d:]*)?\s*:|(?:\b{_LABEL_WORD}\s+)*{CUTOUT.pattern}(?:[\s:=]+{_LABEL_WORD}\b)*', re.I
+)
+
+
+_DIGITS = re.compile(r'\d+(?:\s*(?:mm|cm|in|["\u2033]))?', re.I)
+
+
+def _label_boxes(text, box_of):
+    """Boxes of a line's CUTOUT label and of each run of digits, in order."""
+    return [
+        box_of(m.start(), m.end())
+        for m in (_LABEL.search(text), *_DIGITS.finditer(text))
+    ]
+
+
+def _owns_label(item, start, end, items):
+    """Whether a line's CUTOUT label is for the size at text[start:end].
+
+    A PDF can store neighbours as one line, so the distances decide, not the
+    line: every other number, on this line or not, must be clearly farther.
+    """
+    text, (x0, y0, x1, y1) = item['text'], item['bbox']
+    dx, dy = item.get('direction', (1, 0))
+
+    def estimate(a, b):  # OCR gives no letter positions
+        a, b = a / len(text), b / len(text)
+        if (dx if abs(dx) >= abs(dy) else dy) < 0:
+            a, b = 1 - b, 1 - a
+        if abs(dx) >= abs(dy):
+            return x0 + (x1 - x0) * a, y0, x0 + (x1 - x0) * b, y1
+        return x0, y0 + (y1 - y0) * a, x1, y0 + (y1 - y0) * b
+
+    word, digits = _LABEL.search(text), list(_DIGITS.finditer(text))
+    boxes = item.get('label_boxes') or ()
+    if len(boxes) != len(digits) + 1:  # the text was changed since
+        boxes = _label_boxes(text, estimate)
+    if re.search(
+        '[A-Za-z]', text[word.end():start] if start >= word.end()
+        else text[end:word.start()]
+    ):
+        return False  # "CUTOUT DEPTH 2 x 3", "2 x 3 FROM CUTOUT"
+    label, *boxes = boxes
+    height = label[3] - label[1] if abs(dx) >= abs(dy) else label[2] - label[0]
+    own, others = [], []
+    for digit, box in zip(digits, boxes):
+        after = text[re.compile(r'\d+').match(text, digit.start()).end():]
+        if start <= digit.start() < end:
+            own.append(_box_gap(label, box))
+        elif not re.match(r'\s*[xX\u00d7](?!\s*[\d.])', after) and not (
+            not text[:digit.start()].strip(' (') and re.match(r'[.)]\s', after)
+        ):  # neither "4X" nor a note's own number, "1. "
+            others.append(_box_gap(label, box))
+    return (
+        bool(own)
+        and not any(gap <= min(own) + 0.5 * height for gap in others)
+        # Half the usual margin, so a number two rows away is not in doubt. One
+        # on the very next row still is.
+        and not _other_number_near(
+            label, height / 2, items, {tuple(item['bbox'])}, min(own)
+        )
+    )
+
+
 def _cutout_pairs(items):
     """Keep both explicit sizes in a prose cutout specification."""
     scalar = rf'({NUMBER})(?:\s*(?:\u00b1|\+/-)\s*({NUMBER}))?\s*(mm|inches|inch|in\b)'
@@ -93,25 +196,51 @@ def _cutout_pairs(items):
         if split:
             pairs.extend(dict(item, text=text, size_pair=True) for text in split)
             continue
-        if not re.search(r'\bCUTOUT\b', item['text'], re.I):
+        if not CUTOUT.search(item['text']):
             continue
         match = re.search(
             scalar + r'\s*[x\u00d7]\s*' + scalar, item['text'], re.I
         )
         if not match:
             # "PANEL CUTOUT 92 x 45": no units printed, the page unit applies.
-            split = size_pair(
-                re.sub(
-                    r'^.*?\bCUT[- ]?OUT\b(?:\s+(?:DIMENSIONS?|SIZE)\b)?\s*[:=]?\s*',
-                    '', item['text'], flags=re.I,
-                )
+            size = re.sub(
+                r'^.*?\bCUT\s*-?\s*OUT\b(?:\s+(?:DIMENSIONS?|SIZE)\b)?\s*[:=]?\s*',
+                '', item['text'], flags=re.I,
             )
+            split = size_pair(size)
+            start, end = len(item['text']) - len(size), len(item['text'])
+            labelled = True
+            if not split and size and not CUTOUT.match(item['text'].strip()):
+                continue  # "THICKNESS AT CUTOUT 0.12" is not the opening
+            if not split:  # "CUTOUT Ø1.20" or "Ø1.20 PANEL CUTOUT": one size
+                if not size:
+                    size = re.sub(
+                        r'\s*(?:\bPANEL\s+)?\bCUT\s*-?\s*OUT\b.*$',
+                        '', item['text'], flags=re.I,
+                    )
+                    start, end = 0, len(size)
+                parsed = parse_annotation(size)
+                if (
+                    parsed
+                    and parsed['category'] in {'diameter', 'linear'}
+                    and parsed['value']
+                    and not parsed.get('bare_integer')
+                    and not parsed.get('parse_incomplete')
+                ):
+                    split = (size,)
+                    # A plain length may be a neighbour stored on this line.
+                    labelled = parsed['category'] == 'diameter'
+            labelled = labelled and _owns_label(item, start, end, items)
             label = dict(text=item['text'], bbox=item['bbox'], method=item['method'])
             pairs.extend(
-                dict(item, text=text, size_pair=True, cutout_label=label)
+                dict(
+                    item, text=text, size_pair=True,
+                    **({'cutout_label': label} if labelled else {}),
+                )
                 for text in split or ()
             )
             continue
+        labelled = _owns_label(item, *match.span(), items)
         for value, tolerance, unit in (match.groups()[:3], match.groups()[3:]):
             text = value + ' ' + unit
             if tolerance:
@@ -121,14 +250,209 @@ def _cutout_pairs(items):
                     item,
                     text=text,
                     size_pair=True,
-                    cutout_label=dict(
+                    **({} if not labelled else {'cutout_label': dict(
                         text=item['text'],
                         bbox=item['bbox'],
                         method=item['method'],
-                    ),
+                    )}),
                 )
             )
     return pairs
+
+
+_TOLERANCE_SIDE = r'(?:\+/-|[+\-±−–])\s*(?:\d+/\d+|\d*[.,]\d+|\d+)'
+_TOLERANCE_UNIT = r'\s*(mm|inches|inch|in\.?|["″”])?'
+# "+.005", "±.005", or both sides at once: "+.005/-.000".
+_TOLERANCE = re.compile(
+    rf'({_TOLERANCE_SIDE}){_TOLERANCE_UNIT}'
+    rf'(?:\s*/?\s*({_TOLERANCE_SIDE}){_TOLERANCE_UNIT})?',
+    re.I,
+)
+
+_ZERO = r'0(?:\.0*)?|\.0+'
+
+
+def _with_tolerance(text, pieces, close=''):
+    """'1.452"' plus its '+.005' and '-.000' lines as one annotation, or None."""
+    pieces = [piece.replace('–', '-') for piece in pieces]
+    sides, units = [], []
+    for piece in pieces:
+        match = _TOLERANCE.fullmatch(piece)
+        if match:
+            sides += [side for side in (match[1], match[3]) if side]
+            units += [unit for unit in (match[2], match[4]) if unit]
+        else:
+            sides.append(piece)  # A lower line printed as a plain "0".
+    signs = [side[0] for side in sides]
+    if '0' in signs:
+        if len(sides) != 2 or not set(signs) & set('+-−'):
+            return None
+        zero = signs.index('0')
+        sides[zero] = ('-' if signs[1 - zero] == '+' else '+') + sides[zero]
+    if len(sides) == 1 and sides[0][0] != '±' and sides[0][:3] != '+/-':
+        return None  # The other side was not found: it is not known to be 0.
+    sides.sort(key=lambda side: side[0] != '+')
+    joined = f'{text} {"/".join(sides)}{units[0] if units else ""}{close}'
+    parsed = parse_annotation(joined)
+    if (
+        not parsed
+        or not parsed.get('tolerance')
+        or parsed.get('parse_incomplete')
+        or len({unit_name(unit) for unit in units}) > 1
+    ):
+        return None
+    return joined
+
+
+def _join_stacked_tolerances(items):
+    """Put a tolerance printed as separate small lines back on its size.
+
+    A tolerance stands just right of its size. One that cannot be read, or
+    stands under a size, marks that size unclear instead of being dropped.
+    """
+    # shortcut: text at an angle other than 0/90 degrees is not joined, as only
+    # upright boxes are stored; keep the drawn corners to support it.
+    def spans(item, direction):
+        dx, dy = direction
+        x0, y0, x1, y1 = item['bbox']
+        along = sorted((x0 * dx + y0 * dy, x1 * dx + y1 * dy))
+        across = sorted((y0 * dx - x0 * dy, y1 * dx - x1 * dy))
+        return along, across
+
+    def direction(item):
+        return tuple(round(v) for v in item.get('direction', (1, 0)))
+
+    signed, zeros, sizes = [], [], {}
+    for index, item in enumerate(items):
+        text = item['text'].strip()
+        if _TOLERANCE.fullmatch(text):
+            signed.append(index)
+        elif re.fullmatch(_ZERO, text):
+            zeros.append(index)
+    if not signed:
+        return items
+    for index, item in enumerate(items):
+        if index in signed or index in zeros:
+            continue
+        text, own, close = item['text'].strip(), [], ''
+        # "(.38      )": the tolerance is printed inside the brackets.
+        hollow = re.fullmatch(r'(\(.*\S)\s{2,}\)', text)
+        if hollow and parse_annotation(hollow[1] + ')'):
+            text, close = hollow[1], ')'
+        # '2.992" [76.0 mm]': the parser wants the tolerance before the [mm].
+        dual = re.fullmatch(r'(.*\S)(\s*\[[^\]]+\])', text)
+        if dual and parse_annotation(text):
+            text, close = dual[1], dual[2]
+        parsed = parse_annotation(text + close)
+        # One line may already be joined to the size: '1.452" +.005'.
+        tail = re.fullmatch(
+            rf'(.*\d.*?)\s*([+\-−]\s*(?:\d*\.\d+|0){_TOLERANCE_UNIT})', text, re.I
+        )
+        if tail and parse_annotation(tail[1]):
+            text, own = tail[1], [tail[2]]
+            parsed = parse_annotation(text)
+        if (parsed and parsed.get('value')) or _cutout_pairs([item]):
+            if not own and parsed and parsed.get('tolerance'):
+                continue
+            sizes[index] = text, own, close, parsed or {}
+
+    def nearest(piece, below=False):
+        way = direction(items[piece])
+        (p0, p1), (q0, q1) = spans(items[piece], way)
+        amount = numeric(
+            re.search(r'\d+/\d+|\d*[.,]\d+|\d+', items[piece]['text'])[
+                0
+            ].replace(',', '.')
+        )
+        found = []
+        for index, (_, own, close, parsed) in sizes.items():
+            if direction(items[index]) != way:
+                continue
+            # "-23.4" by "34.4" is a scanned dimension line, not a tolerance.
+            if '±' not in items[piece]['text'] and (
+                amount >= parsed.get('value', math.inf) / 2
+            ):
+                continue
+            (a0, a1), (b0, b1) = spans(items[index], way)
+            height = max(1, b1 - b0)
+            across = (q0 + q1 - b0 - b1) / 2
+            if below:
+                near = (
+                    0 < across <= 2.5 * height
+                    and abs(p0 + p1 - a0 - a1) <= a1 - a0
+                )
+                score = across / height
+            else:
+                gap = p0 - a1
+                # A box that already holds one line reaches over the other.
+                # A substituted font can print a size wider than drawn.
+                native = items[index]['method'] == 'native_text'
+                reach = a1 - a0 if own or close else (0.6 if native else 0.3) * height
+                near = (
+                    -reach <= gap <= 1.5 * height
+                    and abs(across) <= height
+                )
+                score = (max(0, gap) + 2 * abs(across)) / height
+            if near:
+                found.append((score, index))
+        best = min(found, default=(0, None))[0]
+        return [index for score, index in found if score <= best + 0.1]
+
+    owners, unclear, alone = {}, set(), []
+    for piece in signed:
+        found = nearest(piece)
+        if len(found) == 1:
+            owners.setdefault(found[0], []).append(piece)
+        elif found:
+            unclear.update(found)
+        else:
+            alone.append(piece)
+    for piece in zeros:
+        found = nearest(piece)
+        if len(found) == 1 and found[0] in owners:
+            owners[found[0]].append(piece)
+    for piece in alone:
+        unclear.update(i for i in nearest(piece, below=True) if i not in owners)
+
+    joined, used = {}, set()
+    for index, pieces in owners.items():
+        text, own, close, _ = sizes[index]
+        evidence = [items[i] for i in (index, *pieces)]
+        # A tolerance printed inside its size's box is no second reading of it.
+        own_texts = {e['text'] for e in evidence if e['method'] == 'native_text'}
+        whole = _with_tolerance(
+            text, own + [items[i]['text'].strip() for i in pieces], close
+        )
+        if (
+            whole is None
+            or index in unclear
+            or any(set(e.get('conflicting_text', ())) - own_texts for e in evidence)
+        ):
+            unclear.add(index)
+            continue
+        used.update(pieces)
+        confidences = [
+            e['confidence'] for e in evidence
+            if e.get('confidence') is not None
+        ]
+        joined[index] = dict(
+            items[index],
+            text=whole,
+            conflicting_text=[],
+            # Keep any OCR reading visible as OCR.
+            method=next(
+                (e['method'] for e in evidence if e['method'].startswith('ocr')),
+                items[index]['method'],
+            ),
+            confidence=min(confidences, default=None),
+        )
+    return [
+        dict(item, tolerance_unclear=True)
+        if index in unclear
+        else joined.get(index, item)
+        for index, item in enumerate(items)
+        if index not in used
+    ]
 
 
 def _page_units(items):
@@ -182,19 +506,20 @@ def _page_units(items):
 
 
 def _cutout_labels(items, unit, alternate_unit):
-    """Associate a standalone CUTOUT with a unique number on the preceding line.
+    """Associate a standalone CUTOUT with the number clearly closest to it: on
+    the preceding line, or of its text size and touching it beside or below.
 
     Coordinates are relative to text direction and size, including rotated
     text. Ambiguous or distant labels stay unassigned; no table region is used.
     """
     parsed = [parse_annotation(i['text'], unit, alternate_unit) for i in items]
-    features = {}
+    features, beside = {}, []
     for index, label in enumerate(items):
         if label.get('cutout_label'):
             features[index] = label['cutout_label']
             continue
-        if not re.fullmatch(r'\s*CUTOUT\s*', label['text'], re.I):
-            if re.search(r'\bCUTOUT\b', label['text'], re.I) and parsed[index]:
+        if not CUTOUT.fullmatch(label['text'].strip()):
+            if parsed[index] and CUTOUT.search(label['text']):
                 features[index] = label
             continue
         dx, dy = label.get('direction', (1, 0))
@@ -204,15 +529,9 @@ def _cutout_labels(items, unit, alternate_unit):
         height = max(
             1, abs(dy) * (box[2] - box[0]) + abs(dx) * (box[3] - box[1])
         )
-        neighbors = []
+        above, below, level = {}, {}, {}
+        unread = []
         for other, (item, value) in enumerate(zip(items, parsed)):
-            if (
-                not value
-                or value.get('value') is None
-                or value.get('bare_integer')
-                or value.get('parse_incomplete')
-            ):
-                continue
             odx, ody = item.get('direction', (1, 0))
             if dx * odx + dy * ody < 0.95:
                 continue
@@ -222,13 +541,81 @@ def _cutout_labels(items, unit, alternate_unit):
                 (b[1] + b[3]) / 2 - center[1],
             )
             across = -dy * offset[0] + dx * offset[1]
+            along_offset = abs(dx * offset[0] + dy * offset[1])
+            size = abs(dx) * (b[2] - b[0]) + abs(dy) * (b[3] - b[1])
+            tall = abs(dy) * (b[2] - b[0]) + abs(dx) * (b[3] - b[1])
+            readable = (
+                value
+                and value.get('value') is not None
+                and not value.get('bare_integer')
+                and not value.get('parse_incomplete')
+            )
+            # A number that cannot be used may still be the one the label is
+            # for, so the label never skips over it to another number.
             if (
-                -3 * height <= across < -0.3 * height
-                and abs(dx * offset[0] + dy * offset[1]) <= along / 2
+                other != index
+                and re.search(r'\d', item['text'])
+                and not re.fullmatch(r'\s*\(?\d+\s*[xX×]\)?\s*', item['text'])
+                and not (readable and along_offset <= along / 2)
+                and -3 * height <= across <= 0.3 * height
+                and along_offset - (along + size) / 2
+                <= (height if across >= -0.3 * height else 0)
             ):
-                neighbors.append(other)
-        if len(neighbors) == 1:
-            features[neighbors[0]] = label
+                unread.append((abs(across), tuple(b)))
+            if not readable:
+                continue
+            # The two sizes of a printed pair share one box and one label.
+            if 0.3 * height < abs(across) <= 3 * height:
+                if along_offset <= along / 2:
+                    side = above if across < 0 else below
+                    side.setdefault(tuple(b), (abs(across), []))[1].append(other)
+            elif (
+                abs(across) <= 0.3 * height
+                and along_offset - (along + size) / 2 <= height
+                and 0.7 <= tall / height <= 1.4
+            ):
+                level.setdefault(tuple(b), (0, []))[1].append(other)
+
+        def nearest(side):
+            found = sorted(side.values())
+            # In an evenly spaced column the label may be for every size.
+            if found and (len(found) == 1 or found[1][0] > 2.2 * found[0][0]):
+                return found[0]
+            return math.inf, []
+
+        sides = [(_box_gap(box, b), name, side) for name, side in (
+            ('above', above), ('level', level), ('below', below)
+        ) for b in side]
+        if not sides:
+            continue
+        gap, name, side = min(sides, key=lambda s: s[0])
+        if name == 'level':
+            found = next(iter(level.values()))[1] if len(level) == 1 else []
+        else:
+            far, found = nearest(side)
+            if any(near < far for near, _ in unread):
+                continue
+        # A bigger or more distant text is a heading, not this size's label.
+        if name == 'below':
+            found = [
+                other for other in found
+                if far <= 1.5 * height and 0.7 <= (
+                    abs(dy) * (items[other]['bbox'][2] - items[other]['bbox'][0])
+                    + abs(dx) * (items[other]['bbox'][3] - items[other]['bbox'][1])
+                ) / height <= 1.4
+            ]
+        if not found or _other_number_near(
+            box, height, items, {tuple(items[other]['bbox']) for other in found},
+            _box_gap(box, items[found[0]]['bbox']),
+        ):
+            continue
+        if name == 'above':
+            features.update((other, label) for other in found)
+        else:
+            beside += [(other, label) for other in found]
+    # A size with a label under it is not also named by one beside it.
+    for other, label in beside:
+        features.setdefault(other, label)
     return features
 
 
@@ -306,12 +693,56 @@ def _on_dimension_lines(page, items, parsed):
     return found
 
 
+def _off_baseline(previous, span, direction):
+    """True between a size and a raised or lowered tolerance line beside it."""
+    (x0, y0), (x1, y1) = previous['origin'], span['origin']
+    shift = abs((y1 - y0) * direction[0] - (x1 - x0) * direction[1])
+    if span['text'][:1].isspace():
+        # The origin is then the space's; the taller box shows the shift.
+        side = 1 if abs(direction[0]) > 0.9 else 0
+        shift = (
+            span['bbox'][side + 2]
+            - span['bbox'][side]
+            - (span['ascender'] - span['descender']) * span['size']
+        )
+    return shift > 0.1 * min(previous['size'], span['size']) and any(
+        _TOLERANCE.fullmatch(s['text'].strip().replace('\xad', '-'))
+        or re.fullmatch(_ZERO, s['text'].strip())
+        for s in (previous, span)
+    )
+
+
 def _native(page):
     items = []
     # TEXTFLAGS_TEXT excludes image bytes from the extracted dictionary.
     import pymupdf
 
-    for block in page.get_text('dict', flags=pymupdf.TEXTFLAGS_TEXT)['blocks']:
+    def label_boxes(spans):
+        text = ' '.join(span['text'] for span in spans).replace('\xad', '-')
+        if not CUTOUT.search(text):
+            return {}
+        boxes = [
+            box for span in spans
+            for box in (None, *(char['bbox'] for char in span['chars']))
+        ][1:]
+
+        def box_of(start, end):
+            found = [box for box in boxes[start:end] if box]
+            return [f(b[i] for b in found) for i, f in enumerate((min, min, max, max))]
+
+        return {'label_boxes': _label_boxes(text, box_of)}
+
+    blocks = page.get_text('dict', flags=pymupdf.TEXTFLAGS_TEXT)['blocks']
+    if any(
+        CUTOUT.search(' '.join(span['text'] for span in line['spans']))
+        for block in blocks for line in block.get('lines', [])
+    ):  # letter positions are slow to read, so only where a label needs them
+        blocks = page.get_text('rawdict', flags=pymupdf.TEXTFLAGS_TEXT)['blocks']
+        for block in blocks:
+            for line in block.get('lines', []):
+                for span in line['spans']:
+                    span['text'] = ''.join(char['c'] for char in span['chars'])
+    for block in blocks:
         for line in block.get('lines', []):
             direction = line.get('dir', (1, 0))
             groups = []
@@ -326,13 +757,17 @@ def _native(page):
                         if abs(direction[0]) > 0.9
                         else 0
                     )
-                    if gap > max(span['size'], previous['size']) * 1.5:
+                    if gap > max(
+                        span['size'], previous['size']
+                    ) * 1.5 or _off_baseline(previous, span, direction):
                         groups.append([])
                 else:
                     groups.append([])
                 groups[-1].append(span)
             for spans in groups:
                 text = ' '.join(span['text'] for span in spans).strip()
+                # Some fonts report a printed hyphen as a soft one.
+                text = text.replace('\xad', '-')
                 box = [
                     min(s['bbox'][0] for s in spans),
                     min(s['bbox'][1] for s in spans),
@@ -349,6 +784,7 @@ def _native(page):
                         'direction': list(direction),
                         # A scan's hidden text layer has alpha 0: it is OCR too.
                         'visible': all(s.get('alpha', 0) > 0 for s in spans),
+                        **label_boxes(spans),
                     },
                 )
     return items
@@ -389,13 +825,17 @@ def _rereads_printed_text(reading, printed):
     return covered >= 0.5 * (x1 - x0) * (y1 - y0) > 0
 
 
+# Before a length, "3 x 4.5" may be a width by a height; "3X 4.5" is a count.
+_CLEAR_COUNT = re.compile(r'\s*\(?\d+X')
+
+
 def _quantity_labels(items, parsed):
     """Attach a separate count to a uniquely nearby hole/thread callout, or to
-    a lone nearby length (a scan that lost its Ø)."""
+    a lone nearby length (a scan that lost its Ø). A lone "4X" counts too."""
     associations, consumed = {}, set()
     for label_index, label in enumerate(items):
         match = re.fullmatch(
-            r'\s*\(?\s*(\d+)\s*(?:HOLES?|PL|PLCS?|PLACES)\.?\s*\)?\s*',
+            r'\s*\(?\s*(\d+)\s*(?:HOLES?|PL|PLCS?|PLACES|([Xx×]))\.?\s*\)?\s*',
             label['text'],
             re.I,
         )
@@ -422,6 +862,16 @@ def _quantity_labels(items, parsed):
             )
             if across <= 3 * height and along <= width / 2 + height:
                 neighbors.append(((along + across) / height, index))
+            elif across <= 0.5 * height and (
+                match[2] or annotation['category'] != 'linear'
+            ):
+                # Side by side on one line: "4X" then "Ø.140".
+                gap = along - (
+                    abs(dx) * (a[2] - a[0] + b[2] - b[0])
+                    + abs(dy) * (a[3] - a[1] + b[3] - b[1])
+                ) / 2
+                if gap <= 2 * height:
+                    neighbors.append(((max(0, gap) + across) / height, index))
         holes = [
             pair for pair in neighbors
             if parsed[pair[1]]['category'] != 'linear'
@@ -431,14 +881,18 @@ def _quantity_labels(items, parsed):
         neighbors = sorted(holes or neighbors)
         if not neighbors:
             continue
+        if match[2] and not holes and int(match[1]) > 12:
+            continue  # "92 x" beside "45" is half of a size, not a count.
         if not holes and (
             len(neighbors) > 1 and neighbors[1][0] <= neighbors[0][0] + 0.1
         ):
             continue
+        # A count between two holes may belong to either: leave both for review.
+        margin = 0.75 if match[2] or holes else 0.1
         nearest = [
             index
             for distance, index in neighbors
-            if distance <= neighbors[0][0] + 0.1
+            if distance <= neighbors[0][0] + margin
         ]
         for index in nearest:
             associations.setdefault(index, []).append(label_index)
@@ -452,6 +906,11 @@ def _quantity_labels(items, parsed):
                     and annotation['quantity'] != quantity
                 )
                 or label.get('conflicting_text')
+                or (
+                    match[2]
+                    and annotation['category'] == 'linear'
+                    and not _CLEAR_COUNT.match(label['text'])
+                )
             ):
                 annotation['parse_incomplete'] = True
             else:
@@ -776,7 +1235,11 @@ def extract_pdf_dimensions(
                         for i in _cutout_pairs(saved['page'].get('text', []))
                         if 'cutout_label' in i
                     ):
-                        parsed = parse_annotation(item['text'])
+                        parsed = parse_annotation(
+                            item['text'],
+                            saved['page'].get('declared_unit'),
+                            saved['page'].get('alternate_unit'),
+                        )
                         if not parsed or any(
                             c.get('feature') == 'cutout'
                             and c.get('value') == parsed['value']
@@ -974,6 +1437,9 @@ def extract_pdf_dimensions(
             page_warnings = pymupdf.TOOLS.mupdf_warnings()
             if page_warnings:
                 issues.append(f'MuPDF page diagnostics: {page_warnings}')
+            items = _join_stacked_tolerances(items)
+            for item in items:  # "Ø3.64CUTOUT", printed without a space
+                item['text'] = _TOUCHING_LABEL.sub(' ', item['text'])
             items.extend(_cutout_pairs(items))
             page_text = '\n'.join(i['text'] for i in items)
             unit, alternate_unit = _page_units(items)
@@ -1002,6 +1468,14 @@ def extract_pdf_dimensions(
                 else p
                 for i, p in enumerate(parsed_items)
             ]
+            for item, parsed in zip(items, parsed_items):
+                if parsed and (
+                    item.get('tolerance_unclear')
+                    or parsed['category'] == 'linear'
+                    and re.match(r'\s*\(?\d+\s*[xX×]', item['text'])
+                    and not _CLEAR_COUNT.match(item['text'])
+                ):
+                    parsed['parse_incomplete'] = True
             quantity_labels, consumed_counts = _quantity_labels(
                 items, parsed_items
             )

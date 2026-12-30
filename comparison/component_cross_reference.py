@@ -20,8 +20,10 @@ def tag_evidence(cad, tags):
     """Index whole printed tags once; block definitions are not placements."""
     index = {tag: [] for tag in tags}
     for layout in cad['layouts']:
+        # "<handle>/<number>" is text from a block's definition (placed_notes).
         records = [(t['text'], t['source'], t.get('insert'))
-                   for t in layout['texts']]
+                   for t in layout['texts']
+                   if '/' not in (t['source'].get('handle') or '')]
         for block in layout['block_references']:
             records.extend((a['value'], dict(block['source'],
                            attribute_handle=a.get('handle')), a.get('insert'))

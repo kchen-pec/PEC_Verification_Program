@@ -273,6 +273,8 @@ def _dimension_display_value(entity):
         block = entity.get_geometry_block()
     except (AttributeError, TypeError, ValueError):
         block = None
+    if block is None:  # A dimension inside a block carries its own drawing.
+        block = entity.virtual_entities()
     if block is not None:
         for item in block:
             if item.dxftype() == "MTEXT":
@@ -389,6 +391,64 @@ def _geometry_entity(entity, layout_name):
     return record
 
 
+def _shown_notes(entity, inside=()):
+    from ezdxf.entities import Leader
+
+    if entity.dxf.get("invisible", 0):
+        return  # Dynamic blocks hide their unused variants this way.
+    kind = entity.dxftype()
+    if kind in {"TEXT", "MTEXT", "DIMENSION", "LEADER"}:
+        yield entity
+    elif kind in {"MULTILEADER", "MLEADER"}:
+        content = [
+            part
+            for part in entity.virtual_entities()
+            if part.dxftype() in {"MTEXT", "INSERT"}
+        ]
+        for part in content:
+            yield from _shown_notes(part, inside)
+        for leader in entity.context.leaders if content else ():
+            for line in leader.lines:
+                if line.vertices:
+                    # Ending at the note keeps the arrow tied to its own text.
+                    pointer = Leader.new(
+                        dxfattribs={"layer": _dxf(entity, "layer", "0")},
+                        doc=entity.doc,
+                    )
+                    pointer.set_vertices(
+                        [*line.vertices, content[0].dxf.insert]
+                    )
+                    yield pointer
+    elif kind == "INSERT":
+        name = _dxf(entity, "name", "").lower()
+        if name in inside or entity.block() is None:
+            return  # A damaged file can hold a block that contains itself.
+        for insert in entity.multi_insert() if entity.mcount > 1 else [entity]:
+            skipped = []
+            for part in insert.virtual_entities(
+                skipped_entity_callback=lambda item, _: skipped.append(item)
+            ):
+                yield from _shown_notes(part, (*inside, name))
+            # ezdxf cannot stretch a multileader unevenly, only its parts.
+            for part in skipped:
+                if part.dxftype() in {"MULTILEADER", "MLEADER"}:
+                    for note in _shown_notes(part, (*inside, name)):
+                        note.transform(insert.matrix44())
+                        yield note
+
+
+def placed_notes(entity):
+    """Yield the notes a multileader or inserted block shows on the sheet.
+
+    They have no handle of their own, so each gets "<parent handle>/<number>".
+    """
+    if entity.dxftype() not in {"INSERT", "MULTILEADER", "MLEADER"}:
+        return
+    for number, note in enumerate(_shown_notes(entity), 1):
+        note.dxf.handle = f"{_dxf(entity, 'handle')}/{number}"
+        yield note
+
+
 def _extract_space(space, layout_name, unit):
     records = {
         "texts": [],
@@ -427,6 +487,16 @@ def _extract_space(space, layout_name, unit):
             records["other_entities"].append(
                 {"entity_type": kind, "source": _source(entity, layout_name)}
             )
+        # A block definition is not a placement; only expand what is placed.
+        for note in placed_notes(entity) if space.is_any_layout else ():
+            if note.dxftype() == "DIMENSION":
+                records["dimensions"].append(
+                    _dimension_entity(note, layout_name, unit)
+                )
+            elif note.dxftype() == "LEADER":
+                records["geometry"].append(_geometry_entity(note, layout_name))
+            else:
+                records["texts"].append(_text_entity(note, layout_name))
     return {
         "name": layout_name,
         "entity_counts": dict(sorted(counts.items())),
