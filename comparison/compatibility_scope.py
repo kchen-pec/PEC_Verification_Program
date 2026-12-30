@@ -3,6 +3,8 @@
 from copy import deepcopy
 import re
 
+from parsing.pdf_dimensions import CUTOUT
+
 _SIZES = frozenset({
     'linear', 'aligned', 'ordinate', 'diameter', 'radius',
     'angle', 'angular', 'angular_3_point',
@@ -52,12 +54,10 @@ def unknown_items(detail):
 
 def cutout_requirement(item):
     return bool(
-        re.search(
-            r'\bcutout\b',
+        CUTOUT.search(
             str(item.get('feature', ''))
             + ' '
-            + str(item.get('display_value', '')),
-            re.I,
+            + str(item.get('display_value', ''))
         )
     )
 

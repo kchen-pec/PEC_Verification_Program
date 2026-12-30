@@ -59,10 +59,12 @@ def test_unread_hole_beside_a_cutout_blocks_pass(section, scope):
 
 
 def test_unread_spacing_beside_a_cutout_does_not_block_pass():
-    cutout = item('linear', 2.0, feature='CUTOUT width')
-    detail = {'measurements': [cutout],
-              'invalid_measurements': [item('linear', 5.0)]}
-    assert compare(detail, [cutout])['status'] == 'PASS'
+    sides = [item('linear', 2.0, feature='CUTOUT width'),
+             item('linear', 3.0, feature='CUTOUT height')]
+    unread = {'invalid_measurements': [item('linear', 5.0)]}
+    assert compare({'measurements': sides, **unread}, sides)['status'] == 'PASS'
+    # With one side labelled, the unread length may be the other side.
+    assert compare({'measurements': sides[:1], **unread}, sides)['status'] == 'REVIEW'
 
 
 def test_correcting_a_doubly_listed_annotation_does_not_count_it_twice():

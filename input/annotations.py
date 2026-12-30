@@ -2,7 +2,7 @@
 
 import re
 
-from parsing.pdf_dimensions import parse_annotation
+from parsing.pdf_dimensions import CUTOUT, parse_annotation
 
 NUMBER = r'(?:\d+(?:\.\d+)?|\.\d+)'
 VALUE = re.compile(
@@ -24,9 +24,9 @@ def cutout_annotations(records, assigned_labels=None):
     """
     marked = set()
     for record in records:
-        if not re.search(r'\bCUTOUT\b', record['text'], re.I):
+        if not CUTOUT.search(record['text']):
             continue
-        text = re.sub(r'\bCUTOUT\b', '', record['text'], flags=re.I).strip()
+        text = CUTOUT.sub('', record['text']).strip()
         parsed = parse_annotation(text)
         if VALUE.fullmatch(text) or (
             parsed
@@ -35,7 +35,7 @@ def cutout_annotations(records, assigned_labels=None):
         ):
             marked.add(record['source']['handle'])
     for label in records:
-        if label['text'].strip().upper() != 'CUTOUT' or not label.get(
+        if not CUTOUT.fullmatch(label['text'].strip()) or not label.get(
             'visual_bbox'
         ):
             continue
@@ -83,7 +83,7 @@ def parse_annotations(records, unit):
     for record in records:
         if (
             record['source']['handle'] not in consumed
-            and record['text'].strip().upper() == 'CUTOUT'
+            and CUTOUT.fullmatch(record['text'].strip())
         ):
             unresolved.append(
                 {
@@ -99,11 +99,11 @@ def parse_annotations(records, unit):
             continue
         text = record['text'].strip()
         value = VALUE.fullmatch(
-            re.sub(r'\bCUTOUT\b', '', text, flags=re.I).strip()
+            CUTOUT.sub('', text).strip()
         )
         thread = THREAD.fullmatch(text)
         parsed = parse_annotation(
-            re.sub(r'\bCUTOUT\b', '', text, flags=re.I).strip(), unit
+            CUTOUT.sub('', text).strip(), unit
         )
         if (
             not value

@@ -106,7 +106,12 @@ STALE_CORRECTION = (
     'Close it and select the part again.'
 )
 COVERAGE_REASON = 'PDF part page coverage and applicability require review'
-UNMATCHED_SIZES = 'panel sizes without a CUTOUT label'
+UNMATCHED_SIZES = (
+    'panel sizes without a CUTOUT label',
+    'the part labels its cutout',
+    'the matching PDF sizes are not identified',
+    'unclear text ',
+)
 
 
 def still_to_confirm(result, detail, overview=False):

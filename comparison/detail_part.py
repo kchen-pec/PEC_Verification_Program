@@ -7,6 +7,8 @@ from fractions import Fraction
 import re
 import math
 
+from parsing.pdf_dimensions import NUMBER, numeric
+
 UNIT_ALIASES = {
     'in': 'inch',
     'in.': 'inch',
@@ -462,7 +464,7 @@ def compare_detail_to_part(
     except KeyError as exc:
         raise ValueError(f'Panel detail not found: {detail_name}') from exc
     from comparison.bom_measurement_checks import with_twin_units
-    from comparison.compatibility_scope import unknown_items
+    from comparison.compatibility_scope import cutout_requirement, unknown_items
 
     part = with_twin_units(part)  # before scoping can drop a twin
     panel_detail = detail  # before any scope narrows it
@@ -476,11 +478,7 @@ def compare_detail_to_part(
         raise ValueError('Unknown comparison scope')
 
     def is_cutout(item):
-        return bool(
-            re.search(r'\bcutout\b', str(item.get('feature', '')), re.I)
-        ) or bool(
-            re.search(r'\bCUTOUT\b', str(item.get('display_value', '')), re.I)
-        )
+        return cutout_requirement(item)
 
     cutout_items = [
         item for item in detail.get('measurements', []) if is_cutout(item)
@@ -830,8 +828,18 @@ def compare_detail_to_part(
         )
     # Without a CUTOUT label the opening's own size looks like panel spacing,
     # so sizes set aside here must be shown unless this part has them too.
+    # The same goes for the other side of a cutout with one labelled side.
     uncompared_sizes = []
-    if comparison_scope == 'cutout_diameter' and not cutout_items:
+    one_side = (
+        bool(cutout_items)
+        and all(
+            item.get('category') in {'linear', 'aligned'} for item in cutout_items
+        )
+        and sum(_measurement_counter(cutout_items)[0].values()) == 1
+    )
+    if one_side or (
+        comparison_scope == 'cutout_diameter' and not cutout_items
+    ):
         # A note repeating a measurement (same handle) is already counted.
         measured = {
             item.get('source', {}).get('handle')
@@ -841,18 +849,37 @@ def compare_detail_to_part(
             aligned = item.get('category') == 'aligned'
             return dict(item, category='linear') if aligned else item
 
+        def may_be_side(item):  # unlike an angle, a corner radius or a hole
+            return not str(item.get('category')).startswith(
+                ('ang', 'radius', 'diameter')
+            )
+
         part_sizes = [as_length(item) for item in part_items]
-        set_aside = [
-            as_length(item)
-            for item in layout_requirements
-            if item.get('section') == 'measurements'
-            and item.get('category') != 'diameter'
-        ] + [
-            dict(item, category='radius')  # the only hole note ever set aside
-            for item in layout_requirements
-            if item.get('section') == 'hole_callouts'
-            and item.get('source', {}).get('handle') not in measured
-        ]
+        if one_side:
+            part_sizes = [
+                as_length(item)
+                for item in mark_stacked_minus_zero(
+                    whole_part.get('measurements', []), readings
+                )
+                if not non_mounting_feature(item)
+            ]
+            set_aside = [
+                as_length(item)
+                for item in panel_detail.get('measurements', [])
+                if not is_cutout(item) and may_be_side(item)
+            ]
+        else:
+            set_aside = [
+                as_length(item)
+                for item in layout_requirements
+                if item.get('section') == 'measurements'
+                and item.get('category') != 'diameter'
+            ] + [
+                dict(item, category='radius')  # the only hole note set aside
+                for item in layout_requirements
+                if item.get('section') == 'hole_callouts'
+                and item.get('source', {}).get('handle') not in measured
+            ]
         needed, unusable = _measurement_counter(set_aside)
         found = needed & _fit_to_panel(
             set_aside, part_sizes, _measurement_counter(part_sizes)[0],
@@ -863,7 +890,10 @@ def compare_detail_to_part(
         ):
             uncompared_sizes = set_aside
         # A size that could not be read cannot be ruled out as the opening.
-        uncompared_sizes = uncompared_sizes + not_compared(panel_detail)
+        uncompared_sizes = uncompared_sizes + [
+            item for item in not_compared(panel_detail)
+            if not one_side or may_be_side(item)
+        ]
     uncompared_reason = (
         'panel sizes without a CUTOUT label were not matched to this part: '
         + ', '.join(
@@ -957,6 +987,76 @@ def compare_detail_to_part(
     values = whole_part.get('measurements', [])
     identified = [m for m in values if not _unidentified_size(m)]
     if requirements_satisfied and len(identified) < len(values):
+        # A part that labels its own cutout, at a size this panel does not
+        # have, is not rescued by an unlabelled number that happens to fit.
+        # Without a CUTOUT label on the panel, a single round hole may be the
+        # opening; a pattern of holes is for mounting.
+        openings = cutout_items or [
+            item for item in detail.get('measurements', [])
+            if item.get('category') == 'diameter' and item.get('quantity', 1) == 1
+        ]
+        sizes = [
+            item for item in panel_detail.get('measurements', [])
+            if not cutout_items or is_cutout(item)
+            or item.get('category') == 'diameter'
+        ]
+        # A label on a scanned part of the page is not used to match, but it
+        # still says that another number is not the cutout.
+        scanned = [
+            m for m in whole_part.get('unresolved_dimensions', [])
+            if str(m.get('source', {}).get('extraction', '')).startswith('ocr')
+            and not m.get('conflicting_text')
+            and not m.get('parse_incomplete')
+            and review_decisions.get(m.get('id'), {}).get('action') != 'reject'
+        ]
+        other_cutouts = [
+            m for m in [*identified, *scanned]
+            if is_cutout(m) and m.get('category') in {'linear', 'diameter'}
+            and part_range_mm(m) is not None
+            # The label may lack the diameter sign, so any kind of size counts.
+            and not any(
+                part_fits_panel(dict(m, category=item.get('category')), item)
+                for item in sizes
+            )
+        ]
+        chance = [
+            m for m in values
+            if other_cutouts and _unidentified_size(m)
+            and any(part_fits_panel(m, item) for item in openings)
+            # A scanned cutout label at this same size speaks for it.
+            and not any(
+                is_cutout(c)
+                and (c.get('value'), c.get('unit')) == (m['value'], m.get('unit'))
+                for c in scanned
+            )
+        ]
+
+        def shown(items):
+            return ', '.join(
+                dict.fromkeys(
+                    str(m.get('display_value') or m['value']) for m in items
+                )
+            )
+
+        if chance:
+            result = compare_detail_to_part(
+                panel,
+                dict(whole_part, measurements=[m for m in values if m not in chance]),
+                detail_name,
+                comparison_mode=comparison_mode,
+                comparison_scope=comparison_scope,
+            )
+            if not result['requirements_satisfied']:
+                result['review_reasons'].append(
+                    f'the part labels its cutout {shown(other_cutouts)}, which does '
+                    f'not fit; {shown(chance)} fits but is not labelled as the '
+                    'cutout, so it was not used. If it is the cutout, approve it '
+                    'in the PDF review or Manual Correction'
+                )
+                result['quality_status'] = 'REVIEW'
+                if result['status'] == 'FAIL':
+                    result['status'] = 'REVIEW'
+                return result
         without = compare_detail_to_part(
             panel,
             dict(whole_part, measurements=identified),
@@ -973,8 +1073,17 @@ def compare_detail_to_part(
                 *detail.get('hole_callouts', []),
             ]
             uncompared_sizes = uncompared_sizes + unidentified_sizes
+            used = [
+                m for m in values
+                if _unidentified_size(m)
+                and any(
+                    part_fits_panel(m, item)
+                    for item in panel_detail.get('measurements', [])
+                )
+            ]
             review_reasons.append(
-                'the matching PDF sizes are not identified as the cutout or hole; '
+                'the matching PDF sizes are not identified as the cutout or hole'
+                + (f' ({shown(used)})' if used else '') + '; '
                 'confirm them on the drawing, then approve them in the PDF review or Manual Correction'
             )
             status = 'REVIEW'
@@ -1027,6 +1136,31 @@ def compare_detail_to_part(
             for item in row.get('candidates', [])
         }.values()
     )
+    missing_rows = _difference(
+        missing_measurements,
+        pending_measurements,
+        detail.get('measurements', []),
+    )
+    if is_pdf and not requirements_satisfied:
+        # The size may be on the drawing, in text that could not be read.
+        missing_values = [row['display_key'][1] for row in missing_rows]
+        unclear = dict.fromkeys(
+            str(m['display_value'])
+            for m in whole_part.get('unresolved_dimensions', [])
+            if m.get('parse_incomplete') and m.get('display_value')
+            and review_decisions.get(m.get('id'), {}).get('action') != 'reject'
+            and any(
+                abs(numeric(number) - value) < 0.0005
+                for number in re.findall(NUMBER, str(m['display_value']))
+                if not re.search(r'/0+$', number)  # wire size 2/0
+                for value in missing_values
+            )
+        )
+        if unclear:
+            review_reasons.append(
+                f"unclear text {', '.join(unclear)} may hold a missing size; "
+                'if it does, enter it in the PDF review or Manual Correction'
+            )
     return {
         'schema_version': 1,
         'detail': detail_name,
@@ -1104,11 +1238,7 @@ def compare_detail_to_part(
             'threads': _difference(matched_threads, Counter()),
         },
         'missing_from_part': {
-            'measurements': _difference(
-                missing_measurements,
-                pending_measurements,
-                detail.get('measurements', []),
-            ),
+            'measurements': missing_rows,
             'threads': _difference(missing_threads, pending_threads),
         },
         'pending_review': pending_rows,

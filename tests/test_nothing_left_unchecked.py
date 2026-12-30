@@ -39,7 +39,9 @@ def leftover(section, kind):
 
 BASES = {
     'hole': [dim(0.88)],
-    'cutout': [dim(5.0, 'linear', feature='cutout'), dim(0.88)],
+    'cutout': [dim(5.0, 'linear', feature='cutout'),
+               dim(3.0, 'linear', feature='cutout'), dim(0.88)],
+    'one side': [dim(5.0, 'linear', feature='cutout'), dim(0.88)],
 }
 SCOPES = ['all', 'cutout_diameter']
 
@@ -49,8 +51,11 @@ def on_purpose(section, kind, base, scope):
     if kind == 'detail_selection':
         return True  # a note about the drawing region, not a panel item
     # Beside a labelled CUTOUT, sizes that are not holes are panel spacing.
+    # With only one side labelled, a length may be the other side instead.
     # Hole notes stay in scope 'all', where any unmeasured note blocks.
-    return base == 'cutout' and 'diameter' not in kind and kind != 'thread' and not (
+    if base == 'one side' and not kind.startswith(('ang', 'radius')):
+        return False
+    return base != 'hole' and 'diameter' not in kind and kind != 'thread' and not (
         section == 'hole_callouts' and scope == 'all'
     )
 

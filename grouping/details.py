@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 from input.annotations import parse_annotations
+from parsing.pdf_dimensions import CUTOUT
 
 
 def _entity_bbox(entity):
@@ -340,12 +341,10 @@ def _measurement(item):
     return {
         "category": item["category"],
         "feature": "cutout"
-        if re.search(
-            r"\bCUTOUT\b",
+        if CUTOUT.search(
             str(item.get("display_value", ""))
             + " "
-            + str(item.get("text_override", "")),
-            re.I,
+            + str(item.get("text_override", ""))
         )
         else None,
         "value": item.get("display_numeric_value"),
