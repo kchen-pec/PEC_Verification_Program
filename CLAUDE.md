@@ -2,6 +2,8 @@
 
 Windows Tkinter app that checks panel DXF drawings against part and BOM PDFs. See `README.md` for what it does.
 
+Before changing code, open `map/AGENTS.md`: it says what a change reaches and which card to read. When a change makes a card wrong, fix the card in the same commit; `tests/test_map_citations.py` only notices renamed or removed names.
+
 ## Run and test
 
 - App: `run_desktop_app.bat` (uses the repo's `venv`). Tests: `python -m pytest -q`, about 8 minutes for the full suite; run single files while iterating. CI also runs `ruff check .` (syntax errors and undefined names only).
